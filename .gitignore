@@ -1,0 +1,18 @@
+# build outputs
+build/
+build-app/
+*.pbw
+.lock-waf*
+.waf*
+# dependencies (installed with npm install / pebble build)
+node_modules/
+# Python and editor clutter
+__pycache__/
+*.pyc
+.DS_Store
+.vscode/
+.idea/
+# local test settings and raw data used by tools/gen_assets.py
+src/c/test_override.h
+era5/
+ne2/

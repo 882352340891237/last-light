@@ -1,0 +1,205 @@
+#include "gfx.h"
+#include "gen_layout.h"
+
+// ---------------------------------------------------------------- resources
+typedef struct __attribute__((packed)) {
+  uint8_t code, adv_q;
+  int8_t x0, y0;
+  uint8_t w, h;
+  uint16_t off;
+} Glyph;
+
+typedef struct {
+  uint8_t n;
+  const Glyph *glyphs;
+  const uint8_t *data;
+} Font;
+
+typedef struct __attribute__((packed)) {
+  uint8_t w, h;
+  uint16_t off;
+} IconHdr;
+
+static uint8_t *s_font_blob, *s_icon_blob;
+static Font s_fonts[NUM_FONTS];
+static const IconHdr *s_icons;
+static const uint8_t *s_icon_data;
+
+static uint8_t *load(uint32_t id) {
+  ResHandle h = resource_get_handle(id);
+  size_t n = resource_size(h);
+  uint8_t *p = malloc(n);
+  if (p) resource_load(h, p, n);
+  return p;
+}
+
+void gfx_init(void) {
+  s_font_blob = load(RESOURCE_ID_FONTS);
+  int nf = s_font_blob[0];
+  for (int i = 0; i < nf && i < NUM_FONTS; i++) {
+    uint16_t off = s_font_blob[1 + 2 * i] | (s_font_blob[2 + 2 * i] << 8);
+    uint8_t *f = s_font_blob + off;
+    s_fonts[i].n = f[0];
+    s_fonts[i].glyphs = (const Glyph *)(f + 1);
+    s_fonts[i].data = f + 1 + f[0] * sizeof(Glyph);
+  }
+  s_icon_blob = load(RESOURCE_ID_ICONS);
+  s_icons = (const IconHdr *)(s_icon_blob + 1);
+  s_icon_data = s_icon_blob + 1 + s_icon_blob[0] * sizeof(IconHdr);
+}
+
+void gfx_deinit(void) {
+  free(s_font_blob);
+  free(s_icon_blob);
+}
+
+// ---------------------------------------------------------------- framebuffer
+static GBitmap *s_fb;
+static int s_cx0, s_cy0, s_cx1, s_cy1;
+
+void gfx_clip(int x0, int y0, int x1, int y1) { s_cx0 = x0; s_cy0 = y0; s_cx1 = x1; s_cy1 = y1; }
+void gfx_noclip(void) { gfx_clip(0, 0, 199, 227); }
+
+void gfx_begin(GBitmap *fb) { s_fb = fb; gfx_noclip(); }
+void gfx_end(void) { s_fb = NULL; }
+
+static inline uint8_t *px_ptr(int x, int y) {
+  if (x < s_cx0 || x > s_cx1 || y < s_cy0 || y > s_cy1) return NULL;
+  GBitmapDataRowInfo ri = gbitmap_get_data_row_info(s_fb, y);
+  if (x < ri.min_x || x > ri.max_x) return NULL;
+  return &ri.data[x];
+}
+
+void gfx_pixel(int x, int y, uint8_t c) {
+  uint8_t *p = px_ptr(x, y);
+  if (p) *p = c;
+}
+
+uint8_t gfx_get(int x, int y) {
+  uint8_t *p = px_ptr(x, y);
+  return p ? *p : C_BLACK;
+}
+
+void gfx_hline(int x0, int x1, int y, uint8_t c) { for (int x = x0; x <= x1; x++) gfx_pixel(x, y, c); }
+void gfx_vline(int x, int y0, int y1, uint8_t c) { for (int y = y0; y <= y1; y++) gfx_pixel(x, y, c); }
+void gfx_fill(int x0, int y0, int x1, int y1, uint8_t c) { for (int y = y0; y <= y1; y++) gfx_hline(x0, x1, y, c); }
+
+void gfx_line(int x0, int y0, int x1, int y1, uint8_t c) {
+  int dx = abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -abs(y1 - y0), sy = y0 < y1 ? 1 : -1, e = dx + dy;
+  for (;;) {
+    gfx_pixel(x0, y0, c);
+    if (x0 == x1 && y0 == y1) break;
+    int e2 = 2 * e;
+    if (e2 >= dy) { e += dy; x0 += sx; }
+    if (e2 <= dx) { e += dx; y0 += sy; }
+  }
+}
+
+uint8_t gfx_blend(uint8_t bg, uint8_t fg, int a) {
+  if (a <= 0) return bg;
+  if (a >= 3) return fg;
+  uint8_t out = 0xC0;
+  for (int sh = 0; sh < 6; sh += 2) {
+    int b = (bg >> sh) & 3, f = (fg >> sh) & 3;
+    int v = (b * (3 - a) + f * a + 1) / 3;
+    out |= v << sh;
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- text
+static const Glyph *find_glyph(const Font *f, uint8_t code) {
+  for (int i = 0; i < f->n; i++) if (f->glyphs[i].code == code) return &f->glyphs[i];
+  return NULL;
+}
+
+// Next Latin-1 code from UTF-8 (handles the degree sign and other 2-byte sequences).
+static uint8_t next_code(const char **s) {
+  const uint8_t *p = (const uint8_t *)*s;
+  if (p[0] < 0x80) { (*s)++; return p[0]; }
+  if ((p[0] & 0xE0) == 0xC0 && p[1]) { *s += 2; return (uint8_t)(((p[0] & 0x1F) << 6) | (p[1] & 0x3F)); }
+  (*s)++;
+  return '?';
+}
+
+int gfx_text_width_q(int font, const char *s) {
+  const Font *f = &s_fonts[font];
+  int w = 0;
+  while (*s) {
+    const Glyph *g = find_glyph(f, next_code(&s));
+    if (g) w += g->adv_q;
+  }
+  return w;
+}
+
+int gfx_text_ink_right(int font, const char *s) {
+  const Font *f = &s_fonts[font];
+  int pen = 0, right = 0;
+  while (*s) {
+    const Glyph *g = find_glyph(f, next_code(&s));
+    if (!g) continue;
+    if (g->w) right = ((pen + 2) >> 2) + g->x0 + g->w;
+    pen += g->adv_q;
+  }
+  return right;
+}
+
+int gfx_text(int font, int x_q, int cap_y, const char *s, uint8_t colour) {
+  const Font *f = &s_fonts[font];
+  int pen = x_q;
+  while (*s) {
+    const Glyph *g = find_glyph(f, next_code(&s));
+    if (!g) continue;
+    if (g->w) {
+      int gx = ((pen + 2) >> 2) + g->x0, gy = cap_y + g->y0;
+      int rb = (g->w + 3) >> 2;
+      const uint8_t *d = f->data + g->off;
+      for (int y = 0; y < g->h; y++) {
+        for (int x = 0; x < g->w; x++) {
+          int a = (d[y * rb + (x >> 2)] >> (6 - 2 * (x & 3))) & 3;
+          if (!a) continue;
+          uint8_t *p = px_ptr(gx + x, gy + y);
+          if (p) *p = gfx_blend(*p, colour, a);
+        }
+      }
+    }
+    pen += g->adv_q;
+  }
+  return pen;
+}
+
+// ---------------------------------------------------------------- icons
+int gfx_icon_w(int id) { return s_icons[id].w; }
+int gfx_icon_h(int id) { return s_icons[id].h; }
+
+static void icon_draw(int id, int x, int y, bool tint, uint8_t t) {
+  const IconHdr *ic = &s_icons[id];
+  const uint8_t *d = s_icon_data + ic->off;
+  for (int j = 0; j < ic->h; j++) {
+    for (int i = 0; i < ic->w; i++) {
+      uint8_t c = d[j * ic->w + i];
+      if (!(c & 0xC0)) continue;
+      gfx_pixel(x + i, y + j, tint ? t : c);
+    }
+  }
+}
+
+void gfx_icon(int id, int x, int y) { icon_draw(id, x, y, false, 0); }
+void gfx_icon_tinted(int id, int x, int y, uint8_t tint) { icon_draw(id, x, y, true, tint); }
+
+int gfx_text_ink_left(int font, const char *s) {   // first inked column, px from the pen start
+  const Font *f = &s_fonts[font];
+  int pen = 0;
+  while (*s) {
+    const Glyph *g = find_glyph(f, next_code(&s));
+    if (!g) continue;
+    if (g->w) return ((pen + 2) >> 2) + g->x0;
+    pen += g->adv_q;
+  }
+  return 0;
+}
+
+int gfx_glyph_h(int font, char c) {
+  const Glyph *g = find_glyph(&s_fonts[font], (uint8_t)c);
+  return g ? g->h : 0;
+}
