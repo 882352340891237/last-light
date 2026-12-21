@@ -45,3 +45,10 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - Optional short buzz on the hour.
 - The world screen shows all of the original Casio world-time cities (48 plus UTC) as marks you can step through, each with its own daylight-saving rules.
 - The battery, Bluetooth and heart row has a third item you can pick: the other battery, steps, second time, temperature or the next sunrise or sunset.
+
+## v0.5.0 (21 December 2026)
+
+- Tides come from official services where they exist: LINZ (New Zealand), NOAA (United States), the Canadian Hydrographic Service, the Marine Institute (Ireland) and Kartverket (Norway). Elsewhere they still come from Open-Meteo Marine, which is also the fallback.
+- Tides are fetched again after a move of 10 km (was 20 km), and the arrow to the water is worked out again every hour from your latest location.
+- The phone checks monthly for a newer World Magnetic Model file (`data/WMM.COF`), so the compass can move to WMM2030 without a rebuild.
+- The battery row's third item can also be UV, wind, rain chance, the next tide, last night's sleep, daylight left, sunrise or sunset.

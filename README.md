@@ -62,7 +62,7 @@ The settings page has these sections: Map, Location, Layout, Time and units, Hea
 
 - Your location stays on your phone, apart from the requests below.
 - Before any web request, the location is rounded to a fixed grid of about 1 km.
-- Tides come from Open-Meteo Marine. If you turn cloud cover on, it comes from the Open-Meteo forecast. Those are the only web requests the face makes.
+- Tides come from the official service for your country where there is one (see below), otherwise from Open-Meteo Marine. If you turn cloud cover on, it comes from the Open-Meteo forecast. About once a month the phone also checks this repository for a newer magnetic model file. Those are the only web requests the face makes.
 - There are no analytics, accounts or tracking.
 
 ## How it's built
@@ -74,9 +74,10 @@ For a detailed map of the code, written so that people and AI coding tools can p
 - `src/c/astro.c` works out the positions and phases of the sun and moon, plus sunrise and sunset.
 - `src/c/gfx.c` draws text and icons straight into the frame buffer. Text uses 4-level anti-aliased glyph atlases, because Pebble's custom fonts render in 1 bit.
 - `src/c/main.c` handles the layout, settings, views, battery estimate, compass and phone messages.
-- `src/pkjs/index.js` handles the weather plugin, location, tides (cached, and fetched again daily or after a move of more than 20 km), cloud cover and the Clay settings page.
+- `src/pkjs/index.js` handles the weather plugin, location, tides (cached, and fetched again daily or after a move of more than 10 km; the arrow to the water is worked out again every hour), cloud cover and the Clay settings page.
+- `src/pkjs/tide_stations.js` lists the official tide stations (LINZ, NOAA, CHS, Marine Institute). `tools/gen_tide_stations.py` rebuilds it from those services.
 - `src/pkjs/tz.js` holds the world clock cities and their daylight saving rules.
-- `src/pkjs/wmm.js` holds the World Magnetic Model 2025, so the compass points to true north.
+- `src/pkjs/wmm.js` holds the World Magnetic Model 2025, so the compass points to true north. See *Magnetic model updates* below.
 - `tools/gen_assets.py` bakes `resources/data/*.bin` from Natural Earth, ERA5, the fonts and the icon PNGs. The baked files are already in the repository, so you only need this tool if you want to change the map.
 
 ### Build
@@ -88,6 +89,25 @@ pebble build                                   # the watchface: build/*.pbw
 sh app/build.sh                                # the companion app: build-app/build/build-app.pbw
 pebble install --emulator emery                # try it in the emulator (add --vnc with no display)
 ```
+
+### Tide sources
+
+The phone picks the nearest official station within 25 km and falls back to Open-Meteo Marine if there is none or the service fails:
+
+| Where | Service |
+|---|---|
+| New Zealand | LINZ tide predictions for the standard ports (yearly tables) |
+| United States and territories | NOAA CO-OPS high and low predictions |
+| Canada | Canadian Hydrographic Service (IWLS API) |
+| Ireland | Marine Institute tide predictions (ERDDAP) |
+| Mainland Norway | Kartverket (any point on the coast) |
+| Everywhere else | Open-Meteo Marine (global model; harbour times can run early) |
+
+None of these need an API key. To refresh the station list, run `python3 tools/gen_tide_stations.py`.
+
+### Magnetic model updates
+
+The compass uses the World Magnetic Model 2025, which is valid until the end of 2029. NOAA and the British Geological Survey publish the next model (WMM2030) in late 2029. When it's out, replace `data/WMM.COF` in this repository with the new coefficient file from NOAA. Once a month the phone fetches that file from the repository's `main` branch and uses it if it's newer, so watches pick up the new model without a rebuild. (This only works while the repository is public; otherwise the built-in 2025 model is used.) If no newer model arrives, the 2025 model's values are held at their 2030 figures rather than extrapolated further.
 
 ## Licence
 
@@ -111,7 +131,12 @@ Last Light is original code, but it was shaped by studying these watchfaces and 
 - **Fonts:** *Terminess Nerd Font* (based on Terminus) and *DSEG7 Classic Mini* by keshikan. Both are under the SIL Open Font License 1.1, and their licences are in `resources/fonts/`. They are bundled unchanged as sources for the baked glyph atlases.
 - **Map data:** *Natural Earth* land, geography regions and populated places (public domain), from naturalearthdata.com.
 - **Snow, elevation, vegetation, lakes and bathymetry:** generated using Copernicus Climate Change Service information, 2021–2025. *Modified from ECMWF ERA5 reanalysis data*, retrieved from the Copernicus Climate Data Store and used under the CC BY 4.0 licence. Neither the European Commission nor ECMWF is responsible for any use of this information.
-- **Tides and cloud cover:** *Weather data by [Open-Meteo.com](https://open-meteo.com/)*. The data is under CC BY 4.0. Tides use the Open-Meteo Marine API, which is a global model, so harbour times can run early compared with official tables.
+- **Tides and cloud cover:** *Weather data by [Open-Meteo.com](https://open-meteo.com/)*. The data is under CC BY 4.0. Tides use the Open-Meteo Marine API where there's no official service, which is a global model, so harbour times can run early compared with official tables.
+- **New Zealand tides:** *Sourced from Toitū Te Whenua Land Information New Zealand* tide predictions, licensed for reuse under CC BY 4.0.
+- **United States tides:** NOAA CO-OPS tide predictions (public domain in the United States).
+- **Canadian tides:** *Contains information licensed under the Open Government Licence – Canada*, from Fisheries and Oceans Canada, Canadian Hydrographic Service.
+- **Irish tides:** Marine Institute tide predictions, under CC BY 4.0.
+- **Norwegian tides:** *Data from Kartverket* (Norwegian Mapping Authority), under CC BY 4.0.
 - **Weather:** the Pebble app's built-in weather plugin.
 - **Compass declination:** *World Magnetic Model 2025* from NOAA NCEI and the British Geological Survey (public domain in the United States).
 - **Sun position:** NOAA solar calculation equations.

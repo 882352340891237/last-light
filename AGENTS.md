@@ -17,7 +17,7 @@ This file explains how Last Light is put together, so that a person or an AI cod
 | `src/c/astro.c`, `astro.h` | watch | Sun and moon positions, sunrise and sunset, golden hour, and degree-based trig on Pebble's integer tables |
 | `src/c/gfx.c`, `gfx.h` | watch | Direct frame-buffer drawing: anti-aliased text from our own glyph atlases, icons, lines, fills, clipping |
 | `src/c/gen_layout.h` | watch | **Generated** by `tools/gen_assets.py`: map size and position, row and box geometry, table sizes. Don't edit by hand |
-| `src/pkjs/index.js` | phone | Location (snapped to a ~1 km grid), the weather plugin, tides from Open-Meteo Marine, cloud cover, settings handling, sending queue |
+| `src/pkjs/index.js` | phone | Location (snapped to a ~1 km grid), the weather plugin, tides (official services via `tide_stations.js`, else Open-Meteo Marine), cloud cover, monthly WMM.COF check, settings handling, sending queue |
 | `src/pkjs/config.js` | phone | The Clay settings page |
 | `src/pkjs/tz.js` | phone | World clock cities and daylight-saving rules |
 | `src/pkjs/wmm.js` | phone | World Magnetic Model 2025, so the compass can show true north |

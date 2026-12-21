@@ -79,7 +79,7 @@ module.exports = [
         description: 'Phone time left is the phone\'s own estimate where it gives one, otherwise worked out from how fast its battery has been dropping.' },
       { type: 'select', messageKey: 'STATUS_X', label: 'Battery row: third item', defaultValue: '0',
         description: 'For the row with battery, Bluetooth and heart rate.',
-        options: [{ label: 'The other battery (phone or watch; Android only for the phone)', value: '0' }, { label: 'Steps', value: '1' }, { label: 'Second time (globe)', value: '2' }, { label: 'Temperature', value: '3' }, { label: 'Next sunrise or sunset', value: '4' }, { label: 'Nothing', value: '5' }] },
+        options: [{ label: 'The other battery (phone or watch; Android only for the phone)', value: '0' }, { label: 'Steps', value: '1' }, { label: 'Second time (globe)', value: '2' }, { label: 'Temperature', value: '3' }, { label: 'Next sunrise or sunset', value: '4' }, { label: 'Sunrise', value: '12' }, { label: 'Sunset', value: '13' }, { label: 'Daylight left (or time to sunrise)', value: '11' }, { label: 'UV index', value: '6' }, { label: 'Wind', value: '7' }, { label: 'Chance of rain', value: '8' }, { label: 'Next tide', value: '9' }, { label: 'Last night\'s sleep', value: '10' }, { label: 'Nothing', value: '5' }] },
       { type: 'toggle', messageKey: 'TIDE_GRAPH', label: 'Tide row: small tide curve instead of wave icons', defaultValue: true },
     ]
   },

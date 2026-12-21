@@ -68,7 +68,8 @@ typedef struct {
   uint8_t tla, tlb;       // top-left lines 1 and 2: 0 watch battery, 1 watch time left, 2 phone battery, 3 phone time left
   uint8_t sun_mid;        // middle of the sun row: 0 second time, 1 daylight (or night) left, 2 time to golden hour
   uint8_t hour_buzz;      // 1 = a short buzz on the hour (not in Quiet Time)
-  uint8_t status_x;       // third item on the battery row: 0 other battery, 1 steps, 2 second time, 3 temperature, 4 next sunrise or sunset, 5 nothing
+  uint8_t status_x;       // third item on the battery row: 0 other battery, 1 steps, 2 second time, 3 temperature, 4 next sunrise or sunset, 5 nothing,
+                          // 6 UV, 7 wind, 8 rain chance, 9 next tide, 10 last night's sleep, 11 daylight left, 12 sunrise, 13 sunset
 } Settings;
 
 typedef struct {
@@ -332,6 +333,10 @@ static struct { int32_t steps, steps_avg, sleep, sleep_avg; time_t at; bool dirt
 static int second_offset(time_t now);
 static int weather_icon(void);
 static int tdeg(int t10);
+static int wspd(int kmh);
+static bool rain_soon(void);
+static void sun_countdown(time_t now, bool golden, char *lb, char *val);
+static void health_refresh(void);
 static void draw_status_row(int cap) {
   // battery, Bluetooth + time left, a third item picked in settings (the other battery by default,
   // shown only when known), and heart rate at the right; the third item moves left if it's wide
@@ -344,9 +349,28 @@ static void draw_status_row(int cap) {
   int hw = gfx_text_width_q(FONT_ROW, hb) / 4, heart_x = R - hw - 11;
   // the third item's icon and text
   int icon = -1;
+  const char *lab = NULL;   // a small text label instead of an icon (UV)
+  uint8_t icol = 0;
   if (extra) {
     time_t now = time(NULL);
     if (x == 0) tl_text(other, b, sizeof b);
+    else if (x == 6) { lab = "UV"; if (s_data.uv >= 0) snprintf(b, sizeof b, "%d", s_data.uv); else strcpy(b, "-"); }
+    else if (x == 7) {
+      icon = IC_WIND0 + (s_data.wind < 0 ? 1 : s_data.wind < 6 ? 0 : s_data.wind < 20 ? 1 : s_data.wind < 39 ? 2 : 3);
+      if (s_data.wind >= 0) snprintf(b, sizeof b, "%d", wspd(s_data.wind)); else strcpy(b, "--");
+    } else if (x == 8) {
+      icon = IC_UMBRELLA; if (rain_soon()) icol = 0xDB;
+      if (s_data.rain >= 0) snprintf(b, sizeof b, "%d%%", s_data.rain); else strcpy(b, "--%");
+    } else if (x == 9) {   // whichever tide comes next
+      strcpy(b, "--:--"); icon = IC_TIDE_HI;
+      for (int i = 0; i < s_data.ntide; i++) if (s_data.tide_t[i] >= now) {
+        icon = ((s_data.tide_hi >> i) & 1) ? IC_TIDE_HI : IC_TIDE_LO;
+        fmt_clock(b, sizeof b, s_data.tide_t[i], false); break;
+      }
+    } else if (x == 10) {
+      icon = IC_SLEEP; health_refresh();
+      if (s_hc.sleep > 0) snprintf(b, sizeof b, "%dh%02d", (int)(s_hc.sleep / 3600), (int)((s_hc.sleep % 3600) / 60)); else strcpy(b, "-h--");
+    } else if (x == 11) { char l4[4]; sun_countdown(now, false, l4, b); icon = strcmp(l4, "DAY") ? IC_SUN_UP : IC_SUN_DOWN; }
     else if (x == 1) {
       icon = IC_WALK;
       if (s_hc.steps < 10000) snprintf(b, sizeof b, "%d", (int)s_hc.steps);
@@ -360,6 +384,12 @@ static void draw_status_row(int cap) {
       icon = weather_icon();
       int16_t t10 = s_set.feels && s_data.feels10 != INT16_MIN ? s_data.feels10 : s_data.temp10;
       if (t10 == INT16_MIN) strcpy(b, "--°"); else snprintf(b, sizeof b, "%d°", tdeg(t10));
+    } else if (x == 12 || x == 13) {   // today's sunrise or sunset
+      strcpy(b, "--:--"); icon = x == 12 ? IC_SUN_UP : IC_SUN_DOWN;
+      struct tm noon = *localtime(&now);
+      noon.tm_hour = 12; noon.tm_min = 0; noon.tm_sec = 0;
+      time_t r, st;
+      if (s_data.have_loc && astro_sun_events(mktime(&noon), s_data.lat_e4 / 1e4, s_data.lon_e4 / 1e4, &r, &st)) fmt_clock(b, sizeof b, x == 12 ? r : st, false);
     } else {   // the next sunrise or sunset, whichever comes first
       strcpy(b, "--:--"); icon = IC_SUN_UP;
       if (s_data.have_loc) {
@@ -376,7 +406,7 @@ static void draw_status_row(int cap) {
       }
     }
   }
-  int iw = extra ? (x == 0 ? 10 : gfx_icon_w(icon) + 1) : 0;
+  int iw = extra ? (x == 0 ? 10 : lab ? gfx_text_width_q(FONT_SMALL, lab) / 4 + 1 : gfx_icon_w(icon) + 1) : 0;
   int w3 = extra ? iw + gfx_text_width_q(FONT_ROW, b) / 4 : 0;
   int x3 = 104;
   if (x3 + w3 > heart_x - 5) x3 = heart_x - 5 - w3;
@@ -394,7 +424,9 @@ static void draw_status_row(int cap) {
     if (x == 0) {
       if (other == 2) draw_phone_icon(x3, cap, s_phone_pct, s_phone_chg);
       else draw_battery_icon(x3, cap, s_batt.charge_percent, s_batt.is_charging);
-    } else gfx_icon(icon, x3, cap);
+    } else if (lab) gfx_text(FONT_SMALL, x3 * 4, cap + 3, lab, C_WHITE);
+    else if (icol) gfx_icon_tinted(icon, x3, cap, icol);
+    else gfx_icon(icon, x3, cap);
     gfx_text(FONT_ROW, (x3 + iw) * 4, cap, b, C_WHITE);
   }
   gfx_text(FONT_ROW, (R - hw) * 4, cap, hb, C_WHITE);
@@ -1620,7 +1652,7 @@ static void sanitise_settings(void) {
   s_set.tide_graph = clampi(s_set.tide_graph, 0, 1, 1);
   s_set.sun_mid = clampi(s_set.sun_mid, 0, 1, 0);   // golden-hour countdown dropped (user picked daylight left)
   s_set.hour_buzz = clampi(s_set.hour_buzz, 0, 1, 0);
-  s_set.status_x = clampi(s_set.status_x, 0, 5, 0);
+  s_set.status_x = clampi(s_set.status_x, 0, 13, 0);
   s_set.feels = clampi(s_set.feels, 0, 1, 0);
   s_set.clock24 = clampi(s_set.clock24, 0, 1, 1);
   s_set.vibe_bt = clampi(s_set.vibe_bt, 0, 1, 1);

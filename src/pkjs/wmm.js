@@ -93,8 +93,29 @@ var COF = [[1, 0, -29351.8, 0.0, 12.0, 0.0],
   [12, 12, -0.7, 0.2, -0.1, -0.1]];
 var MAXN = 12, EPOCH = 2025.0;
 
+// A newer model can replace the built-in one without an app update: index.js fetches the official
+// coefficient file (the WMM.COF text format NOAA publishes) about once a month from this project's
+// repository and passes it here. Returns true if the text parsed as a complete model.
+function setModel(text) {
+  if (typeof text !== 'string') return false;
+  var lines = text.split(/\r?\n/), epoch = parseFloat(lines[0]), rows = [];
+  if (!(epoch >= 2025 && epoch < 2100)) return false;
+  for (var i = 1; i < lines.length; i++) {
+    var p = lines[i].trim().split(/\s+/).map(Number);
+    if (p[0] >= 9999) break;
+    if (p.length < 6 || p.some(isNaN) || p[0] < 1 || p[0] > MAXN || p[1] < 0 || p[1] > p[0]) return false;
+    rows.push(p.slice(0, 6));
+  }
+  if (rows.length !== MAXN * (MAXN + 3) / 2) return false;   // 90 rows for degree 12
+  COF = rows; EPOCH = epoch;
+  return true;
+}
+function modelEpoch() { return EPOCH; }
+
 function declination(latDeg, lonDeg, decimalYear) {
-  var dt = decimalYear - EPOCH;
+  // a model is valid for 5 years from its epoch; past that the secular change isn't extrapolated further,
+  // so an expired model holds its last values (off by well under a degree for the first few years)
+  var dt = Math.max(0, Math.min(5, decimalYear - EPOCH));
   var g = [], h = [];
   for (var n = 0; n <= MAXN; n++) { g.push([]); h.push([]); for (var m = 0; m <= MAXN; m++) { g[n].push(0); h[n].push(0); } }
   COF.forEach(function (c) { g[c[0]][c[1]] = c[2] + dt * c[4]; h[c[0]][c[1]] = c[3] + dt * c[5]; });
@@ -141,4 +162,4 @@ function declination(latDeg, lonDeg, decimalYear) {
   return Math.atan2(Y, Xd) * 180 / Math.PI;
 }
 
-module.exports = { declination: declination };
+module.exports = { declination: declination, setModel: setModel, modelEpoch: modelEpoch };

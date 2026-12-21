@@ -1,5 +1,6 @@
 var tz = require('./tz');
 var wmm = require('./wmm');
+var stations = require('./tide_stations');
 // Phone side (runs inside the Pebble app on the phone): location, weather (from the Pebble app's
 // weather plugin), tides (Open-Meteo Marine), optional cloud cover (Open-Meteo forecast), magnetic
 // declination (wmm.js), world clock offsets and the Casio world-time cities (tz.js) and the settings
@@ -10,7 +11,7 @@ var clayConfig = require('./config');
 var clay = new Clay(clayConfig, null, { autoHandleEvents: false });
 
 var TIDE_KEY = 'tides';            // cached {lat, lon, fetched, list: [{t, hi, level}]}
-var MOVE_KM = 20;
+var MOVE_KM = 10;                  // fetch new tides after moving this far
 var REFETCH_MS = 24 * 3600 * 1000;
 var COND = { sun: 0, partly_cloudy: 1, cloudy: 2, light_rain: 3, heavy_rain: 4, light_snow: 5, heavy_snow: 6, rain_and_snow: 7 };
 
@@ -202,7 +203,12 @@ function sendTides(cache) {
     var v = isFinite(e.level) ? Math.max(-32000, Math.min(32000, Math.round(e.level * 100))) : -32768;
     cm.push(v & 255, (v >> 8) & 255);
   });
-  var brg = isFinite(cache.brg) ? cache.brg : -1;
+  // the arrow points from where you are now to the water the tides belong to, so it follows you
+  // between downloads (checked hourly); within 1 km of that point there's no arrow
+  var brg = -1;
+  if (cache.sea && isFinite(lastLat) && distKm(lastLat, lastLon, cache.sea[0], cache.sea[1]) >= 1)
+    brg = bearingDeg(lastLat, lastLon, cache.sea[0], cache.sea[1]);
+  else if (!cache.sea && isFinite(cache.brg)) brg = cache.brg;
   send({ TIDE_TIMES: bytes, TIDE_KINDS: kinds | 0, TIDE_CM: cm, TIDE_BRG: brg });
 }
 
@@ -234,7 +240,7 @@ function tideCandidates(lat, lon) {
   return pts;
 }
 
-function fetchTides(lat, lon, onDone) {
+function fetchTidesModel(lat, lon, onDone) {
   var pts = tideCandidates(lat, lon);
   pts = pts.map(function (p) { return snapToGrid(p[0], p[1]); });
   var url = 'https://marine-api.open-meteo.com/v1/marine?latitude=' + pts.map(function (p) { return p[0].toFixed(3); }).join(',') +
@@ -264,9 +270,10 @@ function fetchTides(lat, lon, onDone) {
       var brg = -1;   // which way the water is, from you to the sea point the tides come from
       if (isFinite(best.d.latitude) && isFinite(best.d.longitude) && distKm(lat, lon, best.d.latitude, best.d.longitude) >= 1)
         brg = bearingDeg(lat, lon, best.d.latitude, best.d.longitude);
-      var cache = { lat: lat, lon: lon, fetched: Date.now(), list: best.list, brg: brg };
+      var sea = isFinite(best.d.latitude) && isFinite(best.d.longitude) ? [best.d.latitude, best.d.longitude] : null;
+      var cache = { lat: lat, lon: lon, fetched: Date.now(), list: best.list, brg: brg, sea: sea, src: 'Open-Meteo' };
       localStorage.setItem(TIDE_KEY, JSON.stringify(cache));
-      log('tides: ' + best.list.length + ' turning points');
+      log('tides: ' + best.list.length + ' turning points (Open-Meteo)');
       sendTides(cache);
       onDone(true);
     } catch (e) { log('tide parse ' + e); onDone(false); }
@@ -276,12 +283,173 @@ function fetchTides(lat, lon, onDone) {
   xhr.send();
 }
 
+// ---------------------------------------------------------------- official tide predictions
+// Where a country's official service covers you, its predictions are used instead of the Open-Meteo
+// ocean model: they include harbour and estuary effects the model misses. All are free and need no key.
+//   NZ: LINZ daily tide tables (CC BY 4.0)          US: NOAA CO-OPS (public domain)
+//   Canada: Fisheries and Oceans CHS (OGL-Canada)  Ireland: Marine Institute (CC BY 4.0)
+//   Norway: Kartverket (CC BY 4.0), for any point on its coast
+// Station services are only asked for a station's own id, never your position. Norway needs a position,
+// so it gets the same ~1 km grid point as Open-Meteo. Anywhere else, or if a service fails: Open-Meteo.
+var STATION_KM = 25;   // use an official station only if it's this close
+
+function nearestOf(flat, lat, lon) {   // flat list of [id, lat*1000, lon*1000] triples
+  var best = null;
+  for (var i = 0; i < flat.length; i += 3) {
+    var la = flat[i + 1] / 1000, lo = flat[i + 2] / 1000;
+    if (Math.abs(la - lat) > 0.5) continue;
+    var km = distKm(lat, lon, la, lo);
+    if (!best || km < best.km) best = { id: flat[i], lat: la, lon: lo, km: km };
+  }
+  return best;
+}
+function nearestRows(rows, lat, lon) {   // [[name, lat*1000, lon*1000], ...]
+  var flat = [];
+  rows.forEach(function (r) { flat.push(r[0], r[1], r[2]); });
+  return nearestOf(flat, lat, lon);
+}
+
+function getText(url, ok, fail) {
+  var xhr = new XMLHttpRequest();
+  xhr.onload = function () { if (xhr.status === 200) ok(xhr.responseText); else fail('HTTP ' + xhr.status); };
+  xhr.onerror = function () { fail('network'); };
+  xhr.timeout = 30000;
+  xhr.ontimeout = function () { fail('timeout'); };
+  xhr.open('GET', url);
+  xhr.send();
+}
+
+// a list of {t (UTC seconds), level (m)} in time order: mark highs and lows by their neighbours
+function markExtremes(list) {
+  list.sort(function (a, b) { return a.t - b.t; });
+  list.forEach(function (e, i) {
+    var p = list[i - 1], n = list[i + 1];
+    var ref = p && n ? (p.level + n.level) / 2 : p ? p.level : n ? n.level : e.level;
+    if (e.hi === undefined) e.hi = e.level > ref;
+  });
+  return list;
+}
+function ymd(d) { return d.toISOString().slice(0, 10); }
+
+var OFFICIAL = {
+  noaa: function (st, from, to, ok, fail) {
+    var url = 'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=LastLight' +
+      '&begin_date=' + ymd(from).replace(/-/g, '') + '&range=' + Math.round((to - from) / 3600000) +
+      '&datum=MLLW&station=' + encodeURIComponent(st.id) + '&time_zone=gmt&units=metric&interval=hilo&format=json';
+    getText(url, function (txt) {
+      var d = JSON.parse(txt);
+      if (!d.predictions || !d.predictions.length) { fail('no predictions'); return; }
+      ok(d.predictions.map(function (p) {
+        return { t: Date.parse(p.t.replace(' ', 'T') + ':00Z') / 1000, level: parseFloat(p.v), hi: p.type === 'H' };
+      }));
+    }, fail);
+  },
+  chs: function (st, from, to, ok, fail) {
+    var url = 'https://api-iwls.dfo-mpo.gc.ca/api/v1/stations/' + encodeURIComponent(st.id) + '/data?time-series-code=wlp-hilo' +
+      '&from=' + from.toISOString().slice(0, 19) + 'Z&to=' + to.toISOString().slice(0, 19) + 'Z';
+    getText(url, function (txt) {
+      var d = JSON.parse(txt);
+      if (!Array.isArray(d) || d.length < 2) { fail('no predictions'); return; }
+      ok(markExtremes(d.map(function (p) { return { t: Date.parse(p.eventDate) / 1000, level: p.value }; })));
+    }, fail);
+  },
+  ie: function (st, from, to, ok, fail) {
+    var url = 'https://erddap.marine.ie/erddap/tabledap/IMI_TidePrediction_HighLow.json?time,tide_time_category,Water_Level_ODMalin' +
+      '&stationID=' + encodeURIComponent('"' + st.id + '"') + '&time' + encodeURIComponent('>=' + from.toISOString().slice(0, 19) + 'Z') +
+      '&time' + encodeURIComponent('<=' + to.toISOString().slice(0, 19) + 'Z');
+    getText(url, function (txt) {
+      var rows = JSON.parse(txt).table.rows;
+      if (!rows || rows.length < 2) { fail('no predictions'); return; }
+      ok(rows.map(function (r) { return { t: Date.parse(r[0]) / 1000, level: r[2], hi: r[1] === 'HIGH' }; }));
+    }, fail);
+  },
+  no: function (st, from, to, ok, fail) {
+    var f = function (d) { return d.toISOString().slice(0, 16); };
+    var url = 'https://vannstand.kartverket.no/tideapi.php?tide_request=locationdata&lat=' + st.lat.toFixed(3) + '&lon=' + st.lon.toFixed(3) +
+      '&fromtime=' + f(from) + '&totime=' + f(to) + '&datatype=tab&refcode=cd&lang=en&interval=60&dst=0&tzone=0';
+    getText(url, function (txt) {
+      var list = [], re = /<waterlevel\s+value="([-\d.]+)"\s+time="([^"]+)"\s+flag="(high|low)"/g, m;
+      while ((m = re.exec(txt))) list.push({ t: Date.parse(m[2]) / 1000, level: parseFloat(m[1]) / 100, hi: m[3] === 'high' });
+      var loc = /<location[^>]*latitude="([-\d.]+)"[^>]*longitude="([-\d.]+)"/.exec(txt);
+      if (loc) { st.lat = parseFloat(loc[1]); st.lon = parseFloat(loc[2]); }
+      if (list.length < 2) { fail('no predictions'); return; }
+      ok(list);
+    }, fail);
+  },
+  linz: function (st, from, to, ok, fail) {
+    // yearly CSV in NZ local time (Chatham Islands: Chatham time); fetch this year, and next year near the end
+    var years = [from.getUTCFullYear()];
+    if (to.getUTCFullYear() !== years[0]) years.push(to.getUTCFullYear());
+    var zone = st.lon < 0 && st.lat < -40 ? 'CHT' : 'AKL', list = [], left = years.length, bad = false;
+    years.forEach(function (y) {
+      getText('https://static.charts.linz.govt.nz/tide-tables/maj-ports/csv/' + encodeURIComponent(st.id + ' ' + y + '.csv'), function (txt) {
+        txt.replace(/^\uFEFF/, '').split(/\r?\n/).forEach(function (line) {
+          var f = line.split(',');
+          if (f.length < 6 || !/^\d+$/.test(f[0]) || !/^\d{4}$/.test(f[3])) return;
+          for (var k = 4; k + 1 < f.length; k += 2) {
+            var hm = /^(\d\d):(\d\d)$/.exec(f[k]);
+            if (!hm || f[k + 1] === '') continue;
+            var local = Date.UTC(+f[3], +f[2] - 1, +f[0], +hm[1], +hm[2]);
+            var off = tz.zoneInfo(zone, local - 13 * 3600000).off;   // offset in force at about that time
+            off = tz.zoneInfo(zone, local - off * 60000).off;
+            var t = (local - off * 60000) / 1000;
+            if (t >= from / 1000 && t <= to / 1000) list.push({ t: t, level: parseFloat(f[k + 1]) });
+          }
+        });
+        if (--left === 0) { if (list.length < 2) fail('no predictions'); else ok(markExtremes(list)); }
+      }, function (e) { if (!bad) { bad = true; fail(e); } });
+    });
+  }
+};
+
+// Which official service covers this spot, if any: the nearest station within STATION_KM of the ones
+// that could apply here, or Norway's coast service inside its area.
+function officialFor(lat, lon) {
+  var c = [];
+  if (lat < -28 && lat > -53 && (lon > 165 || lon < -175)) { var a = nearestRows(stations.linz, lat, lon); if (a) c.push(['linz', a]); }
+  if (lat < -70 && lon > 160 && lon < 172) { var sb = nearestRows(stations.linz, lat, lon); if (sb) c.push(['linz', sb]); }   // Scott Base
+  if (lon < -50 || lon > 130) { var n = nearestOf(stations.noaa, lat, lon); if (n) c.push(['noaa', n]); }
+  if (lat > 40 && lon < -50 && lon > -145) { var ca = nearestOf(stations.chs, lat, lon); if (ca) c.push(['chs', ca]); }
+  if (lat > 51 && lat < 55.6 && lon > -11 && lon < -5.3) { var ie = nearestRows(stations.ie, lat, lon); if (ie) c.push(['ie', ie]); }
+  c = c.filter(function (x) { return x[1].km <= STATION_KM; }).sort(function (x, y) { return x[1].km - y[1].km; });
+  if (c.length) return c[0];
+  if (lat > 57.8 && lat < 71.5 && lon > 4 && lon < 31.5) {   // mainland Norway's coast (the service says if a point is off it)
+    var g = snapToGrid(lat, lon);
+    return ['no', { id: 'no', lat: g[0], lon: g[1], km: 0 }];
+  }
+  return null;
+}
+
+function fetchTides(lat, lon, onDone) {
+  var pick = null;
+  try { pick = officialFor(lat, lon); } catch (e) { log('tide station lookup ' + e); }
+  if (!pick) { fetchTidesModel(lat, lon, onDone); return; }
+  var from = new Date(Date.now() - 24 * 3600000), to = new Date(Date.now() + 8 * 24 * 3600000);
+  var st = pick[1];
+  try {
+    OFFICIAL[pick[0]](st, from, to, function (list) {
+      list = list.filter(function (e) { return isFinite(e.t) && isFinite(e.level); });
+      var cache = { lat: lat, lon: lon, fetched: Date.now(), list: list, sea: [st.lat, st.lon], src: pick[0] + ':' + st.id };
+      localStorage.setItem(TIDE_KEY, JSON.stringify(cache));
+      log('tides: ' + list.length + ' turning points from ' + cache.src);
+      sendTides(cache);
+      onDone(true);
+    }, function (why) {
+      log('tides: ' + pick[0] + ' failed (' + why + '), using Open-Meteo');
+      fetchTidesModel(lat, lon, onDone);
+    });
+  } catch (e) { log('tides: ' + pick[0] + ' ' + e); fetchTidesModel(lat, lon, onDone); }
+}
+
+var lastLat = NaN, lastLon = NaN;   // latest phone location, for the hourly water-arrow bearing
+
 function updateTides(lat, lon) {
+  lastLat = lat; lastLon = lon;
   var cache = null;
   try { cache = JSON.parse(localStorage.getItem(TIDE_KEY)); } catch (e) {}
   if (cache && (!Array.isArray(cache.list) || !isFinite(cache.lat) || !isFinite(cache.lon) || !isFinite(cache.fetched))) cache = null;
   var moved = !cache || distKm(cache.lat, cache.lon, lat, lon) > MOVE_KM;
-  var old = !cache || Date.now() - cache.fetched > REFETCH_MS || cache.brg === undefined;   // older caches have no water bearing
+  var old = !cache || Date.now() - cache.fetched > REFETCH_MS || !cache.src;   // caches from before the official sources refetch
   if (!moved && !old) { sendTides(cache); return; }
   fetchTides(lat, lon, function (ok) {
     if (ok) return;
@@ -373,7 +541,7 @@ function refreshAll(force) {
   withLocation(function (lat, lon) {
     var now = new Date(), yr = now.getUTCFullYear() + (now - Date.UTC(now.getUTCFullYear(), 0, 1)) / (365.25 * 86400000);
     var decl = 0;
-    try { decl = Math.round(wmm.declination(lat, lon, Math.min(2030, yr)) * 10); } catch (e) {}
+    try { decl = Math.round(wmm.declination(lat, lon, yr) * 10); } catch (e) {}
     send({ LAT: Math.round(lat * 1e4), LON: Math.round(lon * 1e4), DECL: decl }, function () {
       updateClouds(false);
       updateTides(lat, lon);
@@ -538,8 +706,32 @@ function sendSettings() {
   updateClouds(true);
 }
 
+// ---------------------------------------------------------------- magnetic model updates
+// The World Magnetic Model is replaced every five years (WMM2025 runs to 2030). The newest official
+// coefficient file is kept in this project's repository as data/WMM.COF; the phone checks it about once
+// a month and uses it if it's newer than the built-in model. No key, and nothing about you is sent.
+var WMM_URL = 'https://raw.githubusercontent.com/882352340891237/last-light/main/data/WMM.COF';
+var WMM_KEY = 'wmm';   // cached {at, text}
+function loadMagneticModel() {
+  var c = null;
+  try { c = JSON.parse(localStorage.getItem(WMM_KEY)); } catch (e) {}
+  if (c && c.text) wmm.setModel(c.text);   // a cached newer model, if any
+  if (c && Date.now() - c.at < 30 * 24 * 3600 * 1000) return;
+  var xhr = new XMLHttpRequest();
+  xhr.onload = function () {
+    var text = xhr.status === 200 ? xhr.responseText : '';
+    var epoch = parseFloat(text);
+    var keep = epoch > wmm.modelEpoch() && wmm.setModel(text) ? text : (c && c.text) || '';
+    localStorage.setItem(WMM_KEY, JSON.stringify({ at: Date.now(), text: keep }));
+  };
+  xhr.onerror = function () {};
+  xhr.open('GET', WMM_URL);
+  xhr.send();
+}
+
 Pebble.addEventListener('ready', function () {
   log('ready');
+  try { loadMagneticModel(); } catch (e) { log('magnetic model check skipped'); }
   try { migrateSettings(); } catch (e) { log('settings migration skipped'); }
   subscribeWeather();
   sendSettings();   // the watch's HELLO can arrive before this script is ready, so send everything once here too
