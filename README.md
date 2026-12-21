@@ -66,6 +66,8 @@ The settings page has these sections: Map, Location, Layout, Time and units, Hea
 - Tides come from the official service for your country where there is one (see below), otherwise from Open-Meteo Marine. If you turn cloud cover on, it comes from the Open-Meteo forecast. About once a month the phone also checks this repository for a newer magnetic model file. Those are the only web requests the face makes.
 - There are no analytics, accounts or tracking.
 
+Why so many web permissions? Each country runs its own official tide service, so all of them are listed, but your phone only contacts the one for where you are, about once a day or after you move 10 km. Open-Meteo is used for tides elsewhere and for optional cloud cover, and GitHub for a monthly compass model check. Only a rounded location is ever sent.
+
 ## How it's built
 
 For a detailed map of the code, written so that people and AI coding tools can pick it up quickly, see [AGENTS.md](AGENTS.md). The design drafts that led here, including a Casio-style layout that was considered and set aside, are in [docs/design](docs/design/). The history of each version is in [CHANGELOG.md](CHANGELOG.md).
