@@ -1,0 +1,36 @@
+# Changelog
+
+Each tagged version in this repository's history matches one of these stages.
+
+## design (19 December 2026)
+
+Research and layout drafts, kept in `docs/design/`.
+
+- Looked at existing day/night map faces and analysed how they work.
+- Drew several layouts. A layout in the style of a Casio digital watch (round world-time dial, segment time display, map panel) was drawn and set aside in favour of the Last Time-style layout. The Casio-style drafts are kept for a possible later variant.
+- Picked the Last Time-style layout: a map top right, a battery, Bluetooth and heart block top left, a big time box, and rows for sun, weather, tides and health.
+
+## v0.1.0 "Terminator" (20 December 2026)
+
+The first build under the working name "Terminator".
+
+- A live day, night and twilight world map with snow by season, mountain relief, the sun and the moon in its phase.
+- Time box, date, weather from the Pebble app's weather plugin, tides from Open-Meteo Marine, steps, heart rate and sleep.
+- Flat or Robinson map, a second time zone, and manual tide shift settings (later removed).
+
+## v0.2.0 (20 December 2026)
+
+No separate snapshot of this stage was kept, so it has no tag. Its changes are in v0.3.0.
+
+
+- Renamed to **Last Light**.
+- Night darkness options, map looks (colour, atlas and no colour) and cloud cover.
+- Full-screen views: world clocks on a big map, sun and moon with golden hour, weather graph, health, tide chart, calendar and compass.
+- Touch turned out not to reach watchfaces, so a wrist flick opens one chosen view instead.
+
+## v0.3.0 (20 December 2026)
+
+- Added the companion watch app, **Last Light App**, built from the same code. It has touch and button control of all the views.
+- Bigger default map, an uncropped true-shape Robinson map, a location crosshair setting, and settings that carry over between versions.
+- Top-left lines can show watch or phone battery, or time left. Added a "Time and units" settings section, °F, GPS elevation and a tide-direction arrow.
+- Code comments, AGENTS.md and a cleaned-up README for publishing under GPLv3.

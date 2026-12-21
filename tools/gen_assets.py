@@ -10,7 +10,7 @@ Outputs (resources/data/):
 and src/c/gen_layout.h with constants the C code needs.
 
 Inputs: Natural Earth 50m land (public domain), ERA5 monthly snow climatology and surface
-elevation (Copernicus Climate Change Service, see tools/README.md for how they were made).
+elevation (Copernicus Climate Change Service, see README.md, Credits).
 
 Run with:  python3 -I tools/gen_assets.py <land50.json> <clim.npy> <elev.npy>
 """
@@ -27,8 +27,16 @@ DSEG = os.path.join(FONTS, 'DSEG7ClassicMini-Bold.ttf')
 D2R = math.pi / 180
 
 # ------------------------------------------------------------------ geometry shared with C
-MAP_X, MAP_Y, MAP_W, MAP_H = 45, 2, 153, 61
+MAP_X, MAP_Y, MAP_W, MAP_H = (int(os.environ.get(k, v)) for k, v in (('MAP_X', 45), ('MAP_Y', 0), ('MAP_W', 155), ('MAP_H', 69)))
+# face layout: row height, time box height, rows in the top-left block
+ROW_H, BOX_H, TL_ROWS = (int(os.environ.get(k, v)) for k, v in (('ROW_H', 17), ('BOX_H', 90), ('TL_ROWS', 3)))
+# inside the time box: where the time, the dividing line and the date go
+BOX_TIME_Y, BOX_LINE_Y, BOX_DATE_Y = (int(os.environ.get(k, v)) for k, v in (('BOX_TIME_Y', 4), ('BOX_LINE_Y', 66), ('BOX_DATE_Y', 71)))
 LATN, LATS = 80.0, -60.0
+# Robinson shows the whole globe; ROB_XS is the share of the box width the equator spans (0.786 = true shape)
+RLATN, RLATS = 90.0, -90.0
+ROB_XS = float(os.environ.get('ROB_XS', 0))   # set below from the map size when 0
+if not ROB_XS: ROB_XS = min(1.0, MAP_H * 1.9716 / MAP_W)   # Robinson's true width:height is 1.97
 CUT = -169.0                      # map's left edge, the Bering Strait
 CUT_K = round((CUT + 180) / 360 * MAP_W)
 CUT_EFF = -180 + CUT_K * 360 / MAP_W
@@ -214,7 +222,7 @@ def robinson_tables():
     lat = np.arange(0, 95, 5.0)
     X = np.array([1.0, 0.9986, 0.9954, 0.9900, 0.9822, 0.9730, 0.9600, 0.9427, 0.9216, 0.8962, 0.8679, 0.8350, 0.7986, 0.7597, 0.7186, 0.6732, 0.6213, 0.5722, 0.5322])
     Y = np.array([0.0, 0.0620, 0.1240, 0.1860, 0.2480, 0.3100, 0.3720, 0.4340, 0.4958, 0.5571, 0.6176, 0.6769, 0.7346, 0.7903, 0.8435, 0.8936, 0.9394, 0.9761, 1.0])
-    return lat, X, Y
+    return lat, X * ROB_XS, Y
 
 
 class Proj:
@@ -229,7 +237,7 @@ class Proj:
             self.inside = np.ones((h, w), bool)
         else:
             lt, X, Y = robinson_tables()
-            yN = np.interp(LATN, lt, Y); yS = -np.interp(-LATS, lt, Y)
+            yN = np.interp(RLATN, lt, Y); yS = -np.interp(-RLATS, lt, Y)
             yv = yN - ys / h * (yN - yS)                     # Robinson y of each row
             latr = np.sign(yv) * np.interp(np.abs(yv), Y, lt)
             xf = np.interp(np.abs(latr), lt, X)               # half-width factor of each row
@@ -272,7 +280,7 @@ def sub_samples(proj, ss):
         lon = np.repeat((((CUT_EFF + xs / w * 360 + 180) % 360) - 180)[None, :], h * ss, 0)
         return lat, lon, np.ones_like(lat, bool)
     lt, X, Y = robinson_tables()
-    yN = np.interp(LATN, lt, Y); yS = -np.interp(-LATS, lt, Y)
+    yN = np.interp(RLATN, lt, Y); yS = -np.interp(-RLATS, lt, Y)
     yv = yN - ys / h * (yN - yS); latr = np.sign(yv) * np.interp(np.abs(yv), Y, lt)
     xf = np.interp(np.abs(latr), lt, X); u = (xs / w - 0.5) * 2; frac = u[None, :] / xf[:, None]
     lat = np.repeat(latr[:, None], w * ss, 1); lon = ((CUT_EFF + (frac + 1) * 180 + 180) % 360) - 180
@@ -286,6 +294,9 @@ def grid_idx(lat, lon):
 
 EX = 70.0      # hillshade exaggeration (user asked for stronger mountains)
 GSCALE = 64    # gradient stored as int8 = round(grad * EX * GSCALE)
+
+
+ERA = os.environ.get('ERA_DIR', 'era5/')   # ERA5 invariant fields (vegetation cover, lakes, wave-model bathymetry); set ERA_DIR
 
 
 def build_map(kind, rings, clim, elev):
@@ -313,7 +324,26 @@ def build_map(kind, rings, clim, elev):
         s = (clim[m][ii, jj] >= 0.5) & ins4
         snowfrac[m] = s.reshape(MAP_H, 4, MAP_W, 4).sum(axis=(1, 3))
     snowfrac *= land[None]
-    flags = (land.astype(np.uint8)) | (tint.astype(np.uint8) << 1) | (hs.astype(np.uint8) << 3) | (p.inside.astype(np.uint8) << 4)
+    # atlas class (bits 5-7): sea 0 deep, 1 shelf; land 0 grass, 1 forest, 2 arid, 3 tundra, 4 lake
+    cvh = np.load(ERA + 'high_vegetation_cover.npy'); cvl = np.load(ERA + 'low_vegetation_cover.npy')
+    lake = np.load(ERA + 'lake_cover.npy'); bath = np.load(ERA + 'model_bathymetry.npy'); lsm = np.load(ERA + 'land_sea_mask.npy')
+    def px(a): return a[ii, jj].reshape(MAP_H, 4, MAP_W, 4).mean(axis=(1, 3))
+    hv, lv, lk = px(cvh), px(cvl), px(lake)
+    shallow = px(((bath < 200) | (lsm > 0.5)).astype(np.float32)) > 0.5
+    lm = px(lsm)
+    # ERA5 vegetation covers are fractions of the whole cell, so coasts and small islands looked bare:
+    # measure bare ground against the cell's land part, and only call it arid on mostly-land cells
+    bare = np.clip(1 - (hv + lv) / np.maximum(lm, 0.2), 0, 1)
+    cls = np.zeros((MAP_H, MAP_W), np.uint8)
+    cls[~land & shallow] = 1
+    lc = np.zeros_like(cls)
+    lc[hv > 0.45] = 1
+    lc[(bare > 0.6) & (hv <= 0.45) & (lm > 0.6)] = 2
+    lc[(px(desert_grid()) > 0.5) & (hv <= 0.45)] = 2   # named deserts (Australia, Atacama, Kalahari...) whose shrubs ERA5 counts as cover
+    lc[(np.abs(p.lat) > 60) & (hv <= 0.45)] = 3
+    lc[lk > 0.5] = 4
+    cls = np.where(land, lc, cls)
+    flags = (land.astype(np.uint8)) | (tint.astype(np.uint8) << 1) | (hs.astype(np.uint8) << 3) | (p.inside.astype(np.uint8) << 4) | (cls << 5)
     ever = np.nonzero((snowfrac >= 1).any(0).ravel())[0]
     # map_*.bin: u16 w, u16 h, u16 nsnow; flags[w*h]; ge[w*h]; gn[w*h]; nsnow x (u16 idx, u8 frac[12])
     out = bytearray(struct.pack('<HHH', MAP_W, MAP_H, len(ever)))
@@ -324,8 +354,103 @@ def build_map(kind, rings, clim, elev):
     return bytes(out), p
 
 
-TWILIGHT_T = [0, 0.5, 0.8, 0.95, 1]     # how far each band is from day (0) to night (1); user asked for darker night
-NIGHT_SEA = (0, 30, 65)
+# Night darkness setting A-D: (how far each band is from day 0 to night 1, night sea colour)
+DARKNESS = [([0, 0.35, 0.65, 0.85, 1], (0, 30, 65)),     # A: version 1
+            ([0, 0.5, 0.8, 0.95, 1], (0, 30, 65)),       # B: darker twilight
+            ([0, 0.35, 0.65, 0.85, 1], (0, 0, 0)),       # C: black night sea
+            ([0, 0.5, 0.8, 0.95, 1], (0, 0, 0)),         # D: both
+            ([0, 0.42, 0.72, 0.9, 1], (0, 0, 0)),        # E: black night sea, twilight between C and D
+            ([0, 0.5, 0.8, 0.95, 1], 'staged')]          # F: sea goes navy through twilight, black at full night
+STAGED_TWILIGHT_SEA = (0, 30, 65)
+TWILIGHT_T, NIGHT_SEA = DARKNESS[1]
+TABLE = 135 * 2 + 315   # bytes per darkness: colour, no colour, atlas
+
+
+def desert_grid():
+    """1 inside Natural Earth's named deserts on the ERA5 0.25 degree grid (721 x 1440, lon 0..360)."""
+    from PIL import Image as _I, ImageDraw as _D
+    g = json.load(open(ERA + '../ne2/ne_10m_geography_regions_polys.json'))
+    im = _I.new('L', (1440, 721), 0); d = _D.Draw(im)
+    skip = {'CAATINGAS', 'PUNJAB'}   # dry forest and farmland, not desert
+    for f in g['features']:
+        pr = f['properties']
+        if pr.get('FEATURECLA') != 'Desert' or pr.get('NAME') in skip: continue
+        geom = f['geometry']; polys = geom['coordinates'] if geom['type'] == 'MultiPolygon' else [geom['coordinates']]
+        for poly in polys:
+            d.polygon([((lo + 180) / 0.25, (90 - la) / 0.25) for lo, la in poly[0]], fill=1)
+    a = np.array(im, np.float32)
+    return np.roll(a, -720, axis=1)   # -180..180 columns to the grid's 0..360
+
+
+def atlas_table(tt, night_sea):
+    """[surface 7][tint 3][shade 3][band 5]: surfaces deep sea, shelf, grass, forest, arid, tundra, snow (lakes use shelf)."""
+    day = [(0, 67, 135), (0, 120, 160), (120, 190, 80), (40, 120, 55), (215, 185, 120), (130, 160, 120), (255, 255, 255)]
+    out = bytearray()
+    day[4] = tuple(DISP[int(os.environ.get('ARID_IDX', 40))])   # deserts: olive (palette 170,170,0), user's pick
+    for si, d in enumerate(day):
+        if si < 2 and night_sea == 'staged': n = STAGED_TWILIGHT_SEA if si == 0 else (12, 42, 77)
+        elif si < 2: n = night_sea if si == 0 else tuple(min(255, v + 12) for v in night_sea)
+        elif si == 6: n = (84, 84, 84)
+        elif si == 4: n = (85, 85, 0)   # arid: 0.3x rounds to black on this palette, which reads as a hole
+        else: n = tuple(int(v * 0.3) for v in d)
+        for tint in range(3):
+            for shade in range(3):
+                for band in range(5):
+                    c = [d[i] * (1 - tt[band]) + n[i] * tt[band] for i in range(3)]
+                    if si < 2 and night_sea == 'staged' and band == 4: c = [0, 0, 0]
+                    if 2 <= si <= 5:
+                        if tint == 1: c = [v * 0.85 + 150 * 0.15 for v in c] if band == 0 else [v * 0.85 for v in c]
+                        if tint == 2: c = [v * 0.6 + 140 * 0.4 for v in c] if band == 0 else [v * 0.7 for v in c]
+                        if shade == 1: c = [v * 0.6 for v in c]
+                        if shade == 2: c = [v * 0.6 + 255 * 0.4 for v in c]
+                    elif si == 6 and shade == 1:
+                        c = [v * 0.67 for v in c]
+                    idx = nearest([int(v) for v in c])
+                    if 2 <= si <= 5 and idx == 0:   # land never goes pure black: it reads as a hole
+                        idx = 0b010100 if si == 4 else 0b000100   # (85,85,0) arid, (0,85,0) otherwise
+                    out.append(argb(idx))
+    return bytes(out)
+
+
+def colour_table_all():
+    out = bytearray()
+    global TWILIGHT_T, NIGHT_SEA
+    for tt, ns in DARKNESS:
+        TWILIGHT_T, NIGHT_SEA = tt, ns
+        t = colour_table() + atlas_table(tt, ns)
+        assert len(t) == TABLE
+        out += t
+    return bytes(out)
+
+
+def cities():
+    """cities_eq/rb.bin: u16 n; n x (u8 x, u8 y, u8 big). Natural Earth populated places over 1.5 million."""
+    g = json.load(open(ERA + '../ne3/places.json'))
+    res = {}
+    for kind in ('eq', 'rb'):
+        p = Proj(kind); pts = set()
+        lt, X, Y = robinson_tables()
+        yN = np.interp(RLATN, lt, Y); yS = -np.interp(-RLATS, lt, Y)
+        for f in g['features']:
+            q = f['properties']
+            if q['pop_max'] < 1500000: continue
+            la, lo = q['latitude'], q['longitude']
+            if kind == 'eq' and not (LATS < la < LATN): continue
+            fr = ((lo - CUT_EFF) % 360) / 180 - 1
+            if kind == 'eq':
+                x = int((fr + 1) / 2 * MAP_W); y = int((LATN - la) / (LATN - LATS) * MAP_H)
+            else:
+                yv = np.sign(la) * np.interp(abs(la), lt, Y); y = int((yN - yv) / (yN - yS) * MAP_H)
+                y = min(max(y, 0), MAP_H - 1); x = int((fr * p.row_xf[y] + 1) / 2 * MAP_W)
+            if 0 <= x < MAP_W and 0 <= y < MAP_H: pts.add((x, y, 1 if q['pop_max'] > 8e6 else 0))
+        pts = sorted(pts)
+        res[kind] = struct.pack('<H', len(pts)) + b''.join(struct.pack('<BBB', *t) for t in pts)
+    return res
+
+
+# land colour by height: 0 = darker with height (the first look), 1 = physical-map greens to khaki to brown
+LOOK = int(os.environ.get('LOOK', 0))
+PHYS = [(142, 227, 145), tuple(int(v) for v in os.environ.get('PHYS1', '200,200,120').split(',')), tuple(int(v) for v in os.environ.get('PHYS2', '170,120,70').split(','))]
 
 
 def colour_table():
@@ -333,7 +458,8 @@ def colour_table():
     surface 0 sea, 1 land, 2 snow; tint 0 low, 1 high, 2 very high; shade 0 none, 1 dark, 2 lit;
     band 0 day .. 4 night. Snow keeps its whiteness: it ignores the height tint and only shows
     shading as light grey, so mountains and snow are both visible."""
-    STY = {0: dict(land=((142, 227, 145), (43, 74, 44)), sea=((0, 67, 135), NIGHT_SEA), snow=((255, 255, 255), (84, 84, 84))),
+    staged = NIGHT_SEA == 'staged'
+    STY = {0: dict(land=((142, 227, 145), (43, 74, 44)), sea=((0, 67, 135), STAGED_TWILIGHT_SEA if staged else NIGHT_SEA), snow=((255, 255, 255), (84, 84, 84))),
            1: dict(land=((171, 171, 171), (84, 84, 84)), sea=((0, 0, 0), (0, 0, 0)), snow=((255, 255, 255), (171, 171, 171)))}
     GREYS = {0: 0, 84: 21, 171: 42, 255: 63}
     def grey(c):   # no-colour map: nearest of the four greys
@@ -347,11 +473,14 @@ def colour_table():
             for tint in range(3):
                 for shade in range(3):
                     for band in range(5):
-                        c = [a[i] * (1 - tt[band]) + b[i] * tt[band] for i in range(3)]
+                        a0 = a
+                        if surf == 'land' and st == 0 and LOOK == 1: a0 = PHYS[tint]   # physical-map colours by height
+                        c = [a0[i] * (1 - tt[band]) + b[i] * tt[band] for i in range(3)]
+                        if staged and st == 0 and surf == 'sea' and band == 4: c = [0, 0, 0]
                         if surf == 'land':
                             if st == 0:
-                                if tint == 1: c = [v * 0.8 for v in c]
-                                if tint == 2: c = [v * 0.55 for v in c]
+                                if LOOK == 0 and tint == 1: c = [v * 0.8 for v in c]
+                                if LOOK == 0 and tint == 2: c = [v * 0.55 for v in c]
                                 if shade == 1: c = [v * 0.6 for v in c]
                                 if shade == 2: c = [v * 0.6 + 255 * 0.4 for v in c]
                             else:
@@ -396,16 +525,19 @@ def main():
     for n in names:
         if n == 'plate': continue
         preview.alpha_composite(ic[n], (x, 1)); x += ic[n].width + 3
-    preview.resize((preview.width * 6, preview.height * 6), Image.NEAREST).save('icons_preview.png')
+    os.makedirs(os.path.join(ROOT, 'build'), exist_ok=True)
+    preview.resize((preview.width * 6, preview.height * 6), Image.NEAREST).save(os.path.join(ROOT, 'build', 'icons_preview.png'))
 
     eq, _ = build_map('eq', rings, clim, elev)
     rb, _ = build_map('rb', rings, clim, elev)
     open(os.path.join(OUT, 'map_eq.bin'), 'wb').write(eq)
     open(os.path.join(OUT, 'map_rb.bin'), 'wb').write(rb)
-    open(os.path.join(OUT, 'colours.bin'), 'wb').write(colour_table())
+    open(os.path.join(OUT, 'colours.bin'), 'wb').write(colour_table_all())
+    for k, v in cities().items():
+        open(os.path.join(OUT, 'cities_%s.bin' % k), 'wb').write(v)
 
     lt, X, Y = robinson_tables()
-    yN = float(np.interp(LATN, lt, Y)); yS = -float(np.interp(-LATS, lt, Y))
+    yN = float(np.interp(RLATN, lt, Y)); yS = -float(np.interp(-RLATS, lt, Y))
     h = []
     h.append('// Generated by tools/gen_assets.py. Do not edit.')
     h.append('#pragma once')
@@ -414,8 +546,11 @@ def main():
     h.append('#define NUM_ICONS %d' % len(names))
     h.append('#define MAP_X %d\n#define MAP_Y %d\n#define MAP_W %d\n#define MAP_H %d' % (MAP_X, MAP_Y, MAP_W, MAP_H))
     h.append('#define MAP_LATN %d\n#define MAP_LATS %d' % (LATN, LATS))
+    h.append('#define ROB_LATN %d\n#define ROB_LATS %d' % (RLATN, RLATS))
     h.append('#define MAP_CUT_E6 %d  // effective left-edge longitude, micro-degrees' % round(CUT_EFF * 1e6))
     h.append('#define GRAD_SCALE %d' % GSCALE)
+    h.append('#define ROW_H %d\n#define BOX_H %d\n#define TL_ROWS %d' % (ROW_H, BOX_H, TL_ROWS))
+    h.append('#define BOX_TIME_Y %d\n#define BOX_LINE_Y %d\n#define BOX_DATE_Y %d' % (BOX_TIME_Y, BOX_LINE_Y, BOX_DATE_Y))
     h.append('#define PLATE_CX %d\n#define PLATE_R %d\n#define PLATE_SIZE %d' % (pc, pr, plate.size[1]))
     h.append('#define TIME_CAP_H %d' % (57))
     # Robinson row tables (Q16 half-width factor and latitude in micro-degrees per row)
@@ -427,7 +562,9 @@ def main():
     for fi, (g, cap) in enumerate(fonts):
         h.append('// font %d: cap_top=%d' % (fi, cap))
     open(os.path.join(ROOT, 'src', 'c', 'gen_layout.h'), 'w').write('\n'.join(h) + '\n')
-    for n in ('fonts.bin', 'icons.bin', 'map_eq.bin', 'map_rb.bin', 'colours.bin'):
+    h.append('#define COLOUR_TABLE %d' % TABLE)
+    open(os.path.join(ROOT, 'src', 'c', 'gen_layout.h'), 'w').write('\n'.join(h) + '\n')
+    for n in ('fonts.bin', 'icons.bin', 'map_eq.bin', 'map_rb.bin', 'colours.bin', 'cities_eq.bin', 'cities_rb.bin'):
         print(n, os.path.getsize(os.path.join(OUT, n)))
 
 

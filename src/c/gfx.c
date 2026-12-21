@@ -1,7 +1,14 @@
+// Drawing straight into the 8-bit frame buffer (one byte per pixel, 0b11RRGGBB).
+// Pebble's own text renders custom fonts in 1 bit, so the face draws its own anti-aliased glyphs
+// and icons here. All calls must sit between gfx_begin() and gfx_end(); everything clips to gfx_clip().
 #include "gfx.h"
 #include "gen_layout.h"
 
 // ---------------------------------------------------------------- resources
+// fonts.bin, made by tools/gen_assets.py: for each font a u8 glyph count, then Glyph records, then
+// 2-bit-per-pixel coverage bitmaps (4 levels, so text edges are anti-aliased against whatever is
+// underneath). adv_q is the advance in quarter pixels; x0/y0 place the bitmap relative to the pen
+// and the top of the capitals; off is the byte offset of the bitmap in the font's data.
 typedef struct __attribute__((packed)) {
   uint8_t code, adv_q;
   int8_t x0, y0;
@@ -15,6 +22,7 @@ typedef struct {
   const uint8_t *data;
 } Font;
 
+// icons.bin: a table of IconHdr, then pixels as Pebble 8-bit colours (ARGB2222, alpha 0 = transparent).
 typedef struct __attribute__((packed)) {
   uint8_t w, h;
   uint16_t off;
@@ -95,6 +103,7 @@ void gfx_line(int x0, int y0, int x1, int y1, uint8_t c) {
   }
 }
 
+// Mix two Pebble colours (0b11RRGGBB) channel by channel: a = 0 gives bg, 3 gives fg.
 uint8_t gfx_blend(uint8_t bg, uint8_t fg, int a) {
   if (a <= 0) return bg;
   if (a >= 3) return fg;

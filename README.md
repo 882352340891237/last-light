@@ -1,53 +1,80 @@
-# Terminator (placeholder name)
+# Last Light
 
-A Pebble Time 2 (emery, 200×228) watchface with a live world map showing day, night and graded twilight. It also shows snow by season, mountain relief, the sun, and the moon in its real phase. Below the map are the time, date, weather, tides and health.
+A watchface for the Pebble Time 2 (emery, 200×228). It shows a live world map with day, night and graded twilight, plus snow by season, mountain relief, the sun, and the moon in its real phase. Below the map are the time, the date, and rows for weather, tides and health.
 
-## Install on your phone
+## Two ways to use it: watchface or app
 
-1. Copy `terminator.pbw` (one folder up) to your phone, for example by emailing it to yourself or saving it to cloud storage.
-2. Open the file on the phone and choose the **Pebble** app. The app offers to install it on the watch.
-3. If asked, allow **Location** (needed for the map crosshair, sunrise and sunset, and tides), **Health** and **Internet**.
-4. Open the face's settings from the Pebble app (watchfaces list, then the gear icon).
+This repository holds two programs built from the same code. Take whichever you want, or both.
+
+| | **Last Light** (watchface) | **Last Light App** (watch app) |
+|---|---|---|
+| What it is | The face you see all day | The same face as an app, plus full-screen views |
+| File | `last-light.pbw` | `last-light-app.pbw` |
+| Opening views | A wrist flick opens one view you choose | Touch, or the Up, Down and Select buttons, open any view |
+| Views stay open | For a set time | Until you leave them |
+| Build | `pebble build` | `sh app/build.sh` |
+
+The views are world clocks on a big map, sun and moon with golden hour, an hourly weather graph, a tide chart, health, a calendar and a compass. Both programs share settings code, so the settings page looks the same.
+
+## Touch on the watchface
+
+Right now Pebble only gives touch to watch apps, not watchfaces. That is why the watchface uses a wrist flick and the app exists. The watchface already asks for touch whenever the watch offers it. If a future Pebble firmware allows touch on watchfaces, the face's tap and swipe settings ("Taps and swipes" on the settings page) start working without any code change. Most of the app's extras could then move into the face. See `apply_inputs()` in `src/c/main.c`.
+
+## Install
+
+Install either one from the Pebble appstore, or download the .pbw from this repository's Releases page, open it on your phone and choose the Pebble app.
+
+When asked, allow **Location** (for your place on the map, sunrise and sunset, and tides), **Health** and **Internet**. Open the settings from the Pebble app: go to the watchfaces (or apps) list and tap the gear icon.
 
 Weather comes from the Pebble app's own weather settings, so the units and location you set there apply.
 
-## Settings (defaults)
+## Settings
 
-| Group | Setting | Default |
-|---|---|---|
-| Map | Colour or no colour, flat or Robinson | Colour, flat |
-| Map | Mountains: off, height tint, or tint plus sun shading | Tint plus sun shading |
-| Map | Seasonal snow | On |
-| Map | Border none/white/grey, rounded corners | None, square |
-| Location | Phone location or manual lat/lon | Phone |
-| Tides | Shift high or low tides (−120 to +120 min) | 0 |
-| Layout | Row order (6 orders), two-week calendar instead of tide and health rows, 24-hour clock, second time zone, feels-like temperature | Weather, tide, health; off; 24 h; UTC; off |
-| Health | Steps target, sleep target | 10,000; 8 h |
-| Compass | Off, or shown on a wrist flick for 5/10/20/30 s | Off |
-| Bluetooth | Vibrate on disconnect and reconnect | On |
+The settings page has these sections: Map, Location, Layout, Time and units, Health, Wrist flick, Taps and swipes, World clocks and Bluetooth.
+
+## Privacy
+
+- Your location stays on your phone, apart from the requests below.
+- Before any web request, the location is rounded to a fixed grid of about 1 km.
+- Tides come from Open-Meteo Marine. If you turn cloud cover on, it comes from the Open-Meteo forecast. Those are the only web requests the face makes.
+- There are no analytics, accounts or tracking.
 
 ## How it's built
 
-- `src/c/map.c`: works out the sun's altitude for each pixel (NOAA solar equations) and sorts it into day, three twilight bands and night. It recomputes every 5 minutes, which takes about 10 to 15 ms on the emulator. It also draws the crosshair, the sun and the moon.
-- `src/c/astro.c`: positions and phase of the sun and moon, plus sunrise and sunset.
-- `src/c/gfx.c`: draws text and icons directly into the frame buffer. Text uses 4-level anti-aliased glyph atlases, because Pebble's own custom fonts render in 1 bit.
-- `src/c/main.c`: layout, settings, battery-life estimate, compass, and phone messages.
-- `src/pkjs/index.js`: the weather plugin subscription, location, fetching and caching tides (refetched daily or after a move of more than 20 km), and the Clay settings page.
-- `tools/gen_assets.py`: bakes `resources/data/*.bin` from these sources:
-  - Natural Earth 1:50m land
-  - ERA5 monthly snow climatology for 2021–2025
-  - ERA5 surface elevation
-  - the two fonts
-  - the icon PNGs
+For a detailed map of the code, written so that people and AI coding tools can pick it up quickly, see [AGENTS.md](AGENTS.md). The design drafts that led here, including a Casio-style layout that was considered and set aside, are in [docs/design](docs/design/). The history of each version is in [CHANGELOG.md](CHANGELOG.md).
 
-  Re-run it with the paths to those sources.
 
-Build: `pebble build` (SDK 4.44). Emulator: `pebble install --emulator emery --vnc`.
+- `src/c/map.c` works out the sun's altitude for each pixel (NOAA solar equations) and sorts it into day, three twilight bands and night. It also draws your location, the sun and the moon.
+- `src/c/astro.c` works out the positions and phases of the sun and moon, plus sunrise and sunset.
+- `src/c/gfx.c` draws text and icons straight into the frame buffer. Text uses 4-level anti-aliased glyph atlases, because Pebble's custom fonts render in 1 bit.
+- `src/c/main.c` handles the layout, settings, views, battery estimate, compass and phone messages.
+- `src/pkjs/index.js` handles the weather plugin, location, tides (cached, and fetched again daily or after a move of more than 20 km), cloud cover and the Clay settings page.
+- `src/pkjs/tz.js` holds the world clock cities and their daylight saving rules.
+- `src/pkjs/wmm.js` holds the World Magnetic Model 2025, so the compass points to true north.
+- `tools/gen_assets.py` bakes `resources/data/*.bin` from Natural Earth, ERA5, the fonts and the icon PNGs. The baked files are already in the repository, so you only need this tool if you want to change the map.
 
-## Credits and licences
+### Build
 
-- Layout inspired by **Last Time** by mgerb (GPL-3.0).
-- Fonts: **Terminess Nerd Font** (Terminus, OFL) and **DSEG7 Classic Mini** (OFL). Licences are in `resources/fonts/`.
-- Land: **Natural Earth** (public domain).
-- Snow and elevation: **Copernicus Climate Change Service ERA5** (contains modified Copernicus information).
-- Tides: **Open-Meteo** (CC BY 4.0). Weather: the Pebble app weather plugin.
+You need the Pebble SDK (`pip install pebble-tool` or `uv tool install pebble-tool`, then `pebble sdk install latest`).
+
+```
+pebble build                                   # the watchface: build/*.pbw
+sh app/build.sh                                # the companion app: build-app/build/build-app.pbw
+pebble install --emulator emery                # try it in the emulator (add --vnc with no display)
+```
+
+## Licence
+
+Last Light is free software under the **GNU General Public License v3.0**. See [LICENSE](LICENSE).
+
+## Credits and attributions
+
+- **Layout:** inspired by *Last Time* by mgerb (GPL-3.0).
+- **Fonts:** *Terminess Nerd Font* (based on Terminus) and *DSEG7 Classic Mini* by keshikan. Both are under the SIL Open Font License 1.1, and their licences are in `resources/fonts/`. They are bundled unchanged as sources for the baked glyph atlases.
+- **Map data:** *Natural Earth* land, geography regions and populated places (public domain), from naturalearthdata.com.
+- **Snow, elevation, vegetation, lakes and bathymetry:** generated using Copernicus Climate Change Service information, 2021–2025. *Modified from ECMWF ERA5 reanalysis data*, retrieved from the Copernicus Climate Data Store and used under the CC BY 4.0 licence. Neither the European Commission nor ECMWF is responsible for any use of this information.
+- **Tides and cloud cover:** *Weather data by [Open-Meteo.com](https://open-meteo.com/)*. The data is under CC BY 4.0. Tides use the Open-Meteo Marine API, which is a global model, so harbour times can run early compared with official tables.
+- **Weather:** the Pebble app's built-in weather plugin.
+- **Compass declination:** *World Magnetic Model 2025* from NOAA NCEI and the British Geological Survey (public domain in the United States).
+- **Sun position:** NOAA solar calculation equations.
+- **Settings page:** *Clay* by Pebble Technology (MIT licence), via `@rebble/clay`.

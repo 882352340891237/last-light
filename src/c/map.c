@@ -1,3 +1,9 @@
+// The world map. map_update() works out, for every map pixel, the sun's altitude and sorts it into day,
+// three twilight bands and night, then caches a colour index per pixel (s_cache). It runs every few
+// minutes, not every frame. map_draw() turns the cache into colours with the look-up table from
+// colours.bin (map look, night darkness, relief, snow) and adds clouds, city lights, the sun, the moon
+// and your location. Land, height tint, hillshade gradients and monthly snow come pre-baked in
+// map_eq.bin / map_rb.bin (flat / Robinson) from tools/gen_assets.py.
 #include "map.h"
 #include "gfx.h"
 #include "gen_layout.h"
@@ -16,19 +22,47 @@ static uint8_t s_cache[NPIX];
 static uint8_t s_snow[(NPIX + 7) / 8];
 static uint8_t s_inside[(NPIX + 7) / 8];
 static int s_snow_doy = -1;
-static uint8_t s_colours[270];
+static uint8_t s_colours[COLOUR_TABLE];
+static uint8_t s_night[(NPIX + 7) / 8];      // pixels in full night, for city lights
+static uint8_t s_cloud[CLOUD_W * CLOUD_H];
+static bool s_have_cloud;
+int g_cloud_style;   // look of the cloud veil, from the Cloud look setting
+static uint8_t s_cities[3 * 260];
+static int s_ncities = -1;
+static uint8_t s_loaded_dark = 255;
 static MapOptions s_opt;
 static bool s_dirty = true;
 
-void map_init(void) {
-  resource_load(resource_get_handle(RESOURCE_ID_COLOURS), s_colours, sizeof(s_colours));
+static void load_colours(void) {
+  if (s_opt.dark == s_loaded_dark) return;
+  resource_load_byte_range(resource_get_handle(RESOURCE_ID_COLOURS), s_opt.dark * COLOUR_TABLE, s_colours, COLOUR_TABLE);
+  s_loaded_dark = s_opt.dark;
 }
+static void load_cities(void) {
+  ResHandle h = resource_get_handle(s_opt.proj ? RESOURCE_ID_CITIES_RB : RESOURCE_ID_CITIES_EQ);
+  uint8_t n2[2];
+  resource_load_byte_range(h, 0, n2, 2);
+  int n = n2[0] | (n2[1] << 8);
+  if (n > 260) n = 260;
+  resource_load_byte_range(h, 2, s_cities, n * 3);
+  s_ncities = n;
+}
+void map_set_clouds(const uint8_t *grid, int n) {
+  if (n != CLOUD_W * CLOUD_H) return;
+  memcpy(s_cloud, grid, n);
+  s_have_cloud = true;
+}
+void map_clear_clouds(void) { s_have_cloud = false; }
+
+void map_init(void) { load_colours(); }
 
 void map_deinit(void) {}
 
 void map_set_options(const MapOptions *o) {
-  if (o->proj != s_opt.proj) s_snow_doy = -1;
+  if (o->proj != s_opt.proj) { s_snow_doy = -1; s_ncities = -1; }
   s_opt = *o;
+  if (s_opt.dark > 5) s_opt.dark = 1;
+  load_colours();
   s_dirty = true;
 }
 
@@ -110,7 +144,9 @@ void map_update(time_t now, const AstroState *a) {
   int32_t ad = ang_e4((int32_t)(a->sun_dec * 10000));
   int32_t sd = q16_sin(ad), cd = q16_cos(ad);
   int32_t slon_e4 = (int32_t)(a->sun_lon * 10000);
-  const uint8_t *lut = s_colours + (s_opt.style ? 135 : 0);
+  const uint8_t *lut = s_colours + (s_opt.style == 2 ? 270 : s_opt.style ? 135 : 0);
+  bool atlas = s_opt.style == 2, clouds = s_opt.clouds && s_have_cloud;
+  static const uint8_t bayer[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
   uint8_t fl[MAP_W];
   int8_t ge[MAP_W], gn[MAP_W];
   static uint8_t above[MAP_W];   // side of the twilight line in the previous row: 0 day, 1 night, 2 none
@@ -148,7 +184,33 @@ void map_update(time_t now, const AstroState *a) {
           if (S < -T) shade = 1; else if (S > T) shade = 2;
         }
       }
+      if (atlas) {   // surfaces: 0 deep sea, 1 shelf (and lakes), 2 grass, 3 forest, 4 arid, 5 tundra, 6 snow
+        int cls = f >> 5;
+        surf = surf == 2 ? 6 : surf == 1 ? (cls == 4 ? 1 : 2 + cls) : (cls & 1);
+        if (surf == 1 || surf == 0) { tint = 0; shade = 0; }
+      }
+      if (s_opt.style == 1 && surf) { surf = 1; tint = 0; shade = 0; }   // no colour: plain land, no snow or mountains
       s_cache[i] = lut[(((surf * 3 + tint) * 3 + shade) * 5) + band];
+      if (band == 4) s_night[i >> 3] |= 1 << (i & 7); else s_night[i >> 3] &= ~(1 << (i & 7));
+      if (clouds) {
+        // bilinear cloud fraction at this pixel, then a dithered veil: white by day, grey in twilight and night
+        int32_t lon = pix_lon_e4(x, y), lat = row_lat_e4(y);
+        int32_t fx = (lon + 1750000) * 16 / 100000, fy = (750000 - lat) * 16 / 100000;   // cell units x16
+        int cx0 = fx >> 4, cy0 = fy >> 4, ax = fx & 15, ay = fy & 15;
+        if (fy < 0) { cy0 = 0; ay = 0; }
+        if (cy0 >= CLOUD_H - 1) { cy0 = CLOUD_H - 2; ay = 16; }
+        int c00 = s_cloud[cy0 * CLOUD_W + ((cx0 % CLOUD_W) + CLOUD_W) % CLOUD_W];
+        int c10 = s_cloud[cy0 * CLOUD_W + (((cx0 + 1) % CLOUD_W) + CLOUD_W) % CLOUD_W];
+        int c01 = s_cloud[(cy0 + 1) * CLOUD_W + ((cx0 % CLOUD_W) + CLOUD_W) % CLOUD_W];
+        int c11 = s_cloud[(cy0 + 1) * CLOUD_W + (((cx0 + 1) % CLOUD_W) + CLOUD_W) % CLOUD_W];
+        int cv = ((c00 * (16 - ax) + c10 * ax) * (16 - ay) + (c01 * (16 - ax) + c11 * ax) * ay) >> 8;
+        int a;
+        if (g_cloud_style == 1) a = cv > 140 ? 1 : 0;                                       // light veil, no dither
+        else if (g_cloud_style == 2) a = (cv > 110 && ((x + y) & 1)) ? (cv > 220 ? 2 : 1) : 0;   // checkered
+        else if (g_cloud_style == 3) a = cv > 230 ? 2 : (cv - 100) * 2 + bayer[(y & 3) * 4 + (x & 3)] * 8 > 200 ? 1 : 0;
+        else { a = (cv - 110) * 3 + bayer[(y & 3) * 4 + (x & 3)] * 8; a = a < 128 ? 0 : a < 300 ? 1 : 2; }
+        if (a) s_cache[i] = gfx_blend(s_cache[i], band <= 1 ? C_WHITE : band <= 3 ? C_LGREY : C_DGREY, a);
+      }
       if (s_opt.line) {
         // a pixel joins the line where its side differs from the pixel to its left or above
         uint8_t side = up < T_MID;
@@ -166,7 +228,7 @@ static int rob_x(int y, double lon);
 static void map_fwd(double lon, double lat, int *px, int *py) {
   double cut = MAP_CUT_E6 / 1e6;
   double fy = (MAP_LATN - lat) / (MAP_LATN - MAP_LATS) * MAP_H;
-  if (lat > MAP_LATN || lat < MAP_LATS) {   // above or below the map: no row, so only the meridian shows
+  if (s_opt.proj ? (lat > ROB_LATN || lat < ROB_LATS) : (lat > MAP_LATN || lat < MAP_LATS)) {   // above or below the map: no row, so only the meridian shows
     *px = s_opt.proj ? rob_x(MAP_H / 2, lon) : (int)(a_fmod360(lon - cut) / 360.0 * MAP_W);
     *py = -1000;
     return;
@@ -236,17 +298,35 @@ void map_draw(const AstroState *a, bool have_loc, double lat, double lon) {
     for (int x = 0; x < MAP_W; x++) gfx_pixel(MAP_X + x, g_map_y + y, s_cache[y * MAP_W + x]);
 
   // crosshair
-  if (have_loc) {
+  if (have_loc && s_opt.cross) {
     int cx, cy;
     map_fwd(lon, lat, &cx, &cy);
     for (int x = 0; x < MAP_W; x++)
       if (keep(abs(x - cx)) && inside(x, cy)) gfx_pixel(MAP_X + x, g_map_y + cy, C_WHITE);
     for (int y = 0; y < MAP_H; y++) {
-      int x = s_opt.proj ? rob_x(y, lon) : cx;
+      int x = s_opt.proj && s_opt.cross == 1 ? rob_x(y, lon) : cx;
       int r = abs(y - cy);
       int dx = abs(x - cx);
       if (dx > r) r = dx;
       if (keep(r) && inside(x, y)) gfx_pixel(MAP_X + x, g_map_y + y, C_WHITE);
+    }
+    if (cy < 0 || cy >= MAP_H) {   // north or south of the map's edge: an arrow on that edge points your way
+      int ex = s_opt.proj && s_opt.cross == 1 ? rob_x(cy < 0 ? 0 : MAP_H - 1, lon) : cx;
+      for (int k = 0; k < 4; k++)   // tip on the edge, pointing off the map
+        for (int x = ex - k; x <= ex + k; x++) {
+          int y = cy < 0 ? k : MAP_H - 1 - k;
+          if (x >= 0 && x < MAP_W) gfx_pixel(MAP_X + x, g_map_y + y, C_WHITE);
+        }
+    }
+  }
+
+  // city lights on the night side (atlas look)
+  if (s_opt.style == 2) {
+    if (s_ncities < 0) load_cities();
+    for (int k = 0; k < s_ncities; k++) {
+      int x = s_cities[3 * k], y = s_cities[3 * k + 1], i = y * MAP_W + x;
+      if (x < MAP_W && y < MAP_H && ((s_night[i >> 3] >> (i & 7)) & 1))
+        gfx_pixel(MAP_X + x, g_map_y + y, s_cities[3 * k + 2] ? C_LYELLOW : C_ORANGE);
     }
   }
 
@@ -287,6 +367,45 @@ void map_draw(const AstroState *a, bool have_loc, double lat, double lon) {
     if (k) {
       gfx_pixel(x0 + 1, y0 + 1, c); gfx_pixel(x1 - 1, y0 + 1, c);
       gfx_pixel(x0 + 1, y1 - 1, c); gfx_pixel(x1 - 1, y1 - 1, c);
+    }
+  }
+  gfx_noclip();
+}
+
+void map_draw_scaled(int x0, int y0, int w, int h, const AstroState *a, bool mark, double lat, double lon) {
+  for (int y = 0; y < h; y++) {
+    int sy = y * MAP_H / h;
+    for (int x = 0; x < w; x++) gfx_pixel(x0 + x, y0 + y, s_cache[sy * MAP_W + x * MAP_W / w]);
+  }
+  if (s_opt.style == 2) {
+    if (s_ncities < 0) load_cities();
+    for (int k = 0; k < s_ncities; k++) {
+      int x = s_cities[3 * k], y = s_cities[3 * k + 1], i = y * MAP_W + x;
+      if (x < MAP_W && y < MAP_H && ((s_night[i >> 3] >> (i & 7)) & 1))
+        gfx_pixel(x0 + (2 * x + 1) * w / (2 * MAP_W), y0 + (2 * y + 1) * h / (2 * MAP_H), s_cities[3 * k + 2] ? C_LYELLOW : C_ORANGE);
+    }
+  }
+  gfx_clip(x0, y0, x0 + w - 1, y0 + h - 1);
+  int sx, sy;
+  map_fwd(a->sun_lon, a->sun_dec, &sx, &sy);
+  int sw = gfx_icon_w(IC_SUNMARK) / 2;
+  gfx_icon(IC_SUNMARK, x0 + sx * w / MAP_W - sw, y0 + sy * h / MAP_H - sw);
+  if (mark) {
+    int cx, cy;
+    map_fwd(lon, lat, &cx, &cy);
+    // same dashed ends as the small map, kept inside the Robinson outline
+    int mcx = cx, mcy = cy;
+    cx = x0 + (2 * cx + 1) * w / (2 * MAP_W); cy = y0 + (2 * cy + 1) * h / (2 * MAP_H);
+    if (mcy >= 0 && mcy < MAP_H)
+      for (int x = x0; x < x0 + w; x++)
+        if (keep(abs(x - cx)) && inside((x - x0) * MAP_W / w, mcy)) gfx_pixel(x, cy, C_WHITE);
+    for (int y = y0; y < y0 + h; y++) {
+      int sy = (y - y0) * MAP_H / h;
+      int sx = s_opt.proj && s_opt.cross == 1 ? rob_x(sy, lon) : mcx;
+      int x = x0 + (2 * sx + 1) * w / (2 * MAP_W);
+      int r = abs(y - cy), dx = abs(x - cx);
+      if (dx > r) r = dx;
+      if (keep(r) && inside(sx, sy)) gfx_pixel(x, y, C_WHITE);
     }
   }
   gfx_noclip();

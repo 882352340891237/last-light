@@ -1,3 +1,4 @@
+// Sun and moon positions, sunrise/sunset and golden hour. See astro.h for accuracy notes.
 #include "astro.h"
 
 // Trigonometry on top of Pebble's integer tables. The watch has no FPU, so doubles are emulated,
@@ -49,6 +50,7 @@ static double julian_days_since_j2000(time_t t) {
 }
 
 // NOAA solar position: declination (deg) and equation of time (minutes).
+// Sun declination and equation of time (minutes) from the NOAA solar calculator equations.
 static void sun_noaa(double d, double *decl, double *eot) {
   double T = d / 36525.0;
   double L0 = a_fmod360(280.46646 + T * (36000.76983 + T * 0.0003032));
@@ -68,6 +70,8 @@ static void sun_noaa(double d, double *decl, double *eot) {
                     0.5 * y * y * a_sin(4 * L0) - 1.25 * e * e * a_sin(2 * M));
 }
 
+// Sub-solar and sub-lunar points and the moon's elongation at time t. The map uses the sub-solar
+// point to get the sun's altitude at each pixel; the moon is drawn at its sub-lunar point in its phase.
 void astro_compute(time_t t, AstroState *o) {
   double d = julian_days_since_j2000(t);
   double decl, eot;
@@ -96,6 +100,10 @@ void astro_compute(time_t t, AstroState *o) {
 }
 
 bool astro_sun_events(time_t local_noon, double lat, double lon, time_t *rise, time_t *set) {
+  return astro_sun_alt_events(local_noon, lat, lon, -0.833, rise, set);
+}
+
+bool astro_sun_alt_events(time_t local_noon, double lat, double lon, double alt, time_t *rise, time_t *set) {
   // local_noon: noon of the wanted local day, as a UTC timestamp. Events are refined once each.
   time_t ref = local_noon - (local_noon % 86400);
   double noon_min = (local_noon - ref) / 60.0;
@@ -104,7 +112,7 @@ bool astro_sun_events(time_t local_noon, double lat, double lon, time_t *rise, t
     for (int it = 0; it < 3; it++) {
       double decl, eot;
       sun_noaa(julian_days_since_j2000(ref + (time_t)(ev_min * 60)), &decl, &eot);
-      double cosH = (a_sin(-0.833) - a_sin(lat) * a_sin(decl)) / (a_cos(lat) * a_cos(decl));
+      double cosH = (a_sin(alt) - a_sin(lat) * a_sin(decl)) / (a_cos(lat) * a_cos(decl));
       if (cosH > 1 || cosH < -1) return false;
       double H = 90 - a_asin(cosH);   // acos, degrees
       double sol = 720 - 4 * lon - eot;

@@ -1,40 +1,178 @@
 {
-  "name": "terminator",
+  "name": "last-light",
   "author": "Last Light",
-  "version": "0.1.0",
-  "keywords": ["pebble-app"],
+  "version": "0.3.0",
+  "keywords": [
+    "pebble-app"
+  ],
   "private": true,
   "dependencies": {
     "@rebble/clay": "^1.0.8"
   },
   "pebble": {
-    "displayName": "Terminator",
+    "displayName": "Last Light",
     "uuid": "6a1f3c2e-8d4b-4f7a-9e21-3b5c7d9e0f11",
     "sdkVersion": "3",
     "enableMultiJS": true,
-    "targetPlatforms": ["emery"],
-    "watchapp": { "watchface": true },
-    "capabilities": ["configurable"],
+    "targetPlatforms": [
+      "emery"
+    ],
+    "watchapp": {
+      "watchface": true
+    },
+    "capabilities": [
+      "configurable"
+    ],
     "usesPermissions": [
-      { "name": "Location", "reason": "To draw where you are on the map, and for the weather and tides there (or set a manual location)", "required": false },
-      { "name": "Internet", "parameters": { "domains": ["marine-api.open-meteo.com"] }, "reason": "To get tide times for the nearest coast", "required": false },
-      { "name": "Health", "reason": "To show steps, heart rate and sleep", "required": false }
+      {
+        "name": "Location",
+        "reason": "To draw where you are on the map, and for the weather and tides there (or set a manual location)",
+        "required": false
+      },
+      {
+        "name": "Internet",
+        "parameters": {
+          "domains": [
+            "marine-api.open-meteo.com",
+            "api.open-meteo.com"
+          ]
+        },
+        "reason": "To get tide times for the nearest coast, and cloud cover if you turn it on",
+        "required": false
+      },
+      {
+        "name": "Health",
+        "reason": "To show steps, heart rate and sleep",
+        "required": false
+      }
     ],
     "messageKeys": [
-      "HELLO", "LAT", "LON",
-      "WX_TIME", "WX_TEMP", "WX_FEELS", "WX_UV", "WX_WIND", "WX_WDIR", "WX_RAIN", "WX_COND",
-      "TIDE_TIMES", "TIDE_KINDS", "TIDE_STALE", "TWILIGHT_LINE",
-      "COMPASS", "COMPASS_SECS", "MAP_STYLE", "MAP_PROJ", "MAP_BORDER", "MAP_ROUND", "RELIEF", "SNOW",
-      "ROW1", "ROW2", "ROW3", "ROW4", "SWIPE", "POS_MAP", "POS_TIME", "TL1", "TL2", "TIDE_GRAPH", "PHONE_BAT", "FEELS", "CLOCK24", "VIBE_BT", "SECOND_TZ", "SECOND_OFF", "SECOND_OFF2", "SECOND_NEXT", "STEP_GOAL", "SLEEP_GOAL",
-      "LOC_MODE", "LOC_LAT", "LOC_LON"
+      "HELLO",
+      "LAT",
+      "LON",
+      "WX_TIME",
+      "WX_TEMP",
+      "WX_FEELS",
+      "WX_UV",
+      "WX_WIND",
+      "WX_WDIR",
+      "WX_RAIN",
+      "WX_COND",
+      "TIDE_TIMES",
+      "TIDE_KINDS",
+      "TIDE_STALE",
+      "TIDE_BRG",
+      "UNITS",
+      "APP_START",
+      "CROSS",
+      "TLA",
+      "TLB",
+      "PHONE_LEFT",
+      "ELEV",
+      "ELEV_GAIN",
+      "TWILIGHT_LINE",
+      "COMPASS",
+      "COMPASS_SECS",
+      "MAP_STYLE",
+      "MAP_PROJ",
+      "MAP_BORDER",
+      "MAP_ROUND",
+      "RELIEF",
+      "SNOW",
+      "ROW1",
+      "ROW2",
+      "ROW3",
+      "ROW4",
+      "G_TAPMAP",
+      "G_TAPTIME",
+      "G_UP",
+      "G_DOWN",
+      "G_LEFT",
+      "G_RIGHT",
+      "TAP_ROWS",
+      "VIEW_SECS",
+      "VIEW_LIGHT",
+      "FLICK1",
+      "FLICK2",
+      "FLICK3",
+      "FLICK4",
+      "NIGHT",
+      "CLOUDS",
+      "CLOUD_STYLE",
+      "BIG_MAP",
+      "WROW1",
+      "WROW2",
+      "WROW3",
+      "DECL",
+      "TIDE_CM",
+      "WORLD",
+      "WX_HOURLY",
+      "WX_HI",
+      "WX_LO",
+      "WX_HUM",
+      "CLOUD_GRID",
+      "WORLD1",
+      "WORLD2",
+      "WORLD3",
+      "WORLD4",
+      "WORLD5",
+      "WORLD6",
+      "POS_MAP",
+      "POS_TIME",
+      "TL1",
+      "TL2",
+      "TIDE_GRAPH",
+      "PHONE_BAT",
+      "FEELS",
+      "CLOCK24",
+      "VIBE_BT",
+      "SECOND_TZ",
+      "SECOND_OFF",
+      "SECOND_OFF2",
+      "SECOND_NEXT",
+      "STEP_GOAL",
+      "SLEEP_GOAL",
+      "LOC_MODE",
+      "LOC_LAT",
+      "LOC_LON"
     ],
     "resources": {
       "media": [
-        { "type": "raw", "name": "FONTS", "file": "data/fonts.bin" },
-        { "type": "raw", "name": "ICONS", "file": "data/icons.bin" },
-        { "type": "raw", "name": "MAP_EQ", "file": "data/map_eq.bin" },
-        { "type": "raw", "name": "MAP_RB", "file": "data/map_rb.bin" },
-        { "type": "raw", "name": "COLOURS", "file": "data/colours.bin" }
+        {
+          "type": "raw",
+          "name": "FONTS",
+          "file": "data/fonts.bin"
+        },
+        {
+          "type": "raw",
+          "name": "ICONS",
+          "file": "data/icons.bin"
+        },
+        {
+          "type": "raw",
+          "name": "MAP_EQ",
+          "file": "data/map_eq.bin"
+        },
+        {
+          "type": "raw",
+          "name": "MAP_RB",
+          "file": "data/map_rb.bin"
+        },
+        {
+          "type": "raw",
+          "name": "COLOURS",
+          "file": "data/colours.bin"
+        },
+        {
+          "type": "raw",
+          "name": "CITIES_EQ",
+          "file": "data/cities_eq.bin"
+        },
+        {
+          "type": "raw",
+          "name": "CITIES_RB",
+          "file": "data/cities_rb.bin"
+        }
       ]
     }
   }

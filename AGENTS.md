@@ -1,0 +1,76 @@
+# Guide for developers and AI coding tools
+
+This file explains how Last Light is put together, so that a person or an AI coding assistant can make changes safely. Read it before you edit the code.
+
+## What it is
+
+- A Pebble watchface for the **Pebble Time 2** only (platform `emery`: 200×228 pixels, 64 colours, touch screen).
+- The same C code also builds a **watch app** (Last Light App). The compile-time switch is `LL_APP` in `src/c/main.c`: 0 for the face, 1 for the app. `app/build.sh` sets it by adding `app/app_mode.h`.
+- Pebble apps have two halves. The **C half** runs on the watch, and the **JavaScript half** (`src/pkjs/`) runs inside the Pebble app on the phone. They talk through AppMessage, using the keys listed in `package.json` under `pebble.messageKeys`.
+
+## Files
+
+| File | Runs on | What it does |
+|---|---|---|
+| `src/c/main.c` | watch | Settings, phone data, face layout, rows, full-screen views, compass, battery estimate, AppMessage inbox, button and touch handling |
+| `src/c/map.c`, `map.h` | watch | Day, night and twilight per pixel; map colours, snow, relief, clouds, city lights, sun, moon and location marker; flat and Robinson projections; the scaled big map |
+| `src/c/astro.c`, `astro.h` | watch | Sun and moon positions, sunrise and sunset, golden hour, and degree-based trig on Pebble's integer tables |
+| `src/c/gfx.c`, `gfx.h` | watch | Direct frame-buffer drawing: anti-aliased text from our own glyph atlases, icons, lines, fills, clipping |
+| `src/c/gen_layout.h` | watch | **Generated** by `tools/gen_assets.py`: map size and position, row and box geometry, table sizes. Don't edit by hand |
+| `src/pkjs/index.js` | phone | Location (snapped to a ~1 km grid), the weather plugin, tides from Open-Meteo Marine, cloud cover, settings handling, sending queue |
+| `src/pkjs/config.js` | phone | The Clay settings page |
+| `src/pkjs/tz.js` | phone | World clock cities and daylight-saving rules |
+| `src/pkjs/wmm.js` | phone | World Magnetic Model 2025, so the compass can show true north |
+| `tools/gen_assets.py` | your computer | Bakes `resources/data/*.bin` and `gen_layout.h` from map data, fonts and icon PNGs |
+| `resources/data/*.bin` | watch | Baked fonts, icons, maps (flat `_eq`, Robinson `_rb`), colour table and cities |
+| `app/` | build | Companion app manifest (own UUID), `app_mode.h`, menu icon and `build.sh` |
+| `docs/design/` | none | Design drafts and the original spec, kept for history |
+
+## How data flows
+
+1. The watch starts and sends `HELLO`. The phone replies with location, settings, weather, tides, world clocks and declination.
+2. The phone sends messages one at a time through a queue in `index.js` (`queue`, `sending`). Keep that, because Pebble drops overlapping sends.
+3. `main.c` handles everything in its inbox handler. The `SET(KEY, field)` and `SETM(KEY, field)` macros copy a setting into `s_set` (`SETM` also redraws the map).
+4. Settings and the latest data are saved on the watch with `persist_write_data`, so the face works without the phone.
+
+## Recipes
+
+**Add a setting**
+
+1. Add the key to `pebble.messageKeys` in **both** `package.json` and `app/package.json`.
+2. Add the control to `src/pkjs/config.js`. Select values are strings.
+3. Add a field to the **end** of `Settings` in `main.c`, below the "append new settings here" comment. Then update `SETTINGS_LEN` to end at the new last field. Older saved settings are a prefix of the struct, so they still load.
+4. Give it a default in `s_set`, clamp it where the others are clamped, and read it in the inbox handler with `SET` or `SETM`.
+5. If an old setting is replaced, migrate it in both `migrateSettings()` in `index.js` and the load code in `main.c`. See `tl1`/`tl2` becoming `tla`/`tlb` for an example.
+
+**Add a row type**: add a `ROW_*` value in `main.c`, draw it in the row drawing switch, and add it to `ROWS` in `config.js`.
+
+**Add a full-screen view**: add an `A_*` value in `main.c` (before `A_N`), draw it in the view code, add it to `ACTIONS` in `config.js`, and add it to `APP_SCREENS` for the app's button order.
+
+**Change the map, fonts or icons**: edit `tools/gen_assets.py` or the PNGs in `resources/icons/`, then run the tool. It needs Natural Earth 50 m land, Natural Earth 10 m geography regions, and ERA5 climatology and elevation arrays. See the docstring at the top of the tool. Commit the new `.bin` files and `gen_layout.h`.
+
+## Rules and traps
+
+- **No FPU.** Doubles are emulated in software. The map does its per-pixel work in fixed point (Q16 and degrees ×10⁴) and only every few minutes. Keep per-frame work to integer maths.
+- **Memory is tight.** Large buffers are static, and nothing should `malloc` per frame. Each persisted struct must fit in `PERSIST_DATA_MAX_LENGTH` (256 bytes). `_Static_assert`s check this.
+- **Colours** are Pebble 8-bit `0b11RRGGBB`. The frame buffer is one byte per pixel. Use `gfx_*`, and draw only between `gfx_begin()` and `gfx_end()`.
+- **Text** uses our own 2-bit glyph atlases, because Pebble renders custom fonts in 1 bit. Pen x positions are in quarter pixels.
+- **Keep the UUIDs.** The face is `6a1f3c2e-…` and the app is `9416b341-…`. Changing either makes the store and watches treat it as a different program.
+- **Raise the version** in `package.json` and `app/package.json` for every release. The appstore refuses a version it already has.
+- **Privacy.** Always pass location through `snapToGrid()` before a web request. Don't add analytics.
+- **Time** is 32-bit `time_t` on the watch, so it has the 2038 limit.
+- **Touch.** Watchfaces get no touch events on current firmware. `apply_inputs()` asks for touch whenever `touch_service_is_enabled()` is true, so the face's tap and swipe settings will work if firmware ever allows it. Until then the face uses `accel_tap_service` (a wrist flick).
+- **Test builds.** Put forced settings in `src/c/test_override.h` (git ignores it). Delete it and run `rm -rf build` before a release build, because waf caches.
+
+## Build and test
+
+```
+uv tool install pebble-tool        # or: pip install pebble-tool
+pebble sdk install latest
+pebble build                       # watchface: build/*.pbw
+sh app/build.sh                    # app: build-app/build/build-app.pbw
+pebble install --emulator emery    # add --vnc on a machine with no display
+pebble screenshot shot.png
+```
+
+The emery emulator has no compass, so the compass view shows "--" there.

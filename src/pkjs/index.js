@@ -1,5 +1,10 @@
 var tz = require('./tz');
-// Phone side: location, weather (from the Pebble app's weather plugin) and tides (Open-Meteo Marine).
+var wmm = require('./wmm');
+// Phone side (runs inside the Pebble app on the phone): location, weather (from the Pebble app's
+// weather plugin), tides (Open-Meteo Marine), optional cloud cover (Open-Meteo forecast), magnetic
+// declination (wmm.js), world clock offsets (tz.js) and the settings page. Everything is sent to the
+// watch with AppMessage through a small queue (one message in flight at a time). Location is snapped
+// to a fixed ~1 km grid before any web request; see snapToGrid.
 var Clay = require('@rebble/clay');
 var clayConfig = require('./config');
 var clay = new Clay(clayConfig, null, { autoHandleEvents: false });
@@ -14,10 +19,38 @@ var weatherAt = 0;      // when the plugin last delivered data (ms)
 var weatherSub = null;
 var lastRefresh = 0, refreshing = false;
 
-function log(m) { console.log('[terminator] ' + m); }
+function log(m) { console.log('[last-light] ' + m); }
 
 function migrateSettings() {   // version 1 had a row order and a two-week calendar switch
   var s = settings();
+  // the top-left lines had different choices on each line: now both offer the same four
+  if (s.TLA === undefined && (s.TL1 !== undefined || s.TL2 !== undefined)) {
+    s.TLA = String(s.TL1) === '1' ? '2' : '0';
+    s.TLB = String(s.TL2) === '1' ? '0' : String(s.TL2) === '2' ? '2' : '1';
+    delete s.TL1; delete s.TL2;
+    localStorage.setItem('clay-settings', JSON.stringify(s));
+  }
+  // the twilight line was an on/off switch: off now means 'only on the no-colour map'
+  if (s.TWILIGHT_LINE === true || s.TWILIGHT_LINE === false) {
+    s.TWILIGHT_LINE = s.TWILIGHT_LINE ? '1' : '2';
+    localStorage.setItem('clay-settings', JSON.stringify(s));
+  }
+  // up to version 3 a flick could only show the compass: keep that as the first flick
+  if (s.FLICK1 === undefined && s.COMPASS !== undefined) {
+    var on = s.COMPASS === true || s.COMPASS === 1 || s.COMPASS === '1';
+    if (on) s.FLICK1 = '2';
+    delete s.COMPASS;
+    localStorage.setItem('clay-settings', JSON.stringify(s));
+  }
+  // the first version 2 test build had a swipe toggle and a compass select (1 flick, 2 swipe, 3 both)
+  if (s.SWIPE !== undefined || typeof s.COMPASS === 'string') {
+    var c = parseInt(s.COMPASS, 10) || 0;
+    if (typeof s.COMPASS === 'string') s.COMPASS = (c & 1) === 1;
+    if (c & 2) s.G_RIGHT = '2';
+    if (s.SWIPE === true) s.G_UP = '1';
+    delete s.SWIPE;
+    localStorage.setItem('clay-settings', JSON.stringify(s));
+  }
   if (s.ROW_ORDER === undefined || s.ROW2 !== undefined) return;
   var ord = [[2, 3, 4], [2, 4, 3], [3, 2, 4], [3, 4, 2], [4, 2, 3], [4, 3, 2]][parseInt(s.ROW_ORDER, 10) || 0] || [2, 3, 4];
   var cal = parseInt(s.CALENDAR, 10) || 0;
@@ -60,9 +93,38 @@ function pump() {
 }
 
 // ---------------------------------------------------------------- location
+function bearingDeg(a, b, c, d) {
+  var r = Math.PI / 180, dl = (d - b) * r;
+  var y = Math.sin(dl) * Math.cos(c * r), x = Math.cos(a * r) * Math.sin(c * r) - Math.sin(a * r) * Math.cos(c * r) * Math.cos(dl);
+  return Math.round((Math.atan2(y, x) / r + 360) % 360) % 360;
+}
+
 function distKm(a, b, c, d) {
   var r = Math.PI / 180, x = (((d - b + 540) % 360) - 180) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r;
   return Math.sqrt(x * x + y * y) * 6371;
+}
+
+// ---------------------------------------------------------------- elevation (phone GPS altitude, never sent anywhere but the watch)
+var ELEV_KEY = 'elev', ELEV_STEP = 15;   // metres: climbs smaller than this are GPS noise
+function noteAltitude(c) {
+  if (!c || c.altitude === null || c.altitude === undefined || !isFinite(c.altitude)) return;
+  if (c.altitudeAccuracy && c.altitudeAccuracy > 50) return;
+  var a = c.altitude, d = new Date(), day = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate(), st = null;
+  try { st = JSON.parse(localStorage.getItem(ELEV_KEY)); } catch (e) {}
+  if (!st || st.day !== day || !isFinite(st.ref)) st = { day: day, ref: a, gain: 0 };
+  // hysteresis: count a climb once you are ELEV_STEP above the last low point; a drop of ELEV_STEP resets the low point
+  if (a >= st.ref + ELEV_STEP) { st.gain += a - st.ref; st.ref = a; }
+  else if (a <= st.ref - ELEV_STEP) st.ref = a;
+  st.now = a; st.at = Date.now();
+  localStorage.setItem(ELEV_KEY, JSON.stringify(st));
+  send({ ELEV: Math.round(a), ELEV_GAIN: Math.round(st.gain) });
+}
+
+function sampleAltitude() {
+  var s = settings();
+  if (String(s.LOC_MODE) === '1') return;
+  navigator.geolocation.getCurrentPosition(function (p) { noteAltitude(p.coords); }, function () {},
+    { timeout: 15000, maximumAge: 5 * 60 * 1000 });
 }
 
 function withLocation(cb) {
@@ -74,6 +136,7 @@ function withLocation(cb) {
   }
   navigator.geolocation.getCurrentPosition(function (p) {
     localStorage.setItem('lastpos', JSON.stringify([p.coords.latitude, p.coords.longitude]));
+    noteAltitude(p.coords);
     cb(p.coords.latitude, p.coords.longitude);
   }, function () {
     var last = null;
@@ -121,17 +184,40 @@ function extremes(times, levels) {
 function sendTides(cache) {
   if (!cache.list.length) { send({ TIDE_STALE: 2 }); return; }   // inland: no tides to show
   var now = Date.now() / 1000;
-  var list = cache.list.filter(function (e) { return e.t > now - 3600; }).slice(0, 28);
+  var first = 0;   // keep the last high or low before now, so the tide curve can start there
+  cache.list.forEach(function (e, i) { if (e.t <= now) first = i; });
+  var list = cache.list.slice(first, first + 28);
   var bytes = [], kinds = 0;
   list.forEach(function (e, i) {
     for (var k = 0; k < 4; k++) bytes.push((e.t >>> (8 * k)) & 255);
     if (e.hi) kinds |= (1 << i);
   });
-  send({ TIDE_TIMES: bytes, TIDE_KINDS: kinds | 0 });
+  var cm = [];
+  list.forEach(function (e) {
+    var v = isFinite(e.level) ? Math.max(-32000, Math.min(32000, Math.round(e.level * 100))) : -32768;
+    cm.push(v & 255, (v >> 8) & 255);
+  });
+  var brg = isFinite(cache.brg) ? cache.brg : -1;
+  send({ TIDE_TIMES: bytes, TIDE_KINDS: kinds | 0, TIDE_CM: cm, TIDE_BRG: brg });
 }
 
 // Open-Meteo returns nulls for a land cell, so if the phone is a little inland, look for the nearest
 // sea cell on two rings around it (about 15 and 30 km) in one request. Farther inland: no tides.
+// Privacy: anything sent off the phone uses the centre of a fixed grid cell about 1 km across
+// (0.01 degrees of latitude; the longitude step widens towards the poles so cells stay about 1 km wide).
+// The grid never moves and there is no random jitter, so asking again and again from the same spot always
+// gives the same cell and reveals nothing more; random noise could be averaged away over many requests.
+function snapToGrid(lat, lon) {
+  var dLat = 0.01;
+  var row = Math.floor(lat / dLat);
+  var cLat = (row + 0.5) * dLat;
+  var dLon = dLat / Math.max(0.05, Math.cos(cLat * Math.PI / 180));
+  dLon = 360 / Math.max(1, Math.round(360 / dLon));             // a whole number of cells around the globe
+  var col = Math.floor((((lon + 180) % 360) + 360) % 360 / dLon);
+  var cLon = (col + 0.5) * dLon - 180;
+  return [cLat, cLon];
+}
+
 function tideCandidates(lat, lon) {
   var pts = [[lat, lon]], kx = 1 / Math.max(0.2, Math.cos(lat * Math.PI / 180));
   [0.14, 0.28].forEach(function (r) {
@@ -145,9 +231,10 @@ function tideCandidates(lat, lon) {
 
 function fetchTides(lat, lon, onDone) {
   var pts = tideCandidates(lat, lon);
-  var url = 'https://marine-api.open-meteo.com/v1/marine?latitude=' + pts.map(function (p) { return (Math.round(p[0] * 20) / 20).toFixed(2); }).join(',') +
-    '&longitude=' + pts.map(function (p) { return (Math.round(p[1] * 20) / 20).toFixed(2); }).join(',') +
-    '&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea';
+  pts = pts.map(function (p) { return snapToGrid(p[0], p[1]); });
+  var url = 'https://marine-api.open-meteo.com/v1/marine?latitude=' + pts.map(function (p) { return p[0].toFixed(3); }).join(',') +
+    '&longitude=' + pts.map(function (p) { return p[1].toFixed(3); }).join(',') +
+    '&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea';
   var xhr = new XMLHttpRequest();
   xhr.onload = function () {
     try {
@@ -169,7 +256,10 @@ function fetchTides(lat, lon, onDone) {
         log('no sea within about 30 km');
         best = { list: [], d: {} };
       }
-      var cache = { lat: lat, lon: lon, fetched: Date.now(), list: best.list };
+      var brg = -1;   // which way the water is, from you to the sea point the tides come from
+      if (isFinite(best.d.latitude) && isFinite(best.d.longitude) && distKm(lat, lon, best.d.latitude, best.d.longitude) >= 1)
+        brg = bearingDeg(lat, lon, best.d.latitude, best.d.longitude);
+      var cache = { lat: lat, lon: lon, fetched: Date.now(), list: best.list, brg: brg };
       localStorage.setItem(TIDE_KEY, JSON.stringify(cache));
       log('tides: ' + best.list.length + ' turning points');
       sendTides(cache);
@@ -186,7 +276,7 @@ function updateTides(lat, lon) {
   try { cache = JSON.parse(localStorage.getItem(TIDE_KEY)); } catch (e) {}
   if (cache && (!Array.isArray(cache.list) || !isFinite(cache.lat) || !isFinite(cache.lon) || !isFinite(cache.fetched))) cache = null;
   var moved = !cache || distKm(cache.lat, cache.lon, lat, lon) > MOVE_KM;
-  var old = !cache || Date.now() - cache.fetched > REFETCH_MS;
+  var old = !cache || Date.now() - cache.fetched > REFETCH_MS || cache.brg === undefined;   // older caches have no water bearing
   if (!moved && !old) { sendTides(cache); return; }
   fetchTides(lat, lon, function (ok) {
     if (ok) return;
@@ -229,6 +319,26 @@ function onWeather(env) {
   var code = p.condition_code && (p.condition_code.longText || p.condition_code.shortText);
   code = code && code.text;
   msg.WX_COND = COND[code] !== undefined ? COND[code] : 8;
+  var hi = toC(num(p.high)), lo = toC(num(p.low));
+  if (hi !== null) msg.WX_HI = Math.round(hi * 10);
+  if (lo !== null) msg.WX_LO = Math.round(lo * 10);
+  var hum = num(p.humidity); if (hum) msg.WX_HUM = Math.round(hum.value);
+  // hourly: 48 temperatures (deg C) and chances of rain from the series start (local midnight)
+  try {
+    var ht = p.hourly_temperature && p.hourly_temperature.series, hr = p.hourly_precipitation && p.hourly_precipitation.series;
+    if (ht && ht.numericValue && Array.isArray(ht.numericValue.values) && isFinite(ht.start)) {
+      var unit = ht.numericValue.unit, temps = [], rains = [];
+      for (var i = 0; i < 48; i++) {
+        var v = ht.numericValue.values[i];
+        if (v === null || v === undefined || !isFinite(v)) temps.push(128);
+        else { var cdeg = unit === '°F' ? (v - 32) * 5 / 9 : v; temps.push(Math.max(-127, Math.min(127, Math.round(cdeg))) & 255); }
+        var rv = hr && hr.numericValue && hr.numericValue.values && hr.numericValue.values[i];
+        rains.push(rv === null || rv === undefined || !isFinite(rv) ? 255 : Math.max(0, Math.min(100, Math.round(rv))));
+      }
+      var st = ht.start | 0;
+      msg.WX_HOURLY = [st & 255, (st >>> 8) & 255, (st >>> 16) & 255, (st >>> 24) & 255].concat(temps, rains);
+    }
+  } catch (e) { log('hourly weather: ' + e); }
   weather = msg;
   weatherAt = Date.now();
   send(msg);
@@ -242,7 +352,7 @@ function subscribeWeather() {
     category: 'weather',
     item: 'location',
     properties: ['temperature', 'feels_like', 'uv_index', 'precipitation', 'daily_precipitation', 'wind_speed',
-      'wind_direction', 'condition_code'],
+      'wind_direction', 'condition_code', 'high', 'low', 'humidity', 'hourly_temperature', 'hourly_precipitation'],
     onData: onWeather,
     onError: function (e) { log('weather: ' + (e && e.code)); }
   });
@@ -256,7 +366,11 @@ function refreshAll(force) {
   refreshing = true; lastRefresh = Date.now();
   setTimeout(function () { refreshing = false; }, 60 * 1000);   // safety net if location never answers
   withLocation(function (lat, lon) {
-    send({ LAT: Math.round(lat * 1e4), LON: Math.round(lon * 1e4) }, function () {
+    var now = new Date(), yr = now.getUTCFullYear() + (now - Date.UTC(now.getUTCFullYear(), 0, 1)) / (365.25 * 86400000);
+    var decl = 0;
+    try { decl = Math.round(wmm.declination(lat, lon, Math.min(2030, yr)) * 10); } catch (e) {}
+    send({ LAT: Math.round(lat * 1e4), LON: Math.round(lon * 1e4), DECL: decl }, function () {
+      updateClouds(false);
       updateTides(lat, lon);
       refreshing = false;
     });
@@ -266,17 +380,57 @@ function refreshAll(force) {
 // Phone battery for the top-left rows. Uses the web Battery Status API, which the Android app offers;
 // on iPhone it is missing, and the watch shows "--".
 var phoneBat = null;
+// Phone battery time left in minutes, -1 unknown: the phone's own estimate (Android), otherwise from
+// how fast the level has dropped since it was last unplugged
+var DRAIN_KEY = 'drain';
+function phoneTimeLeft() {
+  if (!phoneBat) return -1;
+  var lv = phoneBat.level, now = Date.now(), d = null;
+  if (phoneBat.charging) { localStorage.removeItem(DRAIN_KEY); return -1; }
+  if (isFinite(phoneBat.dischargingTime) && phoneBat.dischargingTime > 0) return Math.round(phoneBat.dischargingTime / 60);
+  try { d = JSON.parse(localStorage.getItem(DRAIN_KEY)); } catch (e) {}
+  if (!d || !isFinite(d.lv) || lv > d.lv + 0.02) { d = { lv: lv, t: now }; localStorage.setItem(DRAIN_KEY, JSON.stringify(d)); }
+  var used = d.lv - lv, hrs = (now - d.t) / 3600000;
+  if (used < 0.03 || hrs < 0.5) return -1;               // not enough drop yet to judge
+  return Math.min(30000, Math.round(lv / (used / hrs) * 60));
+}
+
 function sendPhoneBattery(force) {
   var v = -1;
   if (phoneBat) v = Math.max(0, Math.min(100, Math.round(phoneBat.level * 100))) + (phoneBat.charging ? 128 : 0);
-  if (!force && v === sendPhoneBattery.last) return;
-  sendPhoneBattery.last = v;
-  send({ PHONE_BAT: v });
+  var left = phoneTimeLeft();
+  if (!force && v === sendPhoneBattery.last && left === sendPhoneBattery.left) return;
+  sendPhoneBattery.last = v; sendPhoneBattery.left = left;
+  send({ PHONE_BAT: v, PHONE_LEFT: left });
 }
+var phoneSub = null;
 function watchPhoneBattery() {
   var s = settings();
-  if (String(s.TL1) !== '1' && String(s.TL2) !== '2') return;   // only when a row shows it
+  if (parseInt(s.TLA, 10) < 2 && parseInt(s.TLB, 10) < 2) return;   // only when a line shows the phone
   if (phoneBat) { sendPhoneBattery(true); return; }
+  // The Pebble app's phone plugin works on iPhone and Android (iPhone in 5% steps)
+  if (!phoneSub && typeof Pebble.subscribeToSource === 'function') {
+    try {
+      phoneSub = Pebble.subscribeToSource({
+        category: 'phone', item: 'phone_state',
+        onData: function (env) {
+          var p = env && env.instances && env.instances[0] && env.instances[0].properties;
+          if (!p) return;
+          var lv = num(p.battery_level);
+          if (!lv) return;
+          var chg = false;
+          Object.keys(p).forEach(function (k) { if (/charg/i.test(k) && p[k] && p[k].boolean && p[k].boolean.value) chg = true; });
+          phoneBat = { level: lv.value / 100, charging: chg };
+          sendPhoneBattery(false);
+        },
+        onError: function (e) { log('phone state: ' + (e && e.code)); phoneSub = null; useBatteryApi(); }
+      });
+      return;
+    } catch (e) { phoneSub = null; }
+  }
+  useBatteryApi();
+}
+function useBatteryApi() {
   try {
     if (!navigator.getBattery) { sendPhoneBattery(true); return; }
     navigator.getBattery().then(function (b) {
@@ -288,10 +442,65 @@ function watchPhoneBattery() {
   } catch (e) { sendPhoneBattery(true); }
 }
 
+// World clocks: up to six cities, each with its offset now, its next daylight-saving change and the offset after.
+function sendWorld(s) {
+  var ids = [s.WORLD1, s.WORLD2, s.WORLD3, s.WORLD4, s.WORLD5, s.WORLD6];
+  var defs = ['LON', 'NYC', 'LAX', 'TYO', 'SYD', 'DXB'];
+  var bytes = [];
+  function i16(v) { v = Math.round(v); bytes.push(v & 255, (v >> 8) & 255); }
+  for (var i = 0; i < 6; i++) {
+    var id = ids[i] === undefined ? defs[i] : ids[i];
+    var z = id && tz.zone(id);
+    if (!z) continue;
+    var info = tz.zoneInfo(id, Date.now());
+    for (var c = 0; c < 4; c++) bytes.push(c < 3 && c < id.length ? id.charCodeAt(c) & 127 : 0);
+    for (var k = 0; k < 12; k++) bytes.push(k < z.name.length && k < 11 ? z.name.charCodeAt(k) & 127 : 0);
+    i16(z.lat * 100); i16(z.lon * 100); i16(info.off); i16(info.off2);
+    var n = info.next | 0;
+    bytes.push(n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255);
+  }
+  send({ WORLD: bytes.length ? bytes : [0] });
+}
+
+// Cloud cover: a world grid of 36 x 14 points (10 degrees apart), current cloud % from Open-Meteo,
+// every 6 hours while the setting is on. It asks for the whole world, never for your location.
+var CLOUD_KEY = 'clouds', CLOUD_MS = 6 * 3600 * 1000;
+function updateClouds(force) {
+  var s = settings();
+  if (!(s.CLOUDS === true || s.CLOUDS === 1 || s.CLOUDS === '1')) return;
+  var cache = null;
+  try { cache = JSON.parse(localStorage.getItem(CLOUD_KEY)); } catch (e) {}
+  if (cache && Array.isArray(cache.grid) && cache.grid.length === 504 && Date.now() - cache.at < CLOUD_MS) {
+    send({ CLOUD_GRID: cache.grid });
+    return;
+  }
+  var la = [], lo = [];
+  for (var r = 0; r < 14; r++) for (var c = 0; c < 36; c++) { la.push(75 - 10 * r); lo.push(-175 + 10 * c); }
+  var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + la.join(',') + '&longitude=' + lo.join(',') +
+    '&current=cloud_cover&cell_selection=nearest';
+  var xhr = new XMLHttpRequest();
+  xhr.onload = function () {
+    try {
+      var d = JSON.parse(xhr.responseText);
+      if (!Array.isArray(d) || d.length !== 504) { log('clouds: unexpected reply'); return; }
+      var grid = d.map(function (p) {
+        var v = p && p.current && p.current.cloud_cover;
+        return isFinite(v) ? Math.max(0, Math.min(255, Math.round(v * 2.55))) : 0;
+      });
+      localStorage.setItem(CLOUD_KEY, JSON.stringify({ at: Date.now(), grid: grid }));
+      send({ CLOUD_GRID: grid });
+    } catch (e) { log('clouds: ' + e); }
+  };
+  xhr.onerror = function () { log('clouds: network error'); };
+  xhr.open('GET', url);
+  xhr.send();
+}
+
 function sendSettings() {
   var s = settings(), msg = {};
   ['COMPASS', 'COMPASS_SECS', 'MAP_STYLE', 'MAP_PROJ', 'MAP_BORDER', 'MAP_ROUND', 'RELIEF', 'SNOW', 'TWILIGHT_LINE',
-    'ROW1', 'ROW2', 'ROW3', 'ROW4', 'SWIPE', 'POS_MAP', 'POS_TIME', 'TL1', 'TL2', 'TIDE_GRAPH', 'FEELS', 'CLOCK24', 'VIBE_BT', 'STEP_GOAL', 'SLEEP_GOAL'].forEach(function (k) {
+    'ROW1', 'ROW2', 'ROW3', 'ROW4', 'POS_MAP', 'POS_TIME', 'TLA', 'TLB', 'TIDE_GRAPH', 'NIGHT', 'CLOUDS', 'CLOUD_STYLE', 'BIG_MAP', 'WROW1', 'WROW2', 'WROW3',
+    'G_TAPMAP', 'G_TAPTIME', 'G_UP', 'G_DOWN', 'G_LEFT', 'G_RIGHT', 'TAP_ROWS', 'VIEW_SECS', 'VIEW_LIGHT', 'FLICK1', 'FEELS', 'CLOCK24', 'UNITS', 'APP_START', 'CROSS', 'VIBE_BT', 'STEP_GOAL', 'SLEEP_GOAL'].forEach(function (k) {
     if (s[k] === undefined || s[k] === '') return;
     var v = s[k];
     if (typeof v === 'boolean') v = v ? 1 : 0;
@@ -300,20 +509,23 @@ function sendSettings() {
   var z = tz.zoneInfo(typeof s.SECOND_TZ === 'string' ? s.SECOND_TZ : 'UTC', Date.now());
   msg.SECOND_OFF = z.off; msg.SECOND_OFF2 = z.off2; msg.SECOND_NEXT = z.next;
   send(msg);
+  sendWorld(s);
   watchPhoneBattery();
+  updateClouds(true);
 }
 
 Pebble.addEventListener('ready', function () {
   log('ready');
   try { migrateSettings(); } catch (e) { log('settings migration skipped'); }
-  watchPhoneBattery();
   subscribeWeather();
+  sendSettings();   // the watch's HELLO can arrive before this script is ready, so send everything once here too
   refreshAll();
   // heartbeat: only while the plugin has delivered within 2 hours, so the watch can grey out old weather
   setInterval(function () {
     if (weather && Date.now() - weatherAt < 2 * 3600 * 1000) { weather.WX_TIME = Math.floor(Date.now() / 1000); send(weather); }
   }, 30 * 60 * 1000);
-  setInterval(function () { refreshAll(false); }, 60 * 60 * 1000);
+  setInterval(function () { refreshAll(false); if (phoneBat) sendPhoneBattery(false); }, 60 * 60 * 1000);   // phone time left drifts
+  setInterval(sampleAltitude, 10 * 60 * 1000);   // often enough to count a day's climbing
   setInterval(sendSettings, 24 * 60 * 60 * 1000);   // keeps the second time zone's next daylight-saving change ahead
 });
 

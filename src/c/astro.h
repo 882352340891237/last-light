@@ -13,6 +13,8 @@ void astro_compute(time_t t, AstroState *out);
 // Sunrise and sunset (UTC seconds) on the UTC day containing day_utc, at lat/lon (degrees).
 // Returns false if the sun doesn't rise or set that day (polar day or night).
 bool astro_sun_events(time_t local_noon, double lat, double lon, time_t *rise, time_t *set);
+// The same for the sun crossing another altitude (degrees): +6 golden hour, -6 civil twilight.
+bool astro_sun_alt_events(time_t local_noon, double lat, double lon, double alt, time_t *rise, time_t *set);
 
 double a_sin(double deg);
 double a_cos(double deg);

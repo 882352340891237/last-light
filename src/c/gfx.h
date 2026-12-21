@@ -44,3 +44,4 @@ void gfx_noclip(void);
 #define C_GREEN 0xDD   // (85,255,85)
 #define C_YELLOW 0xFC
 #define C_ORANGE 0xF8
+#define C_LYELLOW 0xFE   // (255,255,170)
