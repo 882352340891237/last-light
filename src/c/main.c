@@ -1009,6 +1009,40 @@ static void draw_row_type(int cap, int r) {
     default: break;
   }
 }
+static int city_off_now(const WorldCity *k, time_t now) { return (k->next && now >= k->next) ? k->off2 : k->off; }
+// World view order for stepping with buttons: by UTC offset (west to east), then longitude.
+static int world_order(int *ord) {
+  time_t now = time(NULL);
+  int n = world_count();
+  for (int i = 0; i < n; i++) ord[i] = i;
+  for (int i = 1; i < n; i++) {   // insertion sort, n is at most 55
+    int v = ord[i], j = i - 1;
+    const WorldCity *a = world_city(v);
+    while (j >= 0) {
+      const WorldCity *b = world_city(ord[j]);
+      int ob = city_off_now(b, now), oa = city_off_now(a, now);
+      if (ob < oa || (ob == oa && b->lon_e2 <= a->lon_e2)) break;
+      ord[j + 1] = ord[j]; j--;
+    }
+    ord[j + 1] = v;
+  }
+  return n;
+}
+static void world_step(int d) {
+  int ord[6 + CASIO_MAX], n = world_order(ord), k = 0;
+  if (!n) return;
+  for (int i = 0; i < n; i++) if (ord[i] == s_world_sel) k = i;
+  s_world_sel = ord[(k + d + n) % n];
+}
+// Start on a city in your own time zone: one of your world clocks if any match, else an original Casio city.
+static void world_to_local(void) {
+  time_t now = time(NULL);
+  int loc = localtime(&now)->tm_gmtoff / 60, n = world_count();
+  for (int i = 0; i < n; i++) if (city_off_now(world_city(i), now) == loc) { s_world_sel = i; return; }
+}
+static void world_to_code(const char *code) {
+  for (int i = 0; i < world_count(); i++) if (strncmp(world_city(i)->code, code, 3) == 0) { s_world_sel = i; return; }
+}
 static void draw_world_view(void) {
   // big map, then the city's time and date in the usual box, then the city and the other cities
   time_t now = time(NULL);
@@ -1541,6 +1575,7 @@ static void open_view(int a) {
   if (a == A_WEEKS) { show_calendar(); return; }
   if (a == A_COMPASS) { show_compass(); return; }
   if (a <= A_NONE || a >= A_N) return;
+  if (a == A_WORLD && s_view != A_WORLD) world_to_local();   // opens on your own time zone
   s_view = a;
   uint32_t ms = (s_set.view_secs ? s_set.view_secs : 60) * 1000;
   if (s_set.view_light) light_enable(true);
@@ -1585,7 +1620,7 @@ static void touch_handler(const TouchEvent *e, void *ctx) {
     if (dy < 0 ? y0 >= 228 - EDGE : y0 < EDGE) g = dy < 0 ? 2 : 3;
   } else if (abs(dx) >= 30 && abs(dy) < abs(dx)) {
     if (s_view == A_WORLD && world_count()) {   // stepping between cities works from anywhere
-      s_world_sel = (s_world_sel + (dx < 0 ? 1 : world_count() - 1)) % world_count();
+      world_step(dx < 0 ? 1 : -1);   // same west-to-east order as the app's Up and Down
       open_view(A_WORLD);
       return;
     }
@@ -1868,7 +1903,8 @@ static void health_handler(HealthEventType e, void *ctx) {
 }
 
 // ---- companion app: it behaves like the face (flick, taps and swipes open and close the screens, which
-// close on their own after their time). The only button it uses is Back: it closes an open screen, then exits.
+// close on their own after their time). Back closes an open screen, then exits. Up, Down and Select only
+// work on the world time screen (see below).
 static int current_screen(void) {
   if (s_view) return s_view;
   if (s_compass_on) return A_COMPASS;
@@ -1880,10 +1916,17 @@ static void show_screen(int a) {
   if (a != A_NONE) open_view(a);
   layer_mark_dirty(s_canvas);
 }
+// On the world time screen only, Up and Down step west and east through the cities, and Select jumps to London.
+static void up_click(ClickRecognizerRef r, void *c) { if (s_view == A_WORLD) { world_step(-1); open_view(A_WORLD); } }
+static void down_click(ClickRecognizerRef r, void *c) { if (s_view == A_WORLD) { world_step(1); open_view(A_WORLD); } }
+static void select_click(ClickRecognizerRef r, void *c) { if (s_view == A_WORLD) { world_to_code("LON"); open_view(A_WORLD); } }
 static void back_click(ClickRecognizerRef r, void *c) {
   if (current_screen() != A_NONE) show_screen(A_NONE); else window_stack_pop(true);
 }
 static void click_config(void *ctx) {
+  window_single_click_subscribe(BUTTON_ID_UP, up_click);
+  window_single_click_subscribe(BUTTON_ID_DOWN, down_click);
+  window_single_click_subscribe(BUTTON_ID_SELECT, select_click);
   window_single_click_subscribe(BUTTON_ID_BACK, back_click);
 }
 

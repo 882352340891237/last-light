@@ -20,7 +20,7 @@ This repository holds two programs built from the same code. Take whichever you 
 |---|---|---|
 | What it is | The face you see all day | The same face as an app, plus full-screen views |
 | Where to get it | [The Pebble appstore](https://apps.repebble.com/dfbc05f2b2034286945d1d53) | Build it from this source (below); not in the store yet |
-| Opening views | A wrist flick opens one view you choose | The same wrist flick, plus the taps and edge swipes you choose (Back closes a view, then exits) |
+| Opening views | A wrist flick opens one view you choose | The same wrist flick, plus the taps and edge swipes you choose (Back closes a view, then exits; on world time, Up and Down step through the cities and Select jumps to London) |
 | Views stay open | For a set time | For the same set time (the screen the app opens on stays until you close it) |
 | Build | `pebble build` | `sh app/build.sh` |
 

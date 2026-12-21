@@ -65,3 +65,8 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 ## v0.5.3 (21 December 2026)
 
 - Swipes that open views now start at the screen edge they move away from, with about 30 px of grace (swipe up from the bottom edge, left from the right edge, and so on). Swipes in the middle of the screen no longer open views by accident. Stepping between cities in the world view still works from anywhere.
+
+## v0.5.4 (21 December 2026)
+
+- The world time screen opens on a city in your own time zone.
+- In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
