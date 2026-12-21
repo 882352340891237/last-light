@@ -40,9 +40,10 @@ Right now Pebble only gives touch to watch apps, not watchfaces. That is why the
 |---|---|---|---|
 | <img src="docs/screenshots/view-world-clocks.png" width="160"><br>World clocks | <img src="docs/screenshots/view-sun-moon.png" width="160"><br>Sun and moon | <img src="docs/screenshots/view-tides.png" width="160"><br>Tides | <img src="docs/screenshots/view-health.png" width="160"><br>Health |
 
-<img src="docs/screenshots/view-calendar.png" width="160"> Calendar
+| <img src="docs/screenshots/view-calendar.png" width="160"><br>Calendar | <img src="docs/screenshots/view-compass.png" width="160"><br>Compass | <img src="docs/screenshots/other-rows-no-colour.png" width="160"><br>Other rows, no colour | |
+|---|---|---|---|
 
-Screenshots are from the Pebble emulator with a test location in London and made-up tide times.
+Screenshots are from the Pebble emulator with a test location in London, made-up tide times and the clock moved to a crescent moon. Map-look and view pictures are from v0.4.0.
 
 ## Install
 
