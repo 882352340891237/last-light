@@ -52,3 +52,7 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - Tides are fetched again after a move of 10 km (was 20 km), and the arrow to the water is worked out again every hour from your latest location.
 - The phone checks monthly for a newer World Magnetic Model file (`data/WMM.COF`), so the compass can move to WMM2030 without a rebuild.
 - The battery row's third item can also be UV, wind, rain chance, the next tide, last night's sleep, daylight left, sunrise or sunset.
+
+## v0.5.1 (21 December 2026)
+
+- The Internet permission now lists every web host the phone uses (the official tide services and the magnetic model check), with an up-to-date reason. Without this the phone app could block the official tide requests and fall back to Open-Meteo.
