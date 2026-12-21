@@ -19,7 +19,7 @@ This repository holds two programs built from the same code. Take whichever you 
 | | **Last Light** (watchface) | **Last Light App** (watch app) |
 |---|---|---|
 | What it is | The face you see all day | The same face as an app, plus full-screen views |
-| Where to get it | [The Pebble appstore](https://apps.repebble.com/dfbc05f2b2034286945d1d53) | Build it from this source (below); not in the store yet |
+| Where to get it | [The Pebble appstore](https://apps.repebble.com/dfbc05f2b2034286945d1d53) | [The Pebble appstore](https://apps.repebble.com/11b9ed73c27f43b9b7a83ef7) ("Last Light App Version"), or build it from this source |
 | Opening views | A wrist flick opens one view you choose | The same wrist flick, plus the taps and edge swipes you choose (Back closes a view, then exits; on world time, Up and Down step through the cities and Select jumps to London) |
 | Views stay open | For a set time | For the same set time (the screen the app opens on stays until you close it) |
 | Build | `pebble build` | `sh app/build.sh` |
@@ -49,7 +49,7 @@ Screenshots are from the Pebble emulator with a test location in London, made-up
 
 **The watchface:** install **Last Light** from the [Pebble appstore](https://apps.repebble.com/dfbc05f2b2034286945d1d53) in the Pebble app on your phone.
 
-**The app:** it isn't in the store yet, so build it from this source. Install the Pebble SDK (see Build below), run `sh app/build.sh`, then copy `build-app/build/build-app.pbw` to your phone, open it and choose the Pebble app. You can build the watchface the same way with `pebble build`.
+**The app:** install **Last Light App Version** from the [Pebble appstore](https://apps.repebble.com/11b9ed73c27f43b9b7a83ef7), or build it from this source. Install the Pebble SDK (see Build below), run `sh app/build.sh`, then copy `build-app/build/build-app.pbw` to your phone, open it and choose the Pebble app. You can build the watchface the same way with `pebble build`.
 
 When asked, allow **Location** (for your place on the map, sunrise and sunset, and tides), **Health** and **Internet**. Open the settings from the Pebble app: go to the watchfaces (or apps) list and tap the gear icon.
 
