@@ -47,7 +47,7 @@ Screenshots are from the Pebble emulator with a test location in London, made-up
 
 ## Install
 
-**The watchface:** install **Last Light** from the Pebble appstore in the Pebble app on your phone.
+**The watchface:** install **Last Light** from the [Pebble appstore](https://apps.repebble.com/dfbc05f2b2034286945d1d53) in the Pebble app on your phone.
 
 **The app:** it isn't in the store yet, so build it from this source. Install the Pebble SDK (see Build below), run `sh app/build.sh`, then copy `build-app/build/build-app.pbw` to your phone, open it and choose the Pebble app. You can build the watchface the same way with `pebble build`.
 
