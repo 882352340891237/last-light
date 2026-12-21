@@ -61,3 +61,7 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 
 - The compass plate is taller (87 px) so it covers the map and the whole row under it instead of cutting that row in half. If the time box sits right under the map, it keeps the old size.
 - The companion app now behaves like the watchface: the wrist flick, taps and swipes open and close views, and views close after their set time. Its only button is Back, which closes a view and then exits. The screen the app opens on stays until you close it.
+
+## v0.5.3 (21 December 2026)
+
+- Swipes that open views now start at the screen edge they move away from, with about 30 px of grace (swipe up from the bottom edge, left from the right edge, and so on). Swipes in the middle of the screen no longer open views by accident. Stepping between cities in the world view still works from anywhere.

@@ -1565,6 +1565,7 @@ static int row_at(int y) {   // which row (0-3) a point is on, or -1
 static const uint8_t ROW_VIEW[ROW_N] = {A_NONE, A_SUN, A_WEATHER, A_TIDES, A_HEALTH, A_CAL, A_CAL, A_CAL, A_HEALTH, A_WEATHER, A_WEATHER};
 // Taps and swipes open views (see the settings). In a view a tap closes it, and in the world clocks
 // swiping left or right moves to the next city.
+#define EDGE 30
 static void touch_handler(const TouchEvent *e, void *ctx) {
   static int16_t x0, y0;
   static bool down;
@@ -1579,14 +1580,16 @@ static void touch_handler(const TouchEvent *e, void *ctx) {
     if (y0 >= g_map_y && y0 < g_map_y + MAP_H && x0 >= MAP_X) g = 0;
     else if (y0 > s_box_y && y0 < s_box_y + BOX_H) g = 1;
     else if (s_set.tap_rows) { int r = row_at(y0); if (r >= 0) { open_view(ROW_VIEW[s_set.rows[r] % ROW_N]); return; } }
-  } else if (abs(dy) >= 30 && abs(dx) < abs(dy)) g = dy < 0 ? 2 : 3;
-  else if (abs(dx) >= 30 && abs(dy) < abs(dx)) {
-    if (s_view == A_WORLD && world_count()) {
+  } else if (abs(dy) >= 30 && abs(dx) < abs(dy)) {
+    // swipes that open views start at the edge they move away from (within EDGE px, to be forgiving)
+    if (dy < 0 ? y0 >= 228 - EDGE : y0 < EDGE) g = dy < 0 ? 2 : 3;
+  } else if (abs(dx) >= 30 && abs(dy) < abs(dx)) {
+    if (s_view == A_WORLD && world_count()) {   // stepping between cities works from anywhere
       s_world_sel = (s_world_sel + (dx < 0 ? 1 : world_count() - 1)) % world_count();
       open_view(A_WORLD);
       return;
     }
-    g = dx < 0 ? 4 : 5;
+    if (dx < 0 ? x0 >= 200 - EDGE : x0 < EDGE) g = dx < 0 ? 4 : 5;
   }
   if (g >= 0) open_view(s_set.gest[g]);
 }
