@@ -19,9 +19,9 @@ This repository holds two programs built from the same code. Take whichever you 
 | | **Last Light** (watchface) | **Last Light App** (watch app) |
 |---|---|---|
 | What it is | The face you see all day | The same face as an app, plus full-screen views |
-| Where to get it | The Pebble appstore (search "Last Light") | Build it from this source (below); not in the store yet |
-| Opening views | A wrist flick opens one view you choose | Touch, or the Up, Down and Select buttons, open any view |
-| Views stay open | For a set time | Until you leave them |
+| Where to get it | [The Pebble appstore](https://apps.repebble.com/dfbc05f2b2034286945d1d53) | Build it from this source (below); not in the store yet |
+| Opening views | A wrist flick opens one view you choose | The same wrist flick, plus the taps and swipes you choose (Back closes a view, then exits) |
+| Views stay open | For a set time | For the same set time (the screen the app opens on stays until you close it) |
 | Build | `pebble build` | `sh app/build.sh` |
 
 The views are world clocks on a big map, sun and moon with golden hour, an hourly weather graph, a tide chart, health, a calendar and a compass. Both programs share settings code, so the settings page looks the same.
@@ -36,7 +36,7 @@ Right now Pebble only gives touch to watch apps, not watchfaces. That is why the
 |---|---|---|---|
 | <img src="docs/screenshots/face.png" width="160"><br>Atlas (default) | <img src="docs/screenshots/map-colour.png" width="160"><br>Colour | <img src="docs/screenshots/map-height.png" width="160"><br>Height colours | <img src="docs/screenshots/map-no-colour.png" width="160"><br>No colour |
 
-| Views (wrist flick on the face, or touch and buttons in the app) | | | |
+| Views (wrist flick on the face; flick, taps and swipes in the app) | | | |
 |---|---|---|---|
 | <img src="docs/screenshots/view-world-clocks.png" width="160"><br>World clocks | <img src="docs/screenshots/view-sun-moon.png" width="160"><br>Sun and moon | <img src="docs/screenshots/view-tides.png" width="160"><br>Tides | <img src="docs/screenshots/view-health.png" width="160"><br>Health |
 

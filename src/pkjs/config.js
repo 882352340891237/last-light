@@ -122,7 +122,7 @@ module.exports = [
     type: 'section',
     items: [
       { type: 'heading', defaultValue: 'Taps and swipes (Last Light app)' },
-      { type: 'text', defaultValue: 'These work in the Last Light app. Watch faces can\'t use touch yet; if a watch update allows it, they start working on the face too. In the app, Up and Down step through the screens, Select opens the flick screen, and Back returns to the face, then exits.' },
+      { type: 'text', defaultValue: 'These work in the Last Light app. Watch faces can\'t use touch yet; if a watch update allows it, they start working on the face too. The app works just like the face, with these taps and swipes working too. Its only button is Back: it closes an open screen, then exits.' },
       { type: 'select', messageKey: 'APP_START', label: 'The app opens on', defaultValue: '0', description: 'The app keeps its own settings: set it up from its own page in the Pebble app.',
         options: [{ label: 'The face', value: '0' }].concat(ACTIONS.filter(function (a) { return a.value !== '0'; })) },
       { type: 'select', messageKey: 'G_TAPMAP', label: 'Tap the map', defaultValue: '3', options: ACTIONS },

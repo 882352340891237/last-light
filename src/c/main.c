@@ -848,9 +848,14 @@ static void draw_calendar_row(int cap, int week) {   // week: -1 last, 0 this, 1
 }
 
 static void draw_compass(void) {
-  int py = s_block_y + PLATE_SIZE > 228 ? 228 - PLATE_SIZE : s_block_y;   // keep the whole plate on screen
-  gfx_icon(IC_PLATE, 0, py);
-  int cx = PLATE_CX, cy = py + PLATE_CX, r = PLATE_R;
+  // The plate covers the map block and the row under it (87 px). If the time box sits right under
+  // the map block instead, a smaller plate keeps most of the time showing.
+  int block_h = s_set.big_map ? BIG_H : MAP_Y + MAP_H + 1;
+  bool small = !s_set.big_map && s_box_y == s_block_y + block_h;
+  int size = small ? PLATE_SMALL_SIZE : PLATE_SIZE;
+  int py = s_block_y + size > 228 ? 228 - size : s_block_y;   // keep the whole plate on screen
+  gfx_icon(small ? IC_PLATE_SMALL : IC_PLATE, 0, py);
+  int cx = small ? PLATE_SMALL_CX : PLATE_CX, cy = py + cx, r = small ? PLATE_SMALL_R : PLATE_R;
   int heading = 0;
   // Unavailable (-1) means no reading at all; DataInvalid means it needs calibrating
   bool ok = s_have_heading && s_heading.compass_status >= CompassStatusCalibrating;
@@ -1514,7 +1519,6 @@ static void show_compass(void) {
     if (compass_service_peek(&h) == 0) { s_heading = h; s_have_heading = true; }
   }
   uint32_t ms = (s_set.compass_secs ? s_set.compass_secs : 10) * 1000;
-  if (LL_APP) { layer_mark_dirty(s_canvas); return; }
   if (s_compass_timer) app_timer_reschedule(s_compass_timer, ms);
   else s_compass_timer = app_timer_register(ms, compass_off, NULL);
   layer_mark_dirty(s_canvas);
@@ -1524,7 +1528,6 @@ static void show_compass(void) {
 static void cal_off(void *ctx) { s_cal_timer = NULL; s_cal_on = false; layer_mark_dirty(s_canvas); }
 static void show_calendar(void) {
   s_cal_on = true;
-  if (LL_APP) { layer_mark_dirty(s_canvas); return; }
   if (s_cal_timer) app_timer_reschedule(s_cal_timer, s_set.compass_secs * 1000);
   else s_cal_timer = app_timer_register(s_set.compass_secs * 1000, cal_off, NULL);
   layer_mark_dirty(s_canvas);
@@ -1540,8 +1543,7 @@ static void open_view(int a) {
   if (a <= A_NONE || a >= A_N) return;
   s_view = a;
   uint32_t ms = (s_set.view_secs ? s_set.view_secs : 60) * 1000;
-  if (s_set.view_light && !LL_APP) light_enable(true);
-  if (LL_APP) { layer_mark_dirty(s_canvas); return; }   // the app's screens stay until you leave them
+  if (s_set.view_light) light_enable(true);
   if (s_view_timer) app_timer_reschedule(s_view_timer, ms); else s_view_timer = app_timer_register(ms, view_off, NULL);
   layer_mark_dirty(s_canvas);
 }
@@ -1862,9 +1864,8 @@ static void health_handler(HealthEventType e, void *ctx) {
   layer_mark_dirty(s_canvas);
 }
 
-// ---- companion app buttons: Up and Down step through the screens, Select opens the flick screen, Back goes to the face then exits
-static const uint8_t APP_SCREENS[] = {A_NONE, A_WORLD, A_SUN, A_WEATHER, A_TIDES, A_HEALTH, A_CAL, A_WEEKS, A_COMPASS};
-#define N_APP_SCREENS ((int)(sizeof APP_SCREENS / sizeof APP_SCREENS[0]))
+// ---- companion app: it behaves like the face (flick, taps and swipes open and close the screens, which
+// close on their own after their time). The only button it uses is Back: it closes an open screen, then exits.
 static int current_screen(void) {
   if (s_view) return s_view;
   if (s_compass_on) return A_COMPASS;
@@ -1876,23 +1877,10 @@ static void show_screen(int a) {
   if (a != A_NONE) open_view(a);
   layer_mark_dirty(s_canvas);
 }
-static void step_screen(int d) {
-  int cur = current_screen(), k = 0;
-  for (int i = 0; i < N_APP_SCREENS; i++) if (APP_SCREENS[i] == cur) k = i;
-  show_screen(APP_SCREENS[(k + d + N_APP_SCREENS) % N_APP_SCREENS]);
-}
-static void up_click(ClickRecognizerRef r, void *c) { step_screen(-1); }
-static void down_click(ClickRecognizerRef r, void *c) { step_screen(1); }
-static void select_click(ClickRecognizerRef r, void *c) {
-  if (current_screen() != A_NONE) show_screen(A_NONE); else show_screen(s_set.flick[0] ? s_set.flick[0] : A_WORLD);
-}
 static void back_click(ClickRecognizerRef r, void *c) {
   if (current_screen() != A_NONE) show_screen(A_NONE); else window_stack_pop(true);
 }
 static void click_config(void *ctx) {
-  window_single_click_subscribe(BUTTON_ID_UP, up_click);
-  window_single_click_subscribe(BUTTON_ID_DOWN, down_click);
-  window_single_click_subscribe(BUTTON_ID_SELECT, select_click);
   window_single_click_subscribe(BUTTON_ID_BACK, back_click);
 }
 
@@ -1927,7 +1915,12 @@ static void init(void) {
   app_message_register_inbox_received(inbox);
   app_message_open(1024, 128);
   restart_hello();
-  if (LL_APP && s_set.app_start) show_screen(s_set.app_start);
+  if (LL_APP && s_set.app_start) {   // the screen the app opens on stays until you close it
+    show_screen(s_set.app_start);
+    if (s_view_timer) { app_timer_cancel(s_view_timer); s_view_timer = NULL; }
+    if (s_compass_timer) { app_timer_cancel(s_compass_timer); s_compass_timer = NULL; }
+    if (s_cal_timer) { app_timer_cancel(s_cal_timer); s_cal_timer = NULL; }
+  }
 }
 
 static void deinit(void) {

@@ -56,3 +56,8 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 ## v0.5.1 (21 December 2026)
 
 - The Internet permission now lists every web host the phone uses (the official tide services and the magnetic model check), with an up-to-date reason. Without this the phone app could block the official tide requests and fall back to Open-Meteo.
+
+## v0.5.2 (21 December 2026)
+
+- The compass plate is taller (87 px) so it covers the map and the whole row under it instead of cutting that row in half. If the time box sits right under the map, it keeps the old size.
+- The companion app now behaves like the watchface: the wrist flick, taps and swipes open and close views, and views close after their set time. Its only button is Back, which closes a view and then exits. The screen the app opens on stays until you close it.

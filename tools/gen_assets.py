@@ -182,6 +182,9 @@ def sun_marker():
     return c
 
 
+PLATE_S = int(os.environ.get('PLATE_S', '87'))
+
+
 def compass_plate(s=79, ring=41):
     """Static parts of the compass overlay (raised grey plate, bezel ring, rivets, sunken dial)."""
     LG = (171, 171, 171)
@@ -522,13 +525,15 @@ def main():
     for lv in range(4):
         ic['wind%d' % lv] = wind_icon(lv)
     ic['sunmark'] = sun_marker()
-    plate, pc, pr = compass_plate()
+    plate, pc, pr = compass_plate(PLATE_S, PLATE_S // 2 + 2)   # covers the map block and the row under it (87 px)
     ic['plate'] = plate
+    plate_s, pcs, prs = compass_plate(79, 41)   # when the time box sits right under the map block
+    ic['plate_small'] = plate_s
     names = list(ic)
     open(os.path.join(OUT, 'icons.bin'), 'wb').write(pack_icons([ic[n] for n in names]))
-    preview = Image.new('RGBA', (sum(ic[n].width + 3 for n in names if n != 'plate'), 16), (40, 40, 40, 255)); x = 0
+    preview = Image.new('RGBA', (sum(ic[n].width + 3 for n in names if not n.startswith('plate')), 16), (40, 40, 40, 255)); x = 0
     for n in names:
-        if n == 'plate': continue
+        if n.startswith('plate'): continue
         preview.alpha_composite(ic[n], (x, 1)); x += ic[n].width + 3
     os.makedirs(os.path.join(ROOT, 'build'), exist_ok=True)
     preview.resize((preview.width * 6, preview.height * 6), Image.NEAREST).save(os.path.join(ROOT, 'build', 'icons_preview.png'))
@@ -557,6 +562,7 @@ def main():
     h.append('#define ROW_H %d\n#define BOX_H %d\n#define TL_ROWS %d' % (ROW_H, BOX_H, TL_ROWS))
     h.append('#define BOX_TIME_Y %d\n#define BOX_LINE_Y %d\n#define BOX_DATE_Y %d' % (BOX_TIME_Y, BOX_LINE_Y, BOX_DATE_Y))
     h.append('#define PLATE_CX %d\n#define PLATE_R %d\n#define PLATE_SIZE %d' % (pc, pr, plate.size[1]))
+    h.append('#define PLATE_SMALL_CX %d\n#define PLATE_SMALL_R %d\n#define PLATE_SMALL_SIZE %d' % (pcs, prs, plate_s.size[1]))
     h.append('#define TIME_CAP_H %d' % (57))
     # Robinson row tables (Q16 half-width factor and latitude in micro-degrees per row)
     ys = np.arange(MAP_H) + 0.5
