@@ -1,6 +1,6 @@
 # Changelog
 
-Each tagged version in this repository's history matches one of these stages.
+Each stage below is a commit in this repository's history. Two earlier snapshots can also be browsed as branches: `stage-1-design` (the drafts, including the Casio-style layout) and `stage-2-v0.1.0-terminator` (the first build). `main` is the latest version.
 
 ## design (19 December 2026)
 
