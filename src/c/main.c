@@ -11,8 +11,6 @@
 // to the touch service whenever touch_service_is_enabled() says yes (see apply_inputs), so if a firmware
 // update ever allows touch on watchfaces, the tap and swipe settings start working with no code change.
 // Until then the face uses a wrist flick (accel tap) to open one chosen view.
-// Last Light: a world day/night map watchface for the Pebble Time 2.
-// Layout after mgerb's "Last Time" (GPL-3.0); see README.md for credits.
 #include <pebble.h>
 #include "gfx.h"
 #include "astro.h"

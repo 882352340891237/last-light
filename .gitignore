@@ -16,3 +16,4 @@ __pycache__/
 src/c/test_override.h
 era5/
 ne2/
+src/c/test_rain.h

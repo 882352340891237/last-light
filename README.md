@@ -2,6 +2,16 @@
 
 A watchface for the Pebble Time 2 (emery, 200×228). It shows a live world map with day, night and graded twilight, plus snow by season, mountain relief, the sun, and the moon in its real phase. Below the map are the time, the date, and rows for weather, tides and health.
 
+<p>
+<img src="docs/screenshots/face.png" width="200" alt="The watchface">
+<img src="docs/screenshots/big-map.png" width="200" alt="The watchface with the big map">
+<img src="docs/screenshots/view-world-clocks.png" width="200" alt="World clocks view">
+</p>
+
+## Made with Claude
+
+Last Light was vibe coded: the whole thing, from the research and design drafts to the C code, the phone code, the map data pipeline and these docs, was written by Claude (Anthropic's AI model) in conversation with its owner, who described what they wanted, tested it on a real watch and gave feedback. No line was written by hand. Read the code with that in mind, and feel free to keep going the same way: [AGENTS.md](AGENTS.md) is written so that another AI coding tool can pick it up.
+
 ## Two ways to use it: watchface or app
 
 This repository holds two programs built from the same code. Take whichever you want, or both.
@@ -9,7 +19,7 @@ This repository holds two programs built from the same code. Take whichever you 
 | | **Last Light** (watchface) | **Last Light App** (watch app) |
 |---|---|---|
 | What it is | The face you see all day | The same face as an app, plus full-screen views |
-| File | `last-light.pbw` | `last-light-app.pbw` |
+| Where to get it | The Pebble appstore (search "Last Light") | Build it from this source (below); not in the store yet |
 | Opening views | A wrist flick opens one view you choose | Touch, or the Up, Down and Select buttons, open any view |
 | Views stay open | For a set time | Until you leave them |
 | Build | `pebble build` | `sh app/build.sh` |
@@ -20,9 +30,25 @@ The views are world clocks on a big map, sun and moon with golden hour, an hourl
 
 Right now Pebble only gives touch to watch apps, not watchfaces. That is why the watchface uses a wrist flick and the app exists. The watchface already asks for touch whenever the watch offers it. If a future Pebble firmware allows touch on watchfaces, the face's tap and swipe settings ("Taps and swipes" on the settings page) start working without any code change. Most of the app's extras could then move into the face. See `apply_inputs()` in `src/c/main.c`.
 
+## Screens
+
+| Map looks | | | |
+|---|---|---|---|
+| <img src="docs/screenshots/face.png" width="160"><br>Atlas (default) | <img src="docs/screenshots/map-colour.png" width="160"><br>Colour | <img src="docs/screenshots/map-height.png" width="160"><br>Height colours | <img src="docs/screenshots/map-no-colour.png" width="160"><br>No colour |
+
+| Views (wrist flick on the face, or touch and buttons in the app) | | | |
+|---|---|---|---|
+| <img src="docs/screenshots/view-world-clocks.png" width="160"><br>World clocks | <img src="docs/screenshots/view-sun-moon.png" width="160"><br>Sun and moon | <img src="docs/screenshots/view-tides.png" width="160"><br>Tides | <img src="docs/screenshots/view-health.png" width="160"><br>Health |
+
+<img src="docs/screenshots/view-calendar.png" width="160"> Calendar
+
+Screenshots are from the Pebble emulator with a test location in London and made-up tide times.
+
 ## Install
 
-Install either one from the Pebble appstore, or download the .pbw from this repository's Releases page, open it on your phone and choose the Pebble app.
+**The watchface:** install **Last Light** from the Pebble appstore in the Pebble app on your phone.
+
+**The app:** it isn't in the store yet, so build it from this source. Install the Pebble SDK (see Build below), run `sh app/build.sh`, then copy `build-app/build/build-app.pbw` to your phone, open it and choose the Pebble app. You can build the watchface the same way with `pebble build`.
 
 When asked, allow **Location** (for your place on the map, sunrise and sunset, and tides), **Health** and **Internet**. Open the settings from the Pebble app: go to the watchfaces (or apps) list and tap the gear icon.
 
