@@ -1158,25 +1158,35 @@ static void draw_items(const uint8_t *ids, int n, int x0, int x1, int cap) {
 }
 static void draw_custom_row(int cap, int which) { draw_items(s_set.custom[which], 4, P, R, cap); }
 // One item at x, or ending at x when right is set.
+// A black pop-up behind each map item, with the same 4 px rounded corners as the time box and map.
+static void pop_bg(int x0, int y0, int x1, int y1) {
+  static const uint8_t cut[3] = {3, 1, 1};
+  for (int y = y0; y <= y1; y++) {
+    int r = y - y0 < 3 ? y - y0 : (y1 - y < 3 ? y1 - y : 3), k = r < 3 ? cut[r] : 0;
+    gfx_hline(x0 + k, x1 - k, y, C_BLACK);
+  }
+}
+// Draws one map item in a pop-up; x is its left edge, or its right edge when right is set.
 static void draw_item_at(int id, int x, int cap, bool right) {
   RowItem it;
   if (!id || !item_get(id, &it)) return;
-  item_draw(id, &it, right ? x - item_w(id, &it) : x, cap);
+  int w = item_w(id, &it), l = right ? x - w : x;
+  pop_bg(l - 2, cap - 2, l + w + 1, cap + 12);
+  item_draw(id, &it, l, cap);
 }
-// Small items on the map: in the empty corners outside the Robinson outline, or along the Southern
-// Ocean at the bottom of the flat map. Big and huge maps only. The map rectangle is (x0, y0, w, h).
 static void draw_map_extras(int x0, int y0, int w, int h) {
+  int in = s_set.map_border && !s_set.map_proj ? 1 : 0;   // inside the border when there is one
+  int top = y0 + 2 + in, bot = y0 + h - 13 - in, L = x0 + 2 + in, Rt = x0 + w - 3 - in;   // pop-ups sit flush in the map's corners
   if (s_set.map_proj) {
-    draw_item_at(s_set.corner[0], x0 + 1, y0 + 1, false);
-    draw_item_at(s_set.corner[1], x0 + w - 1, y0 + 1, true);
-    draw_item_at(s_set.corner[2], x0 + 1, y0 + h - 13, false);
-    draw_item_at(s_set.corner[3], x0 + w - 1, y0 + h - 13, true);
+    draw_item_at(s_set.corner[0], L, top, false);
+    draw_item_at(s_set.corner[1], Rt, top, true);
+    draw_item_at(s_set.corner[2], L, bot, false);
+    draw_item_at(s_set.corner[3], Rt, bot, true);
   } else {
-    int cap = y0 + h - 13;
-    draw_item_at(s_set.ocean[0], x0 + 2, cap, false);
+    draw_item_at(s_set.ocean[0], L, bot, false);
     RowItem it;
-    if (s_set.ocean[1] && item_get(s_set.ocean[1], &it)) item_draw(s_set.ocean[1], &it, x0 + (w - item_w(s_set.ocean[1], &it)) / 2, cap);
-    draw_item_at(s_set.ocean[2], x0 + w - 2, cap, true);
+    if (s_set.ocean[1] && item_get(s_set.ocean[1], &it)) draw_item_at(s_set.ocean[1], x0 + (w - item_w(s_set.ocean[1], &it)) / 2, bot, false);
+    draw_item_at(s_set.ocean[2], Rt, bot, true);
   }
 }
 static void draw_row_type(int cap, int r) {

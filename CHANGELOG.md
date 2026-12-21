@@ -71,6 +71,11 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - The world time screen opens on a city in your own time zone.
 - In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
 
+## v0.6.1 (22 December 2026)
+
+- Map items now sit on small black pop-ups with the same rounded corners as the time box, inside the map's border.
+- Rounded corners and the border now work on the big and huge maps too.
+
 ## v0.6.0 (22 December 2026)
 
 - **Presets:** keep up to four sets of settings (named on the settings page), and switch between them by hand or on a schedule: by time and day, when you're at work or home (saved spots, within about 1 km), or near the coast.

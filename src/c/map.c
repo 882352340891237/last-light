@@ -310,6 +310,30 @@ static void moon_draw(int cx, int cy, const AstroState *a) {
   moon_draw_at(MAP_X + cx, g_map_y + cy, a, MAP_X, g_map_y, MAP_W, MAP_H);
 }
 
+// Rounded corners (4 px, as the time box) and the optional border, for any map rectangle.
+// The border follows the flat map's edge; on Robinson the outline is the map's own edge, so no border.
+static void map_frame(int x0, int y0, int w, int h) {
+  int x1 = x0 + w - 1, y1 = y0 + h - 1;
+  if (s_opt.rounded) {
+    static const uint8_t cut[3] = {3, 1, 1};   // pixels cut from each corner row
+    for (int j = 0; j < 3; j++)
+      for (int i = 0; i < cut[j]; i++) {
+        gfx_pixel(x0 + i, y0 + j, C_BLACK); gfx_pixel(x1 - i, y0 + j, C_BLACK);
+        gfx_pixel(x0 + i, y1 - j, C_BLACK); gfx_pixel(x1 - i, y1 - j, C_BLACK);
+      }
+  }
+  if (s_opt.border && !s_opt.proj) {
+    uint8_t c = s_opt.border == 1 ? C_WHITE : C_LGREY;
+    int k = s_opt.rounded ? 2 : 0;
+    gfx_hline(x0 + k, x1 - k, y0, c); gfx_hline(x0 + k, x1 - k, y1, c);
+    gfx_vline(x0, y0 + k, y1 - k, c); gfx_vline(x1, y0 + k, y1 - k, c);
+    if (k) {
+      gfx_pixel(x0 + 1, y0 + 1, c); gfx_pixel(x1 - 1, y0 + 1, c);
+      gfx_pixel(x0 + 1, y1 - 1, c); gfx_pixel(x1 - 1, y1 - 1, c);
+    }
+  }
+}
+
 void map_draw(const AstroState *a, bool have_loc, double lat, double lon) {
   gfx_clip(MAP_X, g_map_y, MAP_X + MAP_W - 1, g_map_y + MAP_H - 1);
   for (int y = 0; y < MAP_H; y++)
@@ -361,28 +385,7 @@ void map_draw(const AstroState *a, bool have_loc, double lat, double lon) {
   map_fwd(a->moon_lon, a->moon_dec, &mx, &my);
   moon_draw(mx, my, a);
 
-  // border and corners
-  if (s_opt.rounded) {
-    static const uint8_t cut[3] = {3, 1, 1};   // pixels cut from each corner row
-    for (int j = 0; j < 3; j++)
-      for (int i = 0; i < cut[j]; i++) {
-        gfx_pixel(MAP_X + i, g_map_y + j, C_BLACK);
-        gfx_pixel(MAP_X + MAP_W - 1 - i, g_map_y + j, C_BLACK);
-        gfx_pixel(MAP_X + i, g_map_y + MAP_H - 1 - j, C_BLACK);
-        gfx_pixel(MAP_X + MAP_W - 1 - i, g_map_y + MAP_H - 1 - j, C_BLACK);
-      }
-  }
-  if (s_opt.border && !s_opt.proj) {
-    uint8_t c = s_opt.border == 1 ? C_WHITE : C_LGREY;
-    int x0 = MAP_X, y0 = g_map_y, x1 = MAP_X + MAP_W - 1, y1 = g_map_y + MAP_H - 1;
-    int k = s_opt.rounded ? 2 : 0;
-    gfx_hline(x0 + k, x1 - k, y0, c); gfx_hline(x0 + k, x1 - k, y1, c);
-    gfx_vline(x0, y0 + k, y1 - k, c); gfx_vline(x1, y0 + k, y1 - k, c);
-    if (k) {
-      gfx_pixel(x0 + 1, y0 + 1, c); gfx_pixel(x1 - 1, y0 + 1, c);
-      gfx_pixel(x0 + 1, y1 - 1, c); gfx_pixel(x1 - 1, y1 - 1, c);
-    }
-  }
+  map_frame(MAP_X, g_map_y, MAP_W, MAP_H);
   gfx_noclip();
 }
 
@@ -440,6 +443,7 @@ void map_draw_scaled_crop(int x0, int y0, int w, int h, int sx0, int sw, const A
       if (keep(r) && inside(sx, sy)) gfx_pixel(x, y, C_WHITE);
     }
   }
+  map_frame(x0, y0, w, h);
   gfx_noclip();
   s_sx0 = 0; s_sw = MAP_W;
 }
