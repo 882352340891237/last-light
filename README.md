@@ -69,7 +69,19 @@ Last Light is free software under the **GNU General Public License v3.0**. See [
 
 ## Credits and attributions
 
-- **Layout:** inspired by *Last Time* by mgerb (GPL-3.0).
+### Inspiration
+
+Last Light is original code, but it was shaped by studying these watchfaces and watches. Thank you to their makers.
+
+- **[Last Time](https://github.com/mgerb/last_time)** by mgerb (GPL-3.0): the layout (top-left status block, map, big time box and rows) and the choice of Terminess and DSEG7 fonts.
+- **[pebble-lcd-worldtime](https://github.com/michaellunzer/pebble-lcd-worldtime)** by michaellunzer: the closest existing Casio-style world-time map face, studied for the Casio-style draft in `docs/design/`.
+- **[pebble-day-night](https://github.com/rengianforte/pebble-day-night)** by rengianforte: a day and night world map on Pebble.
+- **[watchface-digital-classic](https://github.com/dantoth24/watchface-digital-classic)** by dantoth24: studied while researching map faces.
+- Closed-source Pebble faces looked at for ideas: *Quartz* by Dalpek, *SolarWorld*, *Mercator*, *Sorta Modular*, *Sun Time Slide* and *DayNight Timezones 2*.
+- The **Casio AE-1200** world-time watch, for the Casio-style draft.
+
+### Data, fonts and libraries
+
 - **Fonts:** *Terminess Nerd Font* (based on Terminus) and *DSEG7 Classic Mini* by keshikan. Both are under the SIL Open Font License 1.1, and their licences are in `resources/fonts/`. They are bundled unchanged as sources for the baked glyph atlases.
 - **Map data:** *Natural Earth* land, geography regions and populated places (public domain), from naturalearthdata.com.
 - **Snow, elevation, vegetation, lakes and bathymetry:** generated using Copernicus Climate Change Service information, 2021–2025. *Modified from ECMWF ERA5 reanalysis data*, retrieved from the Copernicus Climate Data Store and used under the CC BY 4.0 licence. Neither the European Commission nor ECMWF is responsible for any use of this information.
