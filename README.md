@@ -1,6 +1,6 @@
 # Last Light
 
-A watchface for the Pebble Time 2 (emery, 200×228). It shows a live world map with day, night and graded twilight, plus snow by season, mountain relief, the sun, and the moon in its real phase. Below the map are the time, the date, and rows for weather, tides and health.
+A watchface for the Pebble Time 2 (emery, 200×228). Its look is heavily inspired by [Last Time](https://github.com/mgerb/last_time) by mgerb. It shows a live world map with day, night and graded twilight, plus snow by season, mountain relief, the sun, and the moon in its real phase. Below the map are the time, the date, and rows for weather, tides and health.
 
 <p>
 <img src="docs/screenshots/face.png" width="200" alt="The watchface">
