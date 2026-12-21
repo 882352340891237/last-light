@@ -2,6 +2,7 @@
 // (pebble.messageKeys) and handled in main.c's inbox handler (SET/SETM macros). Values arrive on the
 // watch as numbers; option values here are strings because Clay sends select values as strings.
 // Lists below: ROWS = what a face row can show (ROW_* in main.c), ACTIONS = full-screen views (A_* in main.c).
+
 var ROWS = [
   { label: 'Sunrise, second time, sunset', value: '1' }, { label: 'Weather', value: '2' }, { label: 'Tides', value: '3' },
   { label: 'Steps, heart rate, sleep', value: '4' }, { label: 'Calendar: last week', value: '5' },
@@ -27,8 +28,8 @@ module.exports = [
     type: 'section',
     items: [
       { type: 'heading', defaultValue: 'Map' },
-      { type: 'select', messageKey: 'MAP_STYLE', label: 'Colours', defaultValue: '0',
-        options: [{ label: 'Colour', value: '0' }, { label: 'Atlas: forests, deserts, sea depth, city lights', value: '2' }, { label: 'No colour', value: '1' }] },
+      { type: 'select', messageKey: 'MAP_STYLE', label: 'Colours', defaultValue: '2',
+        options: [{ label: 'Colour', value: '0' }, { label: 'Atlas: forests, deserts, sea depth, city lights', value: '2' }, { label: 'Height colours: green lowlands, khaki hills, brown mountains', value: '3' }, { label: 'No colour', value: '1' }] },
       { type: 'select', messageKey: 'NIGHT', label: 'Night darkness', defaultValue: '4',
         options: [{ label: 'A: lighter', value: '0' }, { label: 'B: darker twilight', value: '1' }, { label: 'C: black night sea', value: '2' }, { label: 'D: darkest', value: '3' }, { label: 'E: black sea, twilight between C and D (default)', value: '4' }, { label: 'F: navy through twilight, black at night', value: '5' }] },
       { type: 'toggle', messageKey: 'CLOUDS', label: 'Cloud cover', description: 'Live clouds from Open-Meteo, updated every 6 hours.', defaultValue: false },
@@ -41,7 +42,7 @@ module.exports = [
       { type: 'select', messageKey: 'RELIEF', label: 'Mountains', defaultValue: '2',
         options: [{ label: 'Off', value: '0' }, { label: 'Height tint', value: '1' }, { label: 'Height tint and sun shading', value: '2' }] },
       { type: 'toggle', messageKey: 'SNOW', label: 'Seasonal snow', defaultValue: true },
-      { type: 'select', messageKey: 'TWILIGHT_LINE', label: 'Line through the middle of twilight', defaultValue: '2',
+      { type: 'select', messageKey: 'TWILIGHT_LINE', label: 'Line through the middle of twilight', defaultValue: '1',
         options: [{ label: 'Only on the no-colour map', value: '2' }, { label: 'Always', value: '1' }, { label: 'Never', value: '0' }] },
       { type: 'select', messageKey: 'MAP_BORDER', label: 'Border', defaultValue: '0',
         options: [{ label: 'None', value: '0' }, { label: 'White', value: '1' }, { label: 'Grey', value: '2' }] },
@@ -76,6 +77,9 @@ module.exports = [
       { type: 'select', messageKey: 'TLA', label: 'Top-left first line', defaultValue: '0', options: TL_OPTIONS },
       { type: 'select', messageKey: 'TLB', label: 'Top-left second line', defaultValue: '1', options: TL_OPTIONS,
         description: 'Phone time left is the phone\'s own estimate where it gives one, otherwise worked out from how fast its battery has been dropping.' },
+      { type: 'select', messageKey: 'STATUS_X', label: 'Battery row: third item', defaultValue: '0',
+        description: 'For the row with battery, Bluetooth and heart rate.',
+        options: [{ label: 'The other battery (phone or watch; Android only for the phone)', value: '0' }, { label: 'Steps', value: '1' }, { label: 'Second time (globe)', value: '2' }, { label: 'Temperature', value: '3' }, { label: 'Next sunrise or sunset', value: '4' }, { label: 'Nothing', value: '5' }] },
       { type: 'toggle', messageKey: 'TIDE_GRAPH', label: 'Tide row: small tide curve instead of wave icons', defaultValue: true },
     ]
   },
@@ -84,6 +88,8 @@ module.exports = [
     items: [
       { type: 'heading', defaultValue: 'Time and units' },
       { type: 'toggle', messageKey: 'CLOCK24', label: '24-hour time', defaultValue: true },
+      { type: 'select', messageKey: 'SUN_MID', label: 'Middle of the sun row', defaultValue: '0',
+        options: [{ label: 'Second time (globe)', value: '0' }, { label: 'Daylight left (DAY), or time to sunrise at night (NGT)', value: '1' }] },
       { type: 'select', messageKey: 'SECOND_TZ', label: 'Second time (globe)', defaultValue: 'UTC',
         description: 'Follows daylight saving for the city you pick.', options: TZ_OPTIONS },
       { type: 'select', messageKey: 'UNITS', label: 'Units', defaultValue: '0', options: [{ label: 'Metric (°C, km/h, km, m)', value: '0' }, { label: 'US (°F, mph, miles, feet)', value: '1' }] },
@@ -147,7 +153,8 @@ module.exports = [
     type: 'section',
     items: [
       { type: 'heading', defaultValue: 'Bluetooth' },
-      { type: 'toggle', messageKey: 'VIBE_BT', label: 'Vibrate when the phone disconnects or reconnects', defaultValue: true }
+      { type: 'toggle', messageKey: 'VIBE_BT', label: 'Vibrate when the phone disconnects or reconnects', defaultValue: true },
+      { type: 'toggle', messageKey: 'HOUR_BUZZ', label: 'Short buzz on the hour', description: 'Quiet during Quiet Time. Watchface only.', defaultValue: false }
     ]
   },
   { type: 'text', defaultValue: 'Privacy: once a day your approximate location is sent to Open-Meteo for tide times, snapped to the centre of a fixed grid square about 1 km across (no random noise, so repeated requests reveal nothing more). Cloud cover asks for a world grid, not your location. The compass correction and your elevation (from the phone\'s GPS) are worked out on your phone. Nothing else leaves your phone, and there are no accounts or analytics.' },

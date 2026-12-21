@@ -26,6 +26,9 @@ void map_update(time_t now, const AstroState *a);
 void map_draw(const AstroState *a, bool have_loc, double lat, double lon);
 // Draw the map scaled into another rectangle (big map view), with the sun, moon and an optional marker.
 void map_draw_scaled(int x0, int y0, int w, int h, const AstroState *a, bool mark, double lat, double lon);
+// Extra places dotted on the next map_draw_scaled (lat_e2, lon_e2 pairs); the caller clears it afterwards.
+extern const int16_t *g_map_pts;
+extern int g_map_npts;
 // Cloud cover grid from the phone: 36 x 14 cells of 10 degrees, centres at lon -175..175, lat 75..-55; 0-255.
 #define CLOUD_W 36
 #define CLOUD_H 14

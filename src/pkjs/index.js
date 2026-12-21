@@ -2,9 +2,9 @@ var tz = require('./tz');
 var wmm = require('./wmm');
 // Phone side (runs inside the Pebble app on the phone): location, weather (from the Pebble app's
 // weather plugin), tides (Open-Meteo Marine), optional cloud cover (Open-Meteo forecast), magnetic
-// declination (wmm.js), world clock offsets (tz.js) and the settings page. Everything is sent to the
-// watch with AppMessage through a small queue (one message in flight at a time). Location is snapped
-// to a fixed ~1 km grid before any web request; see snapToGrid.
+// declination (wmm.js), world clock offsets and the Casio world-time cities (tz.js) and the settings
+// page. Everything is sent to the watch with AppMessage through a small queue (one message in flight at
+// a time). Location is snapped to a fixed ~1 km grid before any web request; see snapToGrid.
 var Clay = require('@rebble/clay');
 var clayConfig = require('./config');
 var clay = new Clay(clayConfig, null, { autoHandleEvents: false });
@@ -23,6 +23,11 @@ function log(m) { console.log('[last-light] ' + m); }
 
 function migrateSettings() {   // version 1 had a row order and a two-week calendar switch
   var s = settings();
+  // 21 Dec 2026: the atlas look and the twilight line became the defaults; apply them once to existing setups
+  if (!s.DEFAULTS_V4) {
+    s.MAP_STYLE = '2'; s.TWILIGHT_LINE = '1'; s.DEFAULTS_V4 = true;
+    localStorage.setItem('clay-settings', JSON.stringify(s));
+  }
   // the top-left lines had different choices on each line: now both offer the same four
   if (s.TLA === undefined && (s.TL1 !== undefined || s.TL2 !== undefined)) {
     s.TLA = String(s.TL1) === '1' ? '2' : '0';
@@ -460,6 +465,25 @@ function sendWorld(s) {
     bytes.push(n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255);
   }
   send({ WORLD: bytes.length ? bytes : [0] });
+  sendCasio();
+}
+
+// The original Casio world-time cities, for the world screen and its map dots: two messages of up to 25.
+function sendCasio() {
+  var ids = tz.casio, now = Date.now();
+  for (var start = 0; start < ids.length; start += 25) {
+    var bytes = [start, ids.length];
+    function i16(v) { v = Math.round(v); bytes.push(v & 255, (v >> 8) & 255); }
+    for (var i = start; i < ids.length && i < start + 25; i++) {
+      var id = ids[i], z = tz.zone(id), info = tz.zoneInfo(id, now);
+      for (var c = 0; c < 4; c++) bytes.push(c < 3 ? id.charCodeAt(c) & 127 : 0);
+      for (var k = 0; k < 12; k++) bytes.push(k < z.name.length && k < 11 ? z.name.charCodeAt(k) & 127 : 0);
+      i16(z.lat * 100); i16(z.lon * 100); i16(info.off); i16(info.off2);
+      var n = info.next | 0;
+      bytes.push(n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255);
+    }
+    send({ CASIO: bytes });
+  }
 }
 
 // Cloud cover: a world grid of 36 x 14 points (10 degrees apart), current cloud % from Open-Meteo,
@@ -500,7 +524,7 @@ function sendSettings() {
   var s = settings(), msg = {};
   ['COMPASS', 'COMPASS_SECS', 'MAP_STYLE', 'MAP_PROJ', 'MAP_BORDER', 'MAP_ROUND', 'RELIEF', 'SNOW', 'TWILIGHT_LINE',
     'ROW1', 'ROW2', 'ROW3', 'ROW4', 'POS_MAP', 'POS_TIME', 'TLA', 'TLB', 'TIDE_GRAPH', 'NIGHT', 'CLOUDS', 'CLOUD_STYLE', 'BIG_MAP', 'WROW1', 'WROW2', 'WROW3',
-    'G_TAPMAP', 'G_TAPTIME', 'G_UP', 'G_DOWN', 'G_LEFT', 'G_RIGHT', 'TAP_ROWS', 'VIEW_SECS', 'VIEW_LIGHT', 'FLICK1', 'FEELS', 'CLOCK24', 'UNITS', 'APP_START', 'CROSS', 'VIBE_BT', 'STEP_GOAL', 'SLEEP_GOAL'].forEach(function (k) {
+    'G_TAPMAP', 'G_TAPTIME', 'G_UP', 'G_DOWN', 'G_LEFT', 'G_RIGHT', 'TAP_ROWS', 'VIEW_SECS', 'VIEW_LIGHT', 'FLICK1', 'FEELS', 'CLOCK24', 'UNITS', 'SUN_MID', 'HOUR_BUZZ', 'STATUS_X', 'APP_START', 'CROSS', 'VIBE_BT', 'STEP_GOAL', 'SLEEP_GOAL'].forEach(function (k) {
     if (s[k] === undefined || s[k] === '') return;
     var v = s[k];
     if (typeof v === 'boolean') v = v ? 1 : 0;

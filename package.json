@@ -1,7 +1,7 @@
 {
   "name": "last-light",
   "author": "Last Light",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "keywords": [
     "pebble-app"
   ],
@@ -68,6 +68,10 @@
       "TLA",
       "TLB",
       "PHONE_LEFT",
+      "CASIO",
+      "SUN_MID",
+      "HOUR_BUZZ",
+      "STATUS_X",
       "ELEV",
       "ELEV_GAIN",
       "TWILIGHT_LINE",

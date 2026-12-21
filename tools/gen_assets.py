@@ -363,7 +363,7 @@ DARKNESS = [([0, 0.35, 0.65, 0.85, 1], (0, 30, 65)),     # A: version 1
             ([0, 0.5, 0.8, 0.95, 1], 'staged')]          # F: sea goes navy through twilight, black at full night
 STAGED_TWILIGHT_SEA = (0, 30, 65)
 TWILIGHT_T, NIGHT_SEA = DARKNESS[1]
-TABLE = 135 * 2 + 315   # bytes per darkness: colour, no colour, atlas
+TABLE = 135 * 2 + 315 + 135   # bytes per darkness: colour, no colour, atlas, height colours (P1)
 
 
 def desert_grid():
@@ -417,7 +417,12 @@ def colour_table_all():
     global TWILIGHT_T, NIGHT_SEA
     for tt, ns in DARKNESS:
         TWILIGHT_T, NIGHT_SEA = tt, ns
+        global LOOK
+        keep = LOOK; LOOK = 0
         t = colour_table() + atlas_table(tt, ns)
+        LOOK = 1
+        t += colour_table()[:135]   # style 3: physical-map greens to khaki to brown by height
+        LOOK = keep
         assert len(t) == TABLE
         out += t
     return bytes(out)

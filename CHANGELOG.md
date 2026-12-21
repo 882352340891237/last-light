@@ -34,3 +34,14 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - Bigger default map, an uncropped true-shape Robinson map, a location crosshair setting, and settings that carry over between versions.
 - Top-left lines can show watch or phone battery, or time left. Added a "Time and units" settings section, °F, GPS elevation and a tide-direction arrow.
 - Code comments, AGENTS.md and a cleaned-up README for publishing under GPLv3.
+
+## v0.4.0 (21 December 2026)
+
+- The moon's shadow points away from the sun as the two sit on the map.
+- Atlas look and the twilight line are the defaults (existing settings switch once).
+- New map look: height colours (green lowlands, khaki hills, brown mountains).
+- The umbrella turns blue when rain is likely in the next 3 hours.
+- Sun row middle can show daylight left (or time to sunrise at night) instead of the second time.
+- Optional short buzz on the hour.
+- The world screen shows all of the original Casio world-time cities (48 plus UTC) as marks you can step through, each with its own daylight-saving rules.
+- The battery, Bluetooth and heart row has a third item you can pick: the other battery, steps, second time, temperature or the next sunrise or sunset.

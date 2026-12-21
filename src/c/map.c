@@ -4,6 +4,7 @@
 // colours.bin (map look, night darkness, relief, snow) and adds clouds, city lights, the sun, the moon
 // and your location. Land, height tint, hillshade gradients and monthly snow come pre-baked in
 // map_eq.bin / map_rb.bin (flat / Robinson) from tools/gen_assets.py.
+
 #include "map.h"
 #include "gfx.h"
 #include "gen_layout.h"
@@ -144,7 +145,7 @@ void map_update(time_t now, const AstroState *a) {
   int32_t ad = ang_e4((int32_t)(a->sun_dec * 10000));
   int32_t sd = q16_sin(ad), cd = q16_cos(ad);
   int32_t slon_e4 = (int32_t)(a->sun_lon * 10000);
-  const uint8_t *lut = s_colours + (s_opt.style == 2 ? 270 : s_opt.style ? 135 : 0);
+  const uint8_t *lut = s_colours + (s_opt.style == 3 ? 585 : s_opt.style == 2 ? 270 : s_opt.style ? 135 : 0);
   bool atlas = s_opt.style == 2, clouds = s_opt.clouds && s_have_cloud;
   static const uint8_t bayer[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
   uint8_t fl[MAP_W];
@@ -262,12 +263,24 @@ static bool inside(int x, int y) {
 
 static bool keep(int r) { return r == 5 || r == 7 || r == 8 || r >= 10; }   // dot, dash, line
 
-static void moon_draw(int cx, int cy, const AstroState *a) {
-  // lit side towards the sun: bearing from the moon's sub-point to the sun's sub-point
-  double p1 = a->moon_dec, p2 = a->sun_dec, dl = a->sun_lon - a->moon_lon;
-  double th = a_atan2(a_sin(dl) * a_cos(p2), a_cos(p1) * a_sin(p2) - a_sin(p1) * a_cos(p2) * a_cos(dl));
+// The moon's lit side faces the sun as you see them on the map: the direction from the moon marker to
+// the sun marker, straight across the map as drawn. (ux, uy) is that direction in screen terms.
+static void moon_dir(const AstroState *a, double *ux, double *uy) {
+  int sx, sy, mx, my;
+  map_fwd(a->sun_lon, a->sun_dec, &sx, &sy);
+  map_fwd(a->moon_lon, a->moon_dec, &mx, &my);
+  double dx = sx - mx, dy = sy - my;
+  double len = a_sqrt(dx * dx + dy * dy);
+  if (len < 0.5) { *ux = 1; *uy = 0; return; }
+  *ux = dx / len; *uy = dy / len;
+}
+
+// Draw the moon (radius 3, 4 greys of anti-aliasing) centred on screen pixel (px, py).
+// (mx0, my0, sw, sh) map a screen pixel back to the small map's pixel for the Robinson outline test.
+static void moon_draw_at(int px, int py, const AstroState *a, int x0, int y0, int w, int h) {
+  double ux, uy;
+  moon_dir(a, &ux, &uy);
   double k = a_cos(a->moon_elong);
-  double ux = a_sin(th), uy = -a_cos(th);
   const double r = 3.0;
   static const uint8_t greys[3] = {C_DGREY, C_LGREY, C_WHITE};
   for (int y = -4; y <= 4; y++) {
@@ -286,10 +299,14 @@ static void moon_draw(int cx, int cy, const AstroState *a) {
       if (n_in < 6) continue;
       int g = (n_lit * 4 + n_in) / (2 * n_in);   // round(n_lit / n_in * 2)
       if (g > 2) g = 2;
-      int X0 = cx + x, Y0 = cy + y;
-      if (inside(X0, Y0)) gfx_pixel(MAP_X + X0, g_map_y + Y0, greys[g]);
+      int X0 = px + x, Y0 = py + y;
+      if (!s_opt.proj) X0 = x0 + ((X0 - x0) % w + w) % w;   // the flat map wraps: a moon at one edge carries on at the other
+      if (inside((X0 - x0) * MAP_W / w, (Y0 - y0) * MAP_H / h)) gfx_pixel(X0, Y0, greys[g]);
     }
   }
+}
+static void moon_draw(int cx, int cy, const AstroState *a) {
+  moon_draw_at(MAP_X + cx, g_map_y + cy, a, MAP_X, g_map_y, MAP_W, MAP_H);
 }
 
 void map_draw(const AstroState *a, bool have_loc, double lat, double lon) {
@@ -341,11 +358,7 @@ void map_draw(const AstroState *a, bool have_loc, double lat, double lon) {
   }
   int mx, my;
   map_fwd(a->moon_lon, a->moon_dec, &mx, &my);
-  if (!s_opt.proj) {
-    for (int o = -MAP_W; o <= MAP_W; o += MAP_W) moon_draw(mx + o, my, a);
-  } else {
-    moon_draw(mx, my, a);
-  }
+  moon_draw(mx, my, a);
 
   // border and corners
   if (s_opt.rounded) {
@@ -372,6 +385,8 @@ void map_draw(const AstroState *a, bool have_loc, double lat, double lon) {
   gfx_noclip();
 }
 
+const int16_t *g_map_pts;
+int g_map_npts;
 void map_draw_scaled(int x0, int y0, int w, int h, const AstroState *a, bool mark, double lat, double lon) {
   for (int y = 0; y < h; y++) {
     int sy = y * MAP_H / h;
@@ -390,6 +405,19 @@ void map_draw_scaled(int x0, int y0, int w, int h, const AstroState *a, bool mar
   map_fwd(a->sun_lon, a->sun_dec, &sx, &sy);
   int sw = gfx_icon_w(IC_SUNMARK) / 2;
   gfx_icon(IC_SUNMARK, x0 + sx * w / MAP_W - sw, y0 + sy * h / MAP_H - sw);
+  int mx, my;   // the moon too, as on the small map
+  map_fwd(a->moon_lon, a->moon_dec, &mx, &my);
+  if (my >= 0 && my < MAP_H) {
+    int px = x0 + (2 * mx + 1) * w / (2 * MAP_W), py = y0 + (2 * my + 1) * h / (2 * MAP_H);
+    moon_draw_at(px, py, a, x0, y0, w, h);
+  }
+  for (int k = 0; k < g_map_npts; k++) {   // world time cities: small magenta pluses, a colour nothing else on the map uses
+    int px, py;
+    map_fwd(g_map_pts[2 * k + 1] / 100.0, g_map_pts[2 * k] / 100.0, &px, &py);
+    if (py < 0 || py >= MAP_H || px < 0 || px >= MAP_W) continue;
+    int qx = x0 + (2 * px + 1) * w / (2 * MAP_W), qy = y0 + (2 * py + 1) * h / (2 * MAP_H);
+    gfx_pixel(qx, qy, 0xF3); gfx_pixel(qx - 1, qy, 0xF3); gfx_pixel(qx + 1, qy, 0xF3); gfx_pixel(qx, qy - 1, 0xF3); gfx_pixel(qx, qy + 1, 0xF3);   // small magenta plus
+  }
   if (mark) {
     int cx, cy;
     map_fwd(lon, lat, &cx, &cy);
