@@ -7,9 +7,14 @@ var ROWS = [
   { label: 'Sunrise, second time, sunset', value: '1' }, { label: 'Weather', value: '2' }, { label: 'Tides', value: '3' },
   { label: 'Steps, heart rate, sleep', value: '4' }, { label: 'Calendar: last week', value: '5' },
   { label: 'Calendar: this week', value: '6' }, { label: 'Calendar: next week', value: '7' }, { label: 'Battery, Bluetooth, heart rate', value: '8' },
-  { label: 'Weather graph (1 row)', value: '9' }, { label: 'Weather graph (2 rows: uses the row below too)', value: '10' }, { label: 'Empty', value: '0' }];
-var WROWS = [{ label: 'City name, UTC offset, difference', value: '20' }, { label: 'Other cities 1 and 2', value: '21' },
+  { label: 'Weather graph (1 row)', value: '9' }, { label: 'Weather graph (2 rows: uses the row below too)', value: '10' },
+  { label: 'Custom row 1', value: '11' }, { label: 'Custom row 2', value: '12' }, { label: 'Custom row 3', value: '13' }, { label: 'Custom row 4', value: '14' }, { label: 'Empty', value: '0' }];
+var WROWS = [{ label: 'Daylight saving: on or off, and the next change', value: '23' }, { label: 'Other cities 1 and 2', value: '21' },
   { label: 'Other cities 3 and 4', value: '22' }].concat(ROWS);
+var ITEMS = [{ label: 'Nothing', value: '0' }, { label: 'Watch battery', value: '1' }, { label: 'Watch battery time left', value: '2' }, { label: 'Phone battery (Android)', value: '3' }, { label: 'Phone battery time left (Android)', value: '4' }, { label: 'Bluetooth (shown when connected)', value: '5' }, { label: 'Heart rate', value: '6' }, { label: 'Steps', value: '7' }, { label: 'Last night\'s sleep', value: '8' }, { label: 'Temperature with weather icon', value: '9' }, { label: 'UV index', value: '10' }, { label: 'Wind', value: '11' }, { label: 'Chance of rain', value: '12' }, { label: 'Sunrise', value: '13' }, { label: 'Sunset', value: '14' }, { label: 'Next sunrise or sunset', value: '15' }, { label: 'Daylight left (or time to sunrise)', value: '16' }, { label: 'Second time', value: '17' }, { label: 'Next tide', value: '18' }, { label: 'Next high tide', value: '19' }, { label: 'Next low tide', value: '20' }, { label: 'Elevation (GPS)', value: '21' }];
+var PRESETS = [1, 2, 3, 4].map(function (n) { return { label: 'Preset ' + n, value: String(n) }; });
+var WHEN = [{ label: 'Off', value: '0' }, { label: 'Every day', value: '1' }, { label: 'Weekdays', value: '2' }, { label: 'Weekends', value: '3' }, { label: 'When I\'m at work', value: '4' }, { label: 'When I\'m at home', value: '5' }, { label: 'When I\'m near the coast', value: '6' }];
+var APP_OPTIONS = [{ label: 'Empty', value: '' }];   // filled in from the phone's app list before the page opens
 var POS = ['1st', '2nd', '3rd', '4th', '5th', '6th'].map(function (l, i) { return { label: l, value: String(i) }; });
 var TZ_OPTIONS = require('./tz').options;
 var TL_OPTIONS = [{ label: 'Watch battery', value: '0' }, { label: 'Watch battery time left', value: '1' },
@@ -17,13 +22,45 @@ var TL_OPTIONS = [{ label: 'Watch battery', value: '0' }, { label: 'Watch batter
 var ACTIONS = [
   { label: 'Nothing', value: '0' }, { label: 'World clocks (big map)', value: '3' }, { label: 'Calendar', value: '8' },
   { label: 'Last, this and next week', value: '1' }, { label: 'Sun and moon', value: '4' }, { label: 'Weather', value: '5' },
-  { label: 'Health', value: '6' }, { label: 'Tides', value: '7' }, { label: 'Compass', value: '2' }];
+  { label: 'Health', value: '6' }, { label: 'Tides', value: '7' }, { label: 'Compass', value: '2' }, { label: 'App grid (Last Light app only)', value: '9' }];
 var CITY_OPTIONS = [{ label: 'None', value: '' }].concat(TZ_OPTIONS.filter(function (o) { return o.value !== 'UTC'; }));
 
-module.exports = [
+var CONFIG = [
   { type: 'heading', defaultValue: 'Last Light' },
   { type: 'submit', defaultValue: 'Save' },
+  { type: 'toggle', messageKey: 'RESET', label: 'Reset everything to defaults', description: 'Turn on and press Save. Every setting goes back to its default.', defaultValue: false },
   { type: 'text', defaultValue: 'A world map with live day and night, plus your weather, tides and health.' },
+  {
+    type: 'section',
+    items: [
+      { type: 'heading', defaultValue: 'Presets' },
+      { type: 'text', defaultValue: 'Keep up to four sets of settings, for example for work, travel or the beach. This page always shows the preset that is in use. To set up another one, pick it below, press Save, then open the settings again.' },
+      { type: 'select', messageKey: 'PRESET_ACTIVE', label: 'Preset in use', defaultValue: '1', options: PRESETS },
+      { type: 'input', messageKey: 'PRESET_NAME1', label: 'Name of preset 1', defaultValue: 'Main' },
+      { type: 'input', messageKey: 'PRESET_NAME2', label: 'Name of preset 2', defaultValue: 'Work' },
+      { type: 'input', messageKey: 'PRESET_NAME3', label: 'Name of preset 3', defaultValue: 'Travel' },
+      { type: 'input', messageKey: 'PRESET_NAME4', label: 'Name of preset 4', defaultValue: 'Beach' },
+      { type: 'toggle', messageKey: 'SCHED_ON', label: 'Switch presets on a schedule', description: 'Checked every minute while your phone is connected. A preset you pick by hand stays until the schedule next changes.', defaultValue: false },
+      { type: 'select', messageKey: 'R1_WHEN', label: 'Rule 1: when', defaultValue: '2', options: WHEN },
+      { type: 'select', messageKey: 'R1_PRESET', label: 'Rule 1: use preset', defaultValue: '2', options: PRESETS },
+      { type: 'input', messageKey: 'R1_FROM', label: 'Rule 1: from (for times)', defaultValue: '08:30', attributes: { type: 'time' } },
+      { type: 'input', messageKey: 'R1_TO', label: 'Rule 1: until', defaultValue: '17:00', attributes: { type: 'time' } },
+      { type: 'select', messageKey: 'R2_WHEN', label: 'Rule 2: when', defaultValue: '0', options: WHEN },
+      { type: 'select', messageKey: 'R2_PRESET', label: 'Rule 2: use preset', defaultValue: '4', options: PRESETS },
+      { type: 'input', messageKey: 'R2_FROM', label: 'Rule 2: from (for times)', defaultValue: '', attributes: { type: 'time' } },
+      { type: 'input', messageKey: 'R2_TO', label: 'Rule 2: until', defaultValue: '', attributes: { type: 'time' } },
+      { type: 'select', messageKey: 'R3_WHEN', label: 'Rule 3: when', defaultValue: '0', options: WHEN },
+      { type: 'select', messageKey: 'R3_PRESET', label: 'Rule 3: use preset', defaultValue: '3', options: PRESETS },
+      { type: 'input', messageKey: 'R3_FROM', label: 'Rule 3: from (for times)', defaultValue: '', attributes: { type: 'time' } },
+      { type: 'input', messageKey: 'R3_TO', label: 'Rule 3: until', defaultValue: '', attributes: { type: 'time' } },
+      { type: 'select', messageKey: 'R4_WHEN', label: 'Rule 4: when', defaultValue: '0', options: WHEN },
+      { type: 'select', messageKey: 'R4_PRESET', label: 'Rule 4: use preset', defaultValue: '1', options: PRESETS },
+      { type: 'input', messageKey: 'R4_FROM', label: 'Rule 4: from (for times)', defaultValue: '', attributes: { type: 'time' } },
+      { type: 'input', messageKey: 'R4_TO', label: 'Rule 4: until', defaultValue: '', attributes: { type: 'time' } },
+      { type: 'toggle', messageKey: 'SAVE_WORK', label: 'Save where I am now as work', description: 'Rules for work and home match within about 1 km.', defaultValue: false },
+      { type: 'toggle', messageKey: 'SAVE_HOME', label: 'Save where I am now as home', defaultValue: false }
+    ]
+  },
   {
     type: 'section',
     items: [
@@ -65,8 +102,16 @@ module.exports = [
     type: 'section',
     items: [
       { type: 'heading', defaultValue: 'Layout' },
-      { type: 'toggle', messageKey: 'BIG_MAP', label: 'Big map across the top', defaultValue: false,
-        description: 'Rows 1 to 3 below still choose what goes under it (row 4 makes way). For battery, Bluetooth and heart rate, pick that row.' },
+      { type: 'select', messageKey: 'BIG_MAP', label: 'Map size', defaultValue: '0',
+        options: [{ label: 'Normal (with the top-left items)', value: '0' }, { label: 'Big: full width (row 4 makes way)', value: '1' }, { label: 'Huge Robinson: full width at its true shape (rows 3 and 4 make way)', value: '2' }],
+        description: 'With a big or huge map, rows below still choose what goes under it. For battery, Bluetooth and heart rate, pick that row or a custom row. Huge needs the Robinson projection (otherwise it shows as big).' },
+      { type: 'select', messageKey: 'CORNER1', label: 'Big Robinson map: top-left corner', defaultValue: '0', options: ITEMS },
+      { type: 'select', messageKey: 'CORNER2', label: 'Big Robinson map: top-right corner', defaultValue: '0', options: ITEMS },
+      { type: 'select', messageKey: 'CORNER3', label: 'Big Robinson map: bottom-left corner', defaultValue: '0', options: ITEMS },
+      { type: 'select', messageKey: 'CORNER4', label: 'Big Robinson map: bottom-right corner', defaultValue: '0', options: ITEMS },
+      { type: 'select', messageKey: 'OCEAN1', label: 'Big flat map: bottom left (over the Southern Ocean)', defaultValue: '0', options: ITEMS },
+      { type: 'select', messageKey: 'OCEAN2', label: 'Big flat map: bottom middle', defaultValue: '0', options: ITEMS },
+      { type: 'select', messageKey: 'OCEAN3', label: 'Big flat map: bottom right', defaultValue: '0', options: ITEMS },
       { type: 'select', messageKey: 'POS_MAP', label: 'Map position (top to bottom)', defaultValue: '0', options: POS },
       { type: 'select', messageKey: 'POS_TIME', label: 'Time position (top to bottom)', defaultValue: '2', options: POS,
         description: 'The four rows below fill the other places, in order.' },
@@ -121,10 +166,53 @@ module.exports = [
   {
     type: 'section',
     items: [
+      { type: 'heading', defaultValue: 'App grid (Last Light app)' },
+      { type: 'text', defaultValue: 'A screen of nine apps in the Last Light app: tap one to open it. Pick it as a flick, tap or swipe screen above. Leave all nine empty to show your first nine apps by name. The list comes from the Pebble app, so open the Last Light app once if it\'s empty.' },
+      { type: 'select', messageKey: 'APP1', label: 'App 1', defaultValue: '', options: APP_OPTIONS },
+      { type: 'select', messageKey: 'APP2', label: 'App 2', defaultValue: '', options: APP_OPTIONS },
+      { type: 'select', messageKey: 'APP3', label: 'App 3', defaultValue: '', options: APP_OPTIONS },
+      { type: 'select', messageKey: 'APP4', label: 'App 4', defaultValue: '', options: APP_OPTIONS },
+      { type: 'select', messageKey: 'APP5', label: 'App 5', defaultValue: '', options: APP_OPTIONS },
+      { type: 'select', messageKey: 'APP6', label: 'App 6', defaultValue: '', options: APP_OPTIONS },
+      { type: 'select', messageKey: 'APP7', label: 'App 7', defaultValue: '', options: APP_OPTIONS },
+      { type: 'select', messageKey: 'APP8', label: 'App 8', defaultValue: '', options: APP_OPTIONS },
+      { type: 'select', messageKey: 'APP9', label: 'App 9', defaultValue: '', options: APP_OPTIONS },
+    ]
+  },
+  {
+    type: 'section',
+    items: [
+      { type: 'heading', defaultValue: 'Custom rows' },
+      { type: 'text', defaultValue: 'Build up to four rows of your own, then pick them as a row in Layout (or on the world time screen). Each holds up to four items, spread across the row; if they don\'t all fit, the last ones are left out.' },
+      { type: 'select', messageKey: 'CR11', label: 'Custom row 1: item 1', defaultValue: '1', options: ITEMS },
+      { type: 'select', messageKey: 'CR12', label: 'Custom row 1: item 2', defaultValue: '5', options: ITEMS },
+      { type: 'select', messageKey: 'CR13', label: 'Custom row 1: item 3', defaultValue: '7', options: ITEMS },
+      { type: 'select', messageKey: 'CR14', label: 'Custom row 1: item 4', defaultValue: '6', options: ITEMS },
+      { type: 'select', messageKey: 'CR21', label: 'Custom row 2: item 1', defaultValue: '9', options: ITEMS },
+      { type: 'select', messageKey: 'CR22', label: 'Custom row 2: item 2', defaultValue: '10', options: ITEMS },
+      { type: 'select', messageKey: 'CR23', label: 'Custom row 2: item 3', defaultValue: '11', options: ITEMS },
+      { type: 'select', messageKey: 'CR24', label: 'Custom row 2: item 4', defaultValue: '12', options: ITEMS },
+      { type: 'select', messageKey: 'CR31', label: 'Custom row 3: item 1', defaultValue: '13', options: ITEMS },
+      { type: 'select', messageKey: 'CR32', label: 'Custom row 3: item 2', defaultValue: '17', options: ITEMS },
+      { type: 'select', messageKey: 'CR33', label: 'Custom row 3: item 3', defaultValue: '14', options: ITEMS },
+      { type: 'select', messageKey: 'CR34', label: 'Custom row 3: item 4', defaultValue: '0', options: ITEMS },
+      { type: 'select', messageKey: 'CR41', label: 'Custom row 4: item 1', defaultValue: '18', options: ITEMS },
+      { type: 'select', messageKey: 'CR42', label: 'Custom row 4: item 2', defaultValue: '8', options: ITEMS },
+      { type: 'select', messageKey: 'CR43', label: 'Custom row 4: item 3', defaultValue: '16', options: ITEMS },
+      { type: 'select', messageKey: 'CR44', label: 'Custom row 4: item 4', defaultValue: '0', options: ITEMS },
+    ]
+  },
+  {
+    type: 'section',
+    items: [
       { type: 'heading', defaultValue: 'Taps and swipes (Last Light app)' },
       { type: 'text', defaultValue: 'These work in the Last Light app. Watch faces can\'t use touch yet; if a watch update allows it, they start working on the face too. The app works just like the face, with these taps and swipes working too. Swipes start at the screen edge (for example, swipe up from the bottom edge). Back closes an open screen, then exits. On the world time screen, Up and Down step west and east through the cities (it opens on your own time zone) and Select jumps to London.' },
-      { type: 'select', messageKey: 'APP_START', label: 'The app opens on', defaultValue: '0', description: 'The app keeps its own settings: set it up from its own page in the Pebble app.',
+      { type: 'text', defaultValue: 'Tip: make the app a Quick Launch shortcut (on the watch: Settings > Quick Launch, then pick a button). One press opens the compass, then taps and swipes work from there, and the app closes back to the face on its own.' },
+      { type: 'select', messageKey: 'APP_START', label: 'The app opens on', defaultValue: '2', description: 'The app keeps its own settings: set it up from its own page in the Pebble app.',
         options: [{ label: 'The face', value: '0' }].concat(ACTIONS.filter(function (a) { return a.value !== '0'; })) },
+      { type: 'select', messageKey: 'APP_QUIT', label: 'The app closes back to the face after', defaultValue: '30',
+        options: [{ label: '15 seconds', value: '15' }, { label: '30 seconds', value: '30' }, { label: '1 minute', value: '60' }, { label: '2 minutes', value: '120' }, { label: '4 minutes', value: '240' }, { label: 'Never', value: '0' }],
+        description: 'Counted from your last touch, flick or button press.' },
       { type: 'select', messageKey: 'G_TAPMAP', label: 'Tap the map', defaultValue: '3', options: ACTIONS },
       { type: 'select', messageKey: 'G_TAPTIME', label: 'Tap the time', defaultValue: '0', options: ACTIONS },
       { type: 'toggle', messageKey: 'TAP_ROWS', label: 'Tap a row to open its full view', defaultValue: true },
@@ -138,9 +226,9 @@ module.exports = [
     type: 'section',
     items: [
       { type: 'heading', defaultValue: 'World clocks' },
-      { type: 'select', messageKey: 'WROW1', label: 'World time screen: row 1', defaultValue: '20', options: WROWS },
-      { type: 'select', messageKey: 'WROW2', label: 'World time screen: row 2', defaultValue: '21', options: WROWS },
-      { type: 'select', messageKey: 'WROW3', label: 'World time screen: row 3', defaultValue: '22', options: WROWS },
+      { type: 'text', defaultValue: 'The world time screen\'s first row always shows the city, its UTC offset and the difference from you.' },
+      { type: 'select', messageKey: 'WROW2', label: 'World time screen: row 2', defaultValue: '23', options: WROWS },
+      { type: 'select', messageKey: 'WROW3', label: 'World time screen: row 3', defaultValue: '21', options: WROWS },
       { type: 'select', messageKey: 'WORLD1', label: 'City 1', defaultValue: 'LON', options: CITY_OPTIONS },
       { type: 'select', messageKey: 'WORLD2', label: 'City 2', defaultValue: 'NYC', options: CITY_OPTIONS },
       { type: 'select', messageKey: 'WORLD3', label: 'City 3', defaultValue: 'LAX', options: CITY_OPTIONS },
@@ -158,6 +246,9 @@ module.exports = [
     ]
   },
   { type: 'text', defaultValue: 'Privacy: once a day your approximate location is sent to Open-Meteo for tide times, snapped to the centre of a fixed grid square about 1 km across (no random noise, so repeated requests reveal nothing more). Cloud cover asks for a world grid, not your location. The compass correction and your elevation (from the phone\'s GPS) are worked out on your phone. Nothing else leaves your phone, and there are no accounts or analytics.' },
-  { type: 'text', defaultValue: 'Weather comes from the Pebble app\'s weather settings. Tides and clouds: Open-Meteo. Compass: World Magnetic Model 2025 (NOAA/BGS). Atlas colours: Copernicus ERA5 land cover; city lights: Natural Earth. Snow and elevation: Copernicus ERA5. Land: Natural Earth.' },
+  { type: 'text', defaultValue: 'Weather comes from the Pebble app\'s weather settings. Tides: LINZ, NOAA, Canadian Hydrographic Service, Marine Institute and Kartverket where they cover you, otherwise Open-Meteo. Clouds: Open-Meteo. Compass: World Magnetic Model 2025 (NOAA/BGS). Atlas colours: Copernicus ERA5 land cover; city lights: Natural Earth. Snow and elevation: Copernicus ERA5. Land: Natural Earth.' },
   { type: 'submit', defaultValue: 'Save' }
 ];
+CONFIG.PRESETS = PRESETS;
+CONFIG.APP_OPTIONS = APP_OPTIONS;   // index.js renames these to the preset names before opening the page
+module.exports = CONFIG;

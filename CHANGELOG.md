@@ -70,3 +70,12 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 
 - The world time screen opens on a city in your own time zone.
 - In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
+
+## v0.6.0 (22 December 2026)
+
+- **Presets:** keep up to four sets of settings (named on the settings page), and switch between them by hand or on a schedule: by time and day, when you're at work or home (saved spots, within about 1 km), or near the coast.
+- **Custom rows:** four rows you build yourself, each with up to four items from one list (battery, phone battery, Bluetooth, heart rate, steps, sleep, temperature, UV, wind, rain, sunrise, sunset, daylight left, second time, tides, elevation). Items that don't fit are left out.
+- **Map size:** normal, big, or a new huge Robinson map that fills the width at its true shape (two rows make way). Big and huge maps can show an item in each empty Robinson corner, or up to three along the Southern Ocean on the flat map.
+- **World time:** the first row always shows the city, its offset and the difference from you (shortened for long city names); a new row shows daylight saving (on or off, and the next change).
+- **App:** opens on the compass by default (made for a Quick Launch button), closes back to the face after 30 seconds without use (setting), and has a new app grid: nine apps as tiles with no gaps, tap to open (uses the Pebble app's app list and launcher).
+- A switch at the top of the settings page resets everything to defaults.

@@ -20,6 +20,7 @@ int g_map_y = MAP_Y;   // top of the map on screen; the layout setting moves it
 #define F_INSIDE 16
 
 static uint8_t s_cache[NPIX];
+static int s_sx0 = 0, s_sw = MAP_W;   // columns shown by the scaled map (see map_draw_scaled_crop)
 static uint8_t s_snow[(NPIX + 7) / 8];
 static uint8_t s_inside[(NPIX + 7) / 8];
 static int s_snow_doy = -1;
@@ -301,7 +302,7 @@ static void moon_draw_at(int px, int py, const AstroState *a, int x0, int y0, in
       if (g > 2) g = 2;
       int X0 = px + x, Y0 = py + y;
       if (!s_opt.proj) X0 = x0 + ((X0 - x0) % w + w) % w;   // the flat map wraps: a moon at one edge carries on at the other
-      if (inside((X0 - x0) * MAP_W / w, (Y0 - y0) * MAP_H / h)) gfx_pixel(X0, Y0, greys[g]);
+      if (inside(s_sx0 + (X0 - x0) * s_sw / w, (Y0 - y0) * MAP_H / h)) gfx_pixel(X0, Y0, greys[g]);
     }
   }
 }
@@ -387,35 +388,38 @@ void map_draw(const AstroState *a, bool have_loc, double lat, double lon) {
 
 const int16_t *g_map_pts;
 int g_map_npts;
-void map_draw_scaled(int x0, int y0, int w, int h, const AstroState *a, bool mark, double lat, double lon) {
+// The scaled map can show just a band of the small map's columns (sx0, sw): the huge Robinson layout
+// crops the empty sides so the outline fills the screen width at its true shape.
+void map_draw_scaled_crop(int x0, int y0, int w, int h, int sx0, int sw, const AstroState *a, bool mark, double lat, double lon) {
+  s_sx0 = sx0; s_sw = sw;
   for (int y = 0; y < h; y++) {
     int sy = y * MAP_H / h;
-    for (int x = 0; x < w; x++) gfx_pixel(x0 + x, y0 + y, s_cache[sy * MAP_W + x * MAP_W / w]);
+    for (int x = 0; x < w; x++) gfx_pixel(x0 + x, y0 + y, s_cache[sy * MAP_W + sx0 + x * sw / w]);
   }
   if (s_opt.style == 2) {
     if (s_ncities < 0) load_cities();
     for (int k = 0; k < s_ncities; k++) {
       int x = s_cities[3 * k], y = s_cities[3 * k + 1], i = y * MAP_W + x;
       if (x < MAP_W && y < MAP_H && ((s_night[i >> 3] >> (i & 7)) & 1))
-        gfx_pixel(x0 + (2 * x + 1) * w / (2 * MAP_W), y0 + (2 * y + 1) * h / (2 * MAP_H), s_cities[3 * k + 2] ? C_LYELLOW : C_ORANGE);
+        gfx_pixel(x0 + (2 * (x - sx0) + 1) * w / (2 * sw), y0 + (2 * y + 1) * h / (2 * MAP_H), s_cities[3 * k + 2] ? C_LYELLOW : C_ORANGE);
     }
   }
   gfx_clip(x0, y0, x0 + w - 1, y0 + h - 1);
   int sx, sy;
   map_fwd(a->sun_lon, a->sun_dec, &sx, &sy);
-  int sw = gfx_icon_w(IC_SUNMARK) / 2;
-  gfx_icon(IC_SUNMARK, x0 + sx * w / MAP_W - sw, y0 + sy * h / MAP_H - sw);
+  int sun_r = gfx_icon_w(IC_SUNMARK) / 2;
+  gfx_icon(IC_SUNMARK, x0 + (sx - sx0) * w / s_sw - sun_r, y0 + sy * h / MAP_H - sun_r);
   int mx, my;   // the moon too, as on the small map
   map_fwd(a->moon_lon, a->moon_dec, &mx, &my);
   if (my >= 0 && my < MAP_H) {
-    int px = x0 + (2 * mx + 1) * w / (2 * MAP_W), py = y0 + (2 * my + 1) * h / (2 * MAP_H);
+    int px = x0 + (2 * (mx - sx0) + 1) * w / (2 * s_sw), py = y0 + (2 * my + 1) * h / (2 * MAP_H);
     moon_draw_at(px, py, a, x0, y0, w, h);
   }
   for (int k = 0; k < g_map_npts; k++) {   // world time cities: small magenta pluses, a colour nothing else on the map uses
     int px, py;
     map_fwd(g_map_pts[2 * k + 1] / 100.0, g_map_pts[2 * k] / 100.0, &px, &py);
     if (py < 0 || py >= MAP_H || px < 0 || px >= MAP_W) continue;
-    int qx = x0 + (2 * px + 1) * w / (2 * MAP_W), qy = y0 + (2 * py + 1) * h / (2 * MAP_H);
+    int qx = x0 + (2 * (px - sx0) + 1) * w / (2 * s_sw), qy = y0 + (2 * py + 1) * h / (2 * MAP_H);
     gfx_pixel(qx, qy, 0xF3); gfx_pixel(qx - 1, qy, 0xF3); gfx_pixel(qx + 1, qy, 0xF3); gfx_pixel(qx, qy - 1, 0xF3); gfx_pixel(qx, qy + 1, 0xF3);   // small magenta plus
   }
   if (mark) {
@@ -423,18 +427,29 @@ void map_draw_scaled(int x0, int y0, int w, int h, const AstroState *a, bool mar
     map_fwd(lon, lat, &cx, &cy);
     // same dashed ends as the small map, kept inside the Robinson outline
     int mcx = cx, mcy = cy;
-    cx = x0 + (2 * cx + 1) * w / (2 * MAP_W); cy = y0 + (2 * cy + 1) * h / (2 * MAP_H);
+    cx = x0 + (2 * (cx - sx0) + 1) * w / (2 * s_sw); cy = y0 + (2 * cy + 1) * h / (2 * MAP_H);
     if (mcy >= 0 && mcy < MAP_H)
       for (int x = x0; x < x0 + w; x++)
-        if (keep(abs(x - cx)) && inside((x - x0) * MAP_W / w, mcy)) gfx_pixel(x, cy, C_WHITE);
+        if (keep(abs(x - cx)) && inside(sx0 + (x - x0) * s_sw / w, mcy)) gfx_pixel(x, cy, C_WHITE);
     for (int y = y0; y < y0 + h; y++) {
       int sy = (y - y0) * MAP_H / h;
       int sx = s_opt.proj && s_opt.cross == 1 ? rob_x(sy, lon) : mcx;
-      int x = x0 + (2 * sx + 1) * w / (2 * MAP_W);
+      int x = x0 + (2 * (sx - sx0) + 1) * w / (2 * s_sw);
       int r = abs(y - cy), dx = abs(x - cx);
       if (dx > r) r = dx;
       if (keep(r) && inside(sx, sy)) gfx_pixel(x, y, C_WHITE);
     }
   }
   gfx_noclip();
+  s_sx0 = 0; s_sw = MAP_W;
+}
+void map_draw_scaled(int x0, int y0, int w, int h, const AstroState *a, bool mark, double lat, double lon) {
+  map_draw_scaled_crop(x0, y0, w, h, 0, MAP_W, a, mark, lat, lon);
+}
+
+int map_row_span(int y, int *x0) {
+  int a = -1, b = -1;
+  for (int x = 0; x < MAP_W; x++) if (inside(x, y)) { if (a < 0) a = x; b = x; }
+  *x0 = a < 0 ? 0 : a;
+  return a < 0 ? MAP_W : b - a + 1;
 }

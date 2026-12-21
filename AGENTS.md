@@ -5,7 +5,7 @@ This file explains how Last Light is put together, so that a person or an AI cod
 ## What it is
 
 - A Pebble watchface for the **Pebble Time 2** only (platform `emery`: 200×228 pixels, 64 colours, touch screen).
-- The same C code also builds a **watch app** (Last Light App). The compile-time switch is `LL_APP` in `src/c/main.c`: 0 for the face, 1 for the app. `app/build.sh` sets it by adding `app/app_mode.h`.
+- The same C code also builds a **watch app** (Last Light App). The compile-time switch is `LL_APP` in `src/c/main.c`: 0 for the face, 1 for the app. `app/build.sh` sets it by adding `app/app_mode.h`, and swaps in `app/app_mode.js` so the phone code knows it's the app (it then also handles the app grid).
 - Pebble apps have two halves. The **C half** runs on the watch, and the **JavaScript half** (`src/pkjs/`) runs inside the Pebble app on the phone. They talk through AppMessage, using the keys listed in `package.json` under `pebble.messageKeys`.
 
 ## Files
@@ -19,11 +19,13 @@ This file explains how Last Light is put together, so that a person or an AI cod
 | `src/c/gen_layout.h` | watch | **Generated** by `tools/gen_assets.py`: map size and position, row and box geometry, table sizes. Don't edit by hand |
 | `src/pkjs/index.js` | phone | Location (snapped to a ~1 km grid), the weather plugin, tides (official services via `tide_stations.js`, else Open-Meteo Marine), cloud cover, monthly WMM.COF check, settings handling, sending queue |
 | `src/pkjs/config.js` | phone | The Clay settings page |
+| `src/pkjs/presets.js` | phone | Four setting presets and the schedule that switches them (time of day, at work or home, near the coast). Presets live on the phone; the page always edits the active one |
+| `src/pkjs/app_mode.js` | phone | `false` here; the app build swaps in `true` |
 | `src/pkjs/tz.js` | phone | World clock cities and daylight-saving rules |
 | `src/pkjs/wmm.js` | phone | World Magnetic Model 2025, so the compass can show true north |
 | `tools/gen_assets.py` | your computer | Bakes `resources/data/*.bin` and `gen_layout.h` from map data, fonts and icon PNGs |
 | `resources/data/*.bin` | watch | Baked fonts, icons, maps (flat `_eq`, Robinson `_rb`), colour table and cities |
-| `app/` | build | Companion app manifest (own UUID), `app_mode.h`, menu icon and `build.sh` |
+| `app/` | build | Companion app manifest (own UUID, plus ReadApps and LaunchApps for the app grid), `app_mode.h`, `app_mode.js`, menu icon and `build.sh` |
 | `docs/design/` | none | Design drafts and the original spec, kept for history |
 
 ## How data flows
@@ -74,3 +76,7 @@ pebble screenshot shot.png
 ```
 
 The emery emulator has no compass, so the compass view shows "--" there.
+
+## Custom rows and map items
+
+Rows, map corners and the ocean strip draw from one item catalogue (`IT_*` in `main.c`, `ITEMS` in `config.js`; keep the numbers in step). `item_get` fills an item, `draw_items` lays out up to four in a row and drops what doesn't fit. To add an item: add an `IT_*` value before `IT_N`, a case in `item_get`, and an entry in `ITEMS`.

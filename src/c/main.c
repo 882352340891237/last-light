@@ -46,7 +46,7 @@ typedef struct {
   uint8_t tap_rows;       // tap a row to open its full view
   uint8_t view_secs;      // how long a view stays open
   uint8_t wrows[3];       // the world time screen's three rows (ROW_* or WROW_*)
-  uint8_t big_map;        // full-width map on top; the top-left items move to a status row
+  uint8_t big_map;        // 0 normal; 1 full-width map on top (the top-left items move to a status row); 2 huge Robinson (two rows fewer)
   uint8_t cloud_style;    // 0 dithered, 1 light veil, 2 checkered, 3 soft
   uint8_t view_light;     // keep the backlight on while a view is open
   uint8_t flick[4];       // views a wrist flick steps through, in order (A_*; 0 = end)
@@ -70,6 +70,10 @@ typedef struct {
   uint8_t hour_buzz;      // 1 = a short buzz on the hour (not in Quiet Time)
   uint8_t status_x;       // third item on the battery row: 0 other battery, 1 steps, 2 second time, 3 temperature, 4 next sunrise or sunset, 5 nothing,
                           // 6 UV, 7 wind, 8 rain chance, 9 next tide, 10 last night's sleep, 11 daylight left, 12 sunrise, 13 sunset
+  uint8_t app_quit;       // companion app: seconds with no touch or button before it closes back to the face (0 = never)
+  uint8_t custom[4][4];   // custom rows 1-4: up to four items each (IT_*), 0 = empty slot
+  uint8_t corner[4];      // Robinson map corners (top left, top right, bottom left, bottom right): an item each (IT_*)
+  uint8_t ocean[3];       // flat map: items along the Southern Ocean at the bottom (left, middle, right)
 } Settings;
 
 typedef struct {
@@ -109,16 +113,21 @@ typedef struct {
   int32_t rate_pct_per_day_x10;            // last good estimate
 } BatLog;
 
-enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_WX = 6, K_TIDE_CM = 7, K_SETLEN = 8, K_CASIO_N = 19, K_CASIO0 = 20 };
+enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_WX = 6, K_TIDE_CM = 7, K_SETLEN = 8, K_CASIO_N = 19, K_CASIO0 = 20, K_LAUNCH = 30 };
 // bytes of Settings that hold settings (the last field's end, not the padded size); update with each new field
-#define SETTINGS_LEN ((int)(offsetof(Settings, status_x) + sizeof(uint8_t)))
+#define SETTINGS_LEN ((int)(offsetof(Settings, ocean) + 3))
 #define DATA_VERSION 1
 
-static Settings s_set = {
+static const Settings DEFAULT_SETTINGS = {
   .cross = 1, .tla = 0, .tlb = 1, .sun_mid = 0, .hour_buzz = 0, .status_x = 0, .compass = 0, .compass_secs = 10, .map_style = 2, .map_proj = 0, .map_border = 0, .map_round = 0,
-  .relief = 2, .snow = 1, .twilight_line = 1, .rows = {3, 2, 1, 4}, .gest = {3, 0, 8, 4, 5, 2}, .tap_rows = 1, .view_secs = 60, .view_light = 1, .flick = {3}, .night = 4, .clouds = 0, .cloud_style = 0, .big_map = 0, .wrows = {20, 21, 22}, .pos_map = 0, .pos_time = 2, .tl1 = 0, .tl2 = 0, .tide_graph = 1, .feels = 0, .clock24 = 1, .vibe_bt = 1,
+  .relief = 2, .snow = 1, .twilight_line = 1, .rows = {3, 2, 1, 4}, .gest = {3, 0, 8, 4, 5, 2}, .tap_rows = 1, .view_secs = 60, .view_light = 1, .flick = {3}, .night = 4, .clouds = 0, .cloud_style = 0, .big_map = 0, .wrows = {20, 23, 21}, .pos_map = 0, .pos_time = 2, .tl1 = 0, .tl2 = 0, .tide_graph = 1, .feels = 0, .clock24 = 1, .vibe_bt = 1,
   .second_off = 0, .second_off2 = 0, .second_next = 0, .step_goal = 10000, .sleep_goal = 480,
+  .app_start = 2 /* A_COMPASS */, .app_quit = 30,
+  .custom = {{1, 5, 7, 6}, {9, 10, 11, 12}, {13, 17, 14, 0}, {18, 8, 16, 0}},   // see IT_* in the custom rows section
 };
+static Settings s_set;   // starts as DEFAULT_SETTINGS (see init)
+#define LAUNCH_N 9
+static char s_launch[LAUNCH_N][16];   // app grid names (companion app)
 static Data s_data = {.elev = INT16_MIN, .elev_gain = INT16_MIN, .tide_brg = -1, .uv = -1, .wind = -1, .wdir = -1, .rain = -1, .cond = -1, .temp10 = INT16_MIN, .feels10 = INT16_MIN};
 static BatLog s_bat;
 
@@ -276,6 +285,8 @@ static void days_left(char *buf, size_t n) {
 // The screen is a stack of six pieces: the map block (64 px), the time box (96 px) and four rows (17 px each),
 // 228 px in all. Settings choose where the map and the time box go; the rows fill the other places in order.
 static int s_block_y = 0, s_box_y = 81, s_row_cap[4] = {66, 179, 196, 212};
+static int block_height(void);
+static int big_mode(void);
 static void compute_layout(void) {
   int kind[6], k = 0, used = 0;
   for (int i = 0; i < 6; i++) kind[i] = -1;
@@ -286,9 +297,10 @@ static void compute_layout(void) {
   for (int i = 0; i < 6; i++) if (kind[i] == -1) kind[i] = k++;
   int y = 0;
   for (int i = 0; i < 6; i++) {
-    if (kind[i] == 4) { s_block_y = y; y += s_set.big_map ? BIG_H : MAP_Y + MAP_H + 1; }
+    if (kind[i] == 4) { s_block_y = y; y += block_height(); }
     else if (kind[i] == 5) { s_box_y = y; y += BOX_H; }
     else if (s_set.big_map && kind[i] == 3) s_row_cap[3] = -100;   // the big map takes the 4th row's place
+    else if (big_mode() == 2 && kind[i] == 2) s_row_cap[2] = -100;   // the huge map takes the 3rd row's too
     else { s_row_cap[kind[i]] = y + 2; y += ROW_H; }
   }
   (void)used;
@@ -432,14 +444,21 @@ static void draw_status_row(int cap) {
   gfx_text(FONT_ROW, (R - hw) * 4, cap, hb, C_WHITE);
   gfx_icon(IC_HEART, heart_x, cap + 1);
 }
+// 0 normal map, 1 big, 2 huge (Robinson only: the outline fills the width at its true shape)
+static int big_mode(void) { return s_set.big_map == 2 && s_set.map_proj ? 2 : s_set.big_map ? 1 : 0; }
+static int block_height(void) { int m = big_mode(); return m == 2 ? BIG_H + ROW_H : m ? BIG_H : MAP_Y + MAP_H + 1; }
 static void map_draw_big(int y) {
   map_draw(&s_astro, s_data.have_loc, s_data.lat_e4 / 1e4, s_data.lon_e4 / 1e4);   // fills the cache
-  map_draw_scaled(0, y, W, BIG_H - 2, &s_astro, s_data.have_loc && s_set.cross, s_data.lat_e4 / 1e4, s_data.lon_e4 / 1e4);
+  bool mark = s_data.have_loc && s_set.cross;
+  if (big_mode() == 2) {
+    int sx0, sw = map_row_span(MAP_H / 2, &sx0);   // the outline's widest row (the equator)
+    map_draw_scaled_crop(0, y, W, block_height() - 2, sx0, sw, &s_astro, mark, s_data.lat_e4 / 1e4, s_data.lon_e4 / 1e4);
+  } else map_draw_scaled(0, y, W, BIG_H - 2, &s_astro, mark, s_data.lat_e4 / 1e4, s_data.lon_e4 / 1e4);
 }
 
 enum { ROW_EMPTY, ROW_SUN, ROW_WEATHER, ROW_TIDE, ROW_HEALTH, ROW_LAST_WEEK, ROW_THIS_WEEK, ROW_NEXT_WEEK, ROW_STATUS,
-       ROW_WXGRAPH, ROW_WXGRAPH2, ROW_N };   // WXGRAPH2 takes its slot and the one below
-enum { WROW_CITY = 20, WROW_CITIES1, WROW_CITIES2 };   // extra rows only the world time screen offers
+       ROW_WXGRAPH, ROW_WXGRAPH2, ROW_CUSTOM1, ROW_CUSTOM2, ROW_CUSTOM3, ROW_CUSTOM4, ROW_N };   // WXGRAPH2 takes its slot and the one below
+enum { WROW_CITY = 20, WROW_CITIES1, WROW_CITIES2, WROW_DST };   // extra rows only the world time screen offers
 static bool s_cal_on;          // swipe-up calendar showing
 static AppTimer *s_cal_timer;
 
@@ -850,7 +869,7 @@ static void draw_calendar_row(int cap, int week) {   // week: -1 last, 0 this, 1
 static void draw_compass(void) {
   // The plate covers the map block and the row under it (87 px). If the time box sits right under
   // the map block instead, a smaller plate keeps most of the time showing.
-  int block_h = s_set.big_map ? BIG_H : MAP_Y + MAP_H + 1;
+  int block_h = block_height();
   bool small = !s_set.big_map && s_box_y == s_block_y + block_h;
   int size = small ? PLATE_SMALL_SIZE : PLATE_SIZE;
   int py = s_block_y + size > 228 ? 228 - size : s_block_y;   // keep the whole plate on screen
@@ -881,7 +900,7 @@ static void draw_compass(void) {
 }
 
 // ---------------------------------------------------------------- full-screen views (opened by taps and swipes)
-enum { A_NONE, A_WEEKS, A_COMPASS, A_WORLD, A_SUN, A_WEATHER, A_HEALTH, A_TIDES, A_CAL, A_N };
+enum { A_NONE, A_WEEKS, A_COMPASS, A_WORLD, A_SUN, A_WEATHER, A_HEALTH, A_TIDES, A_CAL, A_APPS, A_N };   // A_APPS: app grid (app only)
 static uint8_t s_view;             // A_WORLD .. A_CAL while a view is open
 static AppTimer *s_view_timer;
 static int s_world_sel;
@@ -997,6 +1016,169 @@ static void draw_wx_graph_row(int cap, bool tall) {
   wx_graph(gx0, R, cap, cap + 26, true, stale);
 }
 
+// ---------------------------------------------------------------- custom rows
+// A custom row shows up to four items picked in settings, laid out left to right: the first at the left
+// edge, the last at the right edge, the rest spread evenly. Items that don't fit are dropped from the end.
+enum { IT_NONE, IT_BATT, IT_BATT_LEFT, IT_PHONE, IT_PHONE_LEFT, IT_BT, IT_HEART, IT_STEPS, IT_SLEEP, IT_TEMP, IT_UV,
+       IT_WIND, IT_RAIN, IT_SUNRISE, IT_SUNSET, IT_SUN_NEXT, IT_DAYLIGHT, IT_SECOND, IT_TIDE_NEXT, IT_TIDE_HI, IT_TIDE_LO,
+       IT_ELEV, IT_N };
+typedef struct { int8_t icon; uint8_t kind; uint8_t icol; char txt[12]; } RowItem;   // kind: 0 icon, 1 UV label, 2 battery, 3 phone, 4 icon only
+static void sun_event(time_t now, int which, int *icon, char *b, size_t n) {   // which: 0 sunrise, 1 sunset, 2 next of either
+  strcpy(b, "--:--"); *icon = which == 1 ? IC_SUN_DOWN : IC_SUN_UP;
+  if (!s_data.have_loc) return;
+  time_t best = 0;
+  for (int d = 0; d <= (which == 2 ? 1 : 0); d++) {
+    struct tm noon = *localtime(&now);
+    noon.tm_mday += d; noon.tm_hour = 12; noon.tm_min = 0; noon.tm_sec = 0;
+    time_t r, st;
+    if (!astro_sun_events(mktime(&noon), s_data.lat_e4 / 1e4, s_data.lon_e4 / 1e4, &r, &st)) continue;
+    if (which == 0) best = r; else if (which == 1) best = st;
+    else {
+      if (r > now && (!best || r < best)) { best = r; *icon = IC_SUN_UP; }
+      if (st > now && (!best || st < best)) { best = st; *icon = IC_SUN_DOWN; }
+    }
+  }
+  if (best) fmt_clock(b, n, best, false);
+}
+static void next_tide(time_t now, int want, int *icon, char *b, size_t n) {   // want: 0 either, 1 high, 2 low
+  strcpy(b, "--:--"); *icon = want == 2 ? IC_TIDE_LO : IC_TIDE_HI;
+  for (int i = 0; i < s_data.ntide; i++) if (s_data.tide_t[i] >= now) {
+    bool hi = (s_data.tide_hi >> i) & 1;
+    if (want == 1 && !hi) continue;
+    if (want == 2 && hi) continue;
+    *icon = hi ? IC_TIDE_HI : IC_TIDE_LO;
+    fmt_clock(b, n, s_data.tide_t[i], false);
+    return;
+  }
+}
+// Fills an item; false when it has nothing to show right now (Bluetooth off, phone battery unknown).
+static bool item_get(int id, RowItem *it) {
+  time_t now = time(NULL);
+  int icon = -1;
+  char *b = it->txt;
+  size_t n = sizeof it->txt;
+  it->kind = 0; it->icol = 0; b[0] = 0;
+  switch (id) {
+    case IT_BATT: it->kind = 2; tl_text(0, b, n); break;
+    case IT_BATT_LEFT: it->kind = 2; tl_text(1, b, n); break;
+    case IT_PHONE: if (s_phone_pct < 0) return false; it->kind = 3; tl_text(2, b, n); break;
+    case IT_PHONE_LEFT: if (s_phone_pct < 0) return false; it->kind = 3; tl_text(3, b, n); break;
+    case IT_BT: if (!s_bt) return false; it->kind = 4; icon = IC_BT; break;
+    case IT_HEART: {
+      HealthValue hr = health_service_peek_current_value(HealthMetricHeartRateBPM);
+      if (hr > 0) snprintf(b, n, "%d", (int)hr); else strcpy(b, "--");
+      icon = IC_HEART; break;
+    }
+    case IT_STEPS:
+      icon = IC_WALK; health_refresh();
+      if (s_hc.steps < 10000) snprintf(b, n, "%d", (int)s_hc.steps);
+      else snprintf(b, n, "%d.%dk", (int)(s_hc.steps / 1000), (int)(s_hc.steps % 1000 / 100));
+      break;
+    case IT_SLEEP:
+      icon = IC_SLEEP; health_refresh();
+      if (s_hc.sleep > 0) snprintf(b, n, "%dh%02d", (int)(s_hc.sleep / 3600), (int)((s_hc.sleep % 3600) / 60)); else strcpy(b, "-h--");
+      break;
+    case IT_TEMP: {
+      icon = weather_icon();
+      int16_t t10 = s_set.feels && s_data.feels10 != INT16_MIN ? s_data.feels10 : s_data.temp10;
+      if (t10 == INT16_MIN) strcpy(b, "--°"); else snprintf(b, n, "%d°", tdeg(t10));
+      break;
+    }
+    case IT_UV: it->kind = 1; if (s_data.uv >= 0) snprintf(b, n, "%d", s_data.uv); else strcpy(b, "-"); break;
+    case IT_WIND:
+      icon = IC_WIND0 + (s_data.wind < 0 ? 1 : s_data.wind < 6 ? 0 : s_data.wind < 20 ? 1 : s_data.wind < 39 ? 2 : 3);
+      if (s_data.wind >= 0) snprintf(b, n, "%d", wspd(s_data.wind)); else strcpy(b, "--");
+      break;
+    case IT_RAIN:
+      icon = IC_UMBRELLA; if (rain_soon()) it->icol = 0xDB;
+      if (s_data.rain >= 0) snprintf(b, n, "%d%%", s_data.rain); else strcpy(b, "--%");
+      break;
+    case IT_SUNRISE: sun_event(now, 0, &icon, b, n); break;
+    case IT_SUNSET: sun_event(now, 1, &icon, b, n); break;
+    case IT_SUN_NEXT: sun_event(now, 2, &icon, b, n); break;
+    case IT_DAYLIGHT: { char l4[4]; sun_countdown(now, false, l4, b); icon = strcmp(l4, "DAY") ? IC_SUN_UP : IC_SUN_DOWN; break; }
+    case IT_SECOND: {
+      icon = IC_GLOBE;
+      time_t u = now + second_offset(now) * 60;
+      struct tm *g = gmtime(&u);
+      snprintf(b, n, "%02d:%02d", s_set.clock24 ? g->tm_hour : (g->tm_hour % 12 ? g->tm_hour % 12 : 12), g->tm_min);
+      break;
+    }
+    case IT_TIDE_NEXT: next_tide(now, 0, &icon, b, n); break;
+    case IT_TIDE_HI: next_tide(now, 1, &icon, b, n); break;
+    case IT_TIDE_LO: next_tide(now, 2, &icon, b, n); break;
+    case IT_ELEV:
+      it->kind = 1;
+      if (s_data.elev == INT16_MIN) strcpy(b, "--m");
+      else if (s_set.units) snprintf(b, n, "%dft", (int)(s_data.elev * 328 / 100));
+      else snprintf(b, n, "%dm", s_data.elev);
+      break;
+    default: return false;
+  }
+  it->icon = icon;
+  return true;
+}
+static const char *item_label(int id) { return id == IT_UV ? "UV" : id == IT_ELEV ? "ALT" : NULL; }
+static int item_w(int id, const RowItem *it) {
+  int iw = it->kind == 2 || it->kind == 3 ? 10 : it->kind == 1 ? gfx_text_width_q(FONT_SMALL, item_label(id)) / 4 + 1 : gfx_icon_w(it->icon) + (it->kind == 4 ? 0 : 1);
+  return iw + (it->kind == 4 ? 0 : gfx_text_width_q(FONT_ROW, it->txt) / 4);
+}
+static void item_draw(int id, const RowItem *it, int x, int cap) {
+  int iw;
+  if (it->kind == 2) { draw_battery_icon(x, cap, s_batt.charge_percent, s_batt.is_charging); iw = 10; }
+  else if (it->kind == 3) { draw_phone_icon(x, cap, s_phone_pct, s_phone_chg); iw = 10; }
+  else if (it->kind == 1) { gfx_text(FONT_SMALL, x * 4, cap + 3, item_label(id), C_WHITE); iw = gfx_text_width_q(FONT_SMALL, item_label(id)) / 4 + 1; }
+  else {
+    if (it->icol) gfx_icon_tinted(it->icon, x, it->icon == IC_HEART ? cap + 1 : cap, it->icol);
+    else gfx_icon(it->icon, x, it->icon == IC_HEART ? cap + 1 : cap);
+    iw = gfx_icon_w(it->icon) + 1;
+  }
+  if (it->kind != 4) gfx_text(FONT_ROW, (x + iw) * 4, cap, it->txt, C_WHITE);
+}
+// Lays out up to n items between x0 and x1 (used by custom rows and the small map corner items).
+static void draw_items(const uint8_t *ids, int n, int x0, int x1, int cap) {
+  RowItem it[4];
+  int id[4], w[4], k = 0, sum = 0;
+  for (int i = 0; i < n && k < 4; i++) {
+    if (!ids[i] || !item_get(ids[i], &it[k])) continue;
+    id[k] = ids[i]; w[k] = item_w(ids[i], &it[k]);
+    if (sum + w[k] + (k ? 6 : 0) > x1 - x0) break;   // no room: drop this one and the rest
+    sum += w[k] + (k ? 6 : 0); k++;
+  }
+  if (!k) return;
+  if (k == 1) { item_draw(id[0], &it[0], x0, cap); return; }
+  int natural = 0;
+  for (int i = 0; i < k; i++) natural += w[i];
+  int gap = (x1 - x0 - natural) / (k - 1), x = x0;
+  for (int i = 0; i < k; i++) {
+    int xi = i == k - 1 ? x1 - w[i] : x;
+    item_draw(id[i], &it[i], xi, cap);
+    x += w[i] + gap;
+  }
+}
+static void draw_custom_row(int cap, int which) { draw_items(s_set.custom[which], 4, P, R, cap); }
+// One item at x, or ending at x when right is set.
+static void draw_item_at(int id, int x, int cap, bool right) {
+  RowItem it;
+  if (!id || !item_get(id, &it)) return;
+  item_draw(id, &it, right ? x - item_w(id, &it) : x, cap);
+}
+// Small items on the map: in the empty corners outside the Robinson outline, or along the Southern
+// Ocean at the bottom of the flat map. Big and huge maps only. The map rectangle is (x0, y0, w, h).
+static void draw_map_extras(int x0, int y0, int w, int h) {
+  if (s_set.map_proj) {
+    draw_item_at(s_set.corner[0], x0 + 1, y0 + 1, false);
+    draw_item_at(s_set.corner[1], x0 + w - 1, y0 + 1, true);
+    draw_item_at(s_set.corner[2], x0 + 1, y0 + h - 13, false);
+    draw_item_at(s_set.corner[3], x0 + w - 1, y0 + h - 13, true);
+  } else {
+    int cap = y0 + h - 13;
+    draw_item_at(s_set.ocean[0], x0 + 2, cap, false);
+    RowItem it;
+    if (s_set.ocean[1] && item_get(s_set.ocean[1], &it)) item_draw(s_set.ocean[1], &it, x0 + (w - item_w(s_set.ocean[1], &it)) / 2, cap);
+    draw_item_at(s_set.ocean[2], x0 + w - 2, cap, true);
+  }
+}
 static void draw_row_type(int cap, int r) {
   switch (r) {
     case ROW_SUN: draw_sun_row(cap); break;
@@ -1004,6 +1186,7 @@ static void draw_row_type(int cap, int r) {
     case ROW_TIDE: draw_tide_row(cap); break;
     case ROW_HEALTH: draw_health_row(cap); break;
     case ROW_STATUS: draw_status_row(cap); break;
+    case ROW_CUSTOM1: case ROW_CUSTOM2: case ROW_CUSTOM3: case ROW_CUSTOM4: draw_custom_row(cap, r - ROW_CUSTOM1); break;
     case ROW_WXGRAPH: case ROW_WXGRAPH2: draw_wx_graph_row(cap, false); break;
     case ROW_LAST_WEEK: case ROW_THIS_WEEK: case ROW_NEXT_WEEK: draw_calendar_row(cap, r - ROW_THIS_WEEK); break;
     default: break;
@@ -1071,13 +1254,29 @@ static void draw_world_view(void) {
   if (abs(diff) % 60) snprintf(d2, sizeof d2, "%s%d:%02d", diff >= 0 ? "+" : "-", abs(diff) / 60, abs(diff) % 60);
   else snprintf(d2, sizeof d2, "%s%dh", diff >= 0 ? "+" : "-", abs(diff) / 60);
   snprintf(b, sizeof b, "UTC%s%d%s  %s", off >= 0 ? "+" : "-", abs(off) / 60, abs(off) % 60 ? (abs(off) % 60 == 30 ? ":30" : ":45") : "", d2);
-  // three rows below, each picked in settings: the city line, other cities, or any of the face's rows
+  // daylight saving for this city: on or off now, and when it next changes
+  char dst[24];
+  if (!c->next || c->off2 == c->off) strcpy(dst, "No DST");
+  else {
+    time_t nl = c->next + c->off2 * 60;   // the change, in the city's new local time
+    struct tm *q = gmtime(&nl);
+    static const char *MON[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    snprintf(dst, sizeof dst, "DST %s till %d %s", c->off2 < c->off ? "on" : "off", q->tm_mday, MON[q->tm_mon]);
+  }
+  // three rows below: the city line, then two picked in settings (other cities, daylight saving, or any face row)
   int others[5], no = 0;
   for (int i = 0; i < s_world.n && no < 5; i++) if (i != s_world_sel) others[no++] = i;   // the chosen cities
   const int caps[3] = {BIG_H + BOX_H + 2, BIG_H + BOX_H + 2 + ROW_H, BIG_H + BOX_H + 2 + 2 * ROW_H};
   for (int row = 0; row < 3; row++) {
-    int r = s_set.wrows[row], cap = caps[row];
-    if (r == WROW_CITY) { lr(cap, c->name, b, C_WHITE, C_LGREY); continue; }
+    int r = row == 0 ? WROW_CITY : s_set.wrows[row], cap = caps[row];
+    if (r == WROW_DST) { lr(cap, dst, "", C_LGREY, C_LGREY); continue; }
+    if (r == WROW_CITY) {   // long names: drop "UTC", then the difference, so nothing overlaps
+      const char *rt = b;
+      int room = (R - P) * 4 - gfx_text_width_q(FONT_ROW, c->name) - 6 * 4;
+      if (gfx_text_width_q(FONT_ROW, rt) > room) rt = b + 3;
+      if (gfx_text_width_q(FONT_ROW, rt) > room) { char *sp = strchr(b + 3, ' '); if (sp) *sp = 0; }
+      lr(cap, c->name, rt, C_WHITE, C_LGREY); continue;
+    }
     if (r == ROW_WXGRAPH2 && row < 2) { draw_wx_graph_row(cap, true); row++; continue; }
     if (r != WROW_CITIES1 && r != WROW_CITIES2) { draw_row_type(cap, r); continue; }
     for (int col = 0; col < 2; col++) {
@@ -1416,8 +1615,52 @@ static void draw_cal_view(void) {
   }
 }
 
+// App grid (companion app): nine apps picked on the settings page, as tiles. Tapping one asks the phone
+// to open it (the Pebble app's Watch State plugin does the launching). Names come from the phone.
+// The grid packs the picked apps together, so an empty pick leaves no hole. Tile k is launch slot launch_slot(k).
+static int launch_slot(int k) {
+  for (int i = 0; i < LAUNCH_N; i++) if (s_launch[i][0] && k-- == 0) return i;
+  return -1;
+}
+static void draw_apps_view(void) {
+  bool any = false;
+  for (int k = 0; k < LAUNCH_N; k++) {
+    int i = launch_slot(k);
+    if (i < 0) break;
+    int col = k % 3, row = k / 3, x0 = 2 + col * 66, y0 = 2 + row * 75;
+    any = true;
+    gfx_fill(x0, y0, x0 + 63, y0 + 72, C_DGREY);
+    char first[2] = {s_launch[i][0], 0};
+    gfx_text(FONT_ROW, (x0 + 32) * 4 - gfx_text_width_q(FONT_ROW, first) / 2, y0 + 16, first, C_WHITE);
+    // the name on up to two lines that fit the tile: break at a space when there is one
+    char l1[16] = {0}, l2[16] = {0};
+    const char *nm = s_launch[i];
+    int n = strlen(nm), fit = 0, cut;
+    for (int k = 1; k <= n && k < 15; k++) { char t[16] = {0}; memcpy(t, nm, k); if (gfx_text_width_q(FONT_SMALL, t) <= 60 * 4) fit = k; }
+    cut = fit;
+    if (fit < n) for (int k = fit; k > 0; k--) if (nm[k] == ' ') { cut = k; break; }
+    memcpy(l1, nm, cut);
+    const char *rest = nm + cut; while (*rest == ' ') rest++;
+    for (int k = strlen(rest) < 15 ? strlen(rest) : 15; k > 0; k--) { memset(l2, 0, sizeof l2); memcpy(l2, rest, k); if (gfx_text_width_q(FONT_SMALL, l2) <= 60 * 4) break; }
+    gfx_text(FONT_SMALL, (x0 + 32) * 4 - gfx_text_width_q(FONT_SMALL, l1) / 2, y0 + 40, l1, C_WHITE);
+    gfx_text(FONT_SMALL, (x0 + 32) * 4 - gfx_text_width_q(FONT_SMALL, l2) / 2, y0 + 54, l2, C_LGREY);
+  }
+  if (!any) {
+    gfx_text(FONT_ROW, 6 * 4, 90, "Pick apps on the", C_WHITE);
+    gfx_text(FONT_ROW, 6 * 4, 108, "settings page", C_WHITE);
+  }
+}
+static void launch_app(int i) {
+  if (i < 0 || i >= LAUNCH_N || !s_launch[i][0]) return;
+  DictionaryIterator *out;
+  if (app_message_outbox_begin(&out) == APP_MSG_OK) {
+    dict_write_uint8(out, MESSAGE_KEY_LAUNCH_GO, i);
+    app_message_outbox_send();
+  }
+}
 static void draw_view(void) {
   switch (s_view) {
+    case A_APPS: draw_apps_view(); break;
     case A_WORLD: draw_world_view(); break;
     case A_SUN: draw_sun_view(); break;
     case A_WEATHER: draw_weather_view(); break;
@@ -1448,8 +1691,8 @@ static void canvas_update(Layer *layer, GContext *ctx) {
     graphics_release_frame_buffer(ctx, fb);
     return;
   }
-  if (s_set.big_map) map_draw_big(s_block_y);
-  else { map_draw(&s_astro, s_data.have_loc, s_data.lat_e4 / 1e4, s_data.lon_e4 / 1e4); draw_top_left(); }
+  if (s_set.big_map) { map_draw_big(s_block_y); draw_map_extras(0, s_block_y, W, block_height() - 2); }
+  else { map_draw(&s_astro, s_data.have_loc, s_data.lat_e4 / 1e4, s_data.lon_e4 / 1e4); draw_top_left(); }   // the small map has no room for map items
   draw_time_box();
   const int *caps = s_row_cap;
   for (int i = 0; i < 4; i++) {
@@ -1483,6 +1726,8 @@ static void load_state(void) {
   // a saved copy from the previous version is a prefix (new settings are appended), so it still loads;
   // the fields it lacks keep their defaults
   // copies saved before K_SETLEN existed end just before `cross`
+  if (persist_exists(K_LAUNCH)) persist_read_data(K_LAUNCH, s_launch, sizeof s_launch);
+  s_set = DEFAULT_SETTINGS;
   int slen = persist_exists(K_SETLEN) ? persist_read_int(K_SETLEN) : (int)offsetof(Settings, cross);
   if (slen > SETTINGS_LEN) slen = 0;   // from a newer version: keep the defaults
   if (slen > 0 && persist_get_size(K_SETTINGS) >= slen) persist_read_data(K_SETTINGS, &s_set, slen);
@@ -1575,6 +1820,7 @@ static void open_view(int a) {
   if (a == A_WEEKS) { show_calendar(); return; }
   if (a == A_COMPASS) { show_compass(); return; }
   if (a <= A_NONE || a >= A_N) return;
+  if (a == A_APPS && !LL_APP) return;   // the face can't take the tap that opens an app
   if (a == A_WORLD && s_view != A_WORLD) world_to_local();   // opens on your own time zone
   s_view = a;
   uint32_t ms = (s_set.view_secs ? s_set.view_secs : 60) * 1000;
@@ -1589,7 +1835,17 @@ static void close_all(void) {
   if (s_compass_on) { if (s_compass_timer) app_timer_cancel(s_compass_timer); compass_off(NULL); }
   if (s_cal_on) { if (s_cal_timer) app_timer_cancel(s_cal_timer); cal_off(NULL); }
 }
+// Companion app: close back to the face after a while with no touch, flick or button (setting).
+static AppTimer *s_quit_timer;
+static void quit_now(void *ctx) { s_quit_timer = NULL; window_stack_pop_all(false); }
+static void app_quit_kick(void) {
+  if (!LL_APP) return;
+  if (!s_set.app_quit) { if (s_quit_timer) { app_timer_cancel(s_quit_timer); s_quit_timer = NULL; } return; }
+  uint32_t ms = s_set.app_quit * 1000;
+  if (s_quit_timer) app_timer_reschedule(s_quit_timer, ms); else s_quit_timer = app_timer_register(ms, quit_now, NULL);
+}
 static void tap_handler(AccelAxisType axis, int32_t dir) {
+  app_quit_kick();
   if (s_view || s_compass_on || s_cal_on) { close_all(); return; }
   open_view(s_set.flick[0]);
 }
@@ -1597,13 +1853,14 @@ static int row_at(int y) {   // which row (0-3) a point is on, or -1
   for (int i = 0; i < 4; i++) if (y >= s_row_cap[i] - 3 && y < s_row_cap[i] + 14) return i;
   return -1;
 }
-static const uint8_t ROW_VIEW[ROW_N] = {A_NONE, A_SUN, A_WEATHER, A_TIDES, A_HEALTH, A_CAL, A_CAL, A_CAL, A_HEALTH, A_WEATHER, A_WEATHER};
+static const uint8_t ROW_VIEW[ROW_N] = {A_NONE, A_SUN, A_WEATHER, A_TIDES, A_HEALTH, A_CAL, A_CAL, A_CAL, A_HEALTH, A_WEATHER, A_WEATHER, A_NONE, A_NONE, A_NONE, A_NONE};
 // Taps and swipes open views (see the settings). In a view a tap closes it, and in the world clocks
 // swiping left or right moves to the next city.
 #define EDGE 30
 static void touch_handler(const TouchEvent *e, void *ctx) {
   static int16_t x0, y0;
   static bool down;
+  app_quit_kick();
   if (e->type == TouchEvent_Touchdown) { x0 = e->x; y0 = e->y; down = true; return; }
   if (e->type != TouchEvent_Liftoff || !down) return;
   down = false;
@@ -1611,6 +1868,7 @@ static void touch_handler(const TouchEvent *e, void *ctx) {
   bool tap = abs(dx) < 12 && abs(dy) < 12;
   int g = -1;
   if (tap) {
+    if (s_view == A_APPS) { int c = (x0 - 2) / 66, r = (y0 - 2) / 75; int i = launch_slot((c > 2 ? 2 : c) + 3 * (r > 2 ? 2 : r)); if (i >= 0) launch_app(i); return; }
     if (s_view) { if (s_view_timer) app_timer_cancel(s_view_timer); view_off(NULL); return; }
     if (y0 >= g_map_y && y0 < g_map_y + MAP_H && x0 >= MAP_X) g = 0;
     else if (y0 > s_box_y && y0 < s_box_y + BOX_H) g = 1;
@@ -1659,6 +1917,9 @@ static int32_t clampi(int32_t v, int32_t lo, int32_t hi, int32_t dflt) { return 
 
 static void sanitise_settings(void) {
   s_set.compass = clampi(s_set.compass, 0, 1, 0);
+  s_set.app_quit = clampi(s_set.app_quit, 0, 240, 30);
+  for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) if (s_set.custom[i][j] >= IT_N) s_set.custom[i][j] = IT_NONE;
+  app_quit_kick();
   s_set.compass_secs = clampi(s_set.compass_secs, 5, 30, 10);
   s_set.map_style = clampi(s_set.map_style, 0, 3, 2);   // 3 = height colours (P1)   // 2 = atlas (was clamped away before)
   s_set.map_proj = clampi(s_set.map_proj, 0, 1, 0);
@@ -1682,8 +1943,10 @@ static void sanitise_settings(void) {
   for (int i = 0; i < 4; i++) s_set.flick[i] = clampi(s_set.flick[i], 0, A_N - 1, 0);
   s_set.night = clampi(s_set.night, 0, 5, 4);
   s_set.cloud_style = clampi(s_set.cloud_style, 0, 3, 0);
-  s_set.big_map = s_set.big_map ? 1 : 0;
-  for (int i = 0; i < 3; i++) if (!(s_set.wrows[i] < ROW_N || (s_set.wrows[i] >= WROW_CITY && s_set.wrows[i] <= WROW_CITIES2))) s_set.wrows[i] = WROW_CITY + i;
+  s_set.big_map = clampi(s_set.big_map, 0, 2, 0);
+  for (int i = 0; i < 4; i++) if (s_set.corner[i] >= IT_N) s_set.corner[i] = IT_NONE;
+  for (int i = 0; i < 3; i++) if (s_set.ocean[i] >= IT_N) s_set.ocean[i] = IT_NONE;
+  for (int i = 0; i < 3; i++) if (!(s_set.wrows[i] < ROW_N || (s_set.wrows[i] >= WROW_CITY && s_set.wrows[i] <= WROW_DST))) s_set.wrows[i] = i == 1 ? WROW_DST : WROW_CITIES1;
   s_set.clouds = clampi(s_set.clouds, 0, 1, 0);
   s_set.pos_map = clampi(s_set.pos_map, 0, 5, 0);
   s_set.pos_time = clampi(s_set.pos_time, 0, 5, 2);
@@ -1727,10 +1990,17 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   SET(STEP_GOAL, step_goal) SET(SLEEP_GOAL, sleep_goal)
 #undef SET
 #define SETM(key, field) if ((t = dict_find(it, MESSAGE_KEY_##key))) { s_set.field = tint(t); settings = map_changed = true; }
-  SETM(UNITS, units) SETM(SUN_MID, sun_mid) SETM(HOUR_BUZZ, hour_buzz) SETM(STATUS_X, status_x) SETM(CROSS, cross) SETM(TLA, tla) SETM(TLB, tlb) SETM(APP_START, app_start)
+  SETM(UNITS, units) SETM(SUN_MID, sun_mid) SETM(HOUR_BUZZ, hour_buzz) SETM(STATUS_X, status_x) SETM(CROSS, cross) SETM(TLA, tla) SETM(TLB, tlb) SETM(APP_START, app_start) SETM(APP_QUIT, app_quit)
   SETM(MAP_STYLE, map_style) SETM(MAP_PROJ, map_proj) SETM(MAP_BORDER, map_border) SETM(MAP_ROUND, map_round)
   SETM(RELIEF, relief) SETM(SNOW, snow) SETM(TWILIGHT_LINE, twilight_line) SETM(NIGHT, night) SETM(CLOUDS, clouds) SETM(CLOUD_STYLE, cloud_style) SETM(BIG_MAP, big_map)
 #undef SETM
+  if ((t = dict_find(it, MESSAGE_KEY_CUSTOM)) && t->length == 16) { memcpy(s_set.custom, t->value->data, 16); settings = true; }
+  if ((t = dict_find(it, MESSAGE_KEY_CORNERS)) && t->length == 4) { memcpy(s_set.corner, t->value->data, 4); settings = true; }
+  if ((t = dict_find(it, MESSAGE_KEY_OCEAN)) && t->length == 3) { memcpy(s_set.ocean, t->value->data, 3); settings = true; }
+  if (dict_find(it, MESSAGE_KEY_RESET)) {   // 'reset everything to defaults' on the settings page
+    s_set = DEFAULT_SETTINGS;   // the phone sends the second time zone again right after
+    settings = map_changed = true;
+  }
 #if __has_include("test_after.h")
 #include "test_after.h"   // emulator test builds only: re-apply test choices after the phone's settings
 #endif
@@ -1785,6 +2055,17 @@ static void inbox(DictionaryIterator *it, void *ctx) {
     s_world.n = n;
     persist_write_data(K_WORLD, &s_world, sizeof s_world);
     casio_index();
+  }
+  if ((t = dict_find(it, MESSAGE_KEY_LAUNCH_NAMES)) && t->type == TUPLE_CSTRING) {   // nine names, separated by '|'
+    memset(s_launch, 0, sizeof s_launch);
+    const char *p = t->value->cstring;
+    for (int i = 0; i < LAUNCH_N && *p; i++) {
+      int k = 0;
+      while (*p && *p != '|') { if (k < 15) s_launch[i][k++] = *p; p++; }
+      if (*p == '|') p++;
+    }
+    persist_write_data(K_LAUNCH, s_launch, sizeof s_launch);
+    if (s_view == A_APPS) layer_mark_dirty(s_canvas);
   }
   if ((t = dict_find(it, MESSAGE_KEY_CASIO)) && t->type == TUPLE_BYTE_ARRAY && t->length >= 2) {
     // first byte: index of the first city here, second: total; then 28 bytes per city as for WORLD
@@ -1917,9 +2198,9 @@ static void show_screen(int a) {
   layer_mark_dirty(s_canvas);
 }
 // On the world time screen only, Up and Down step west and east through the cities, and Select jumps to London.
-static void up_click(ClickRecognizerRef r, void *c) { if (s_view == A_WORLD) { world_step(-1); open_view(A_WORLD); } }
-static void down_click(ClickRecognizerRef r, void *c) { if (s_view == A_WORLD) { world_step(1); open_view(A_WORLD); } }
-static void select_click(ClickRecognizerRef r, void *c) { if (s_view == A_WORLD) { world_to_code("LON"); open_view(A_WORLD); } }
+static void up_click(ClickRecognizerRef r, void *c) { app_quit_kick(); if (s_view == A_WORLD) { world_step(-1); open_view(A_WORLD); } }
+static void down_click(ClickRecognizerRef r, void *c) { app_quit_kick(); if (s_view == A_WORLD) { world_step(1); open_view(A_WORLD); } }
+static void select_click(ClickRecognizerRef r, void *c) { app_quit_kick(); if (s_view == A_WORLD) { world_to_code("LON"); open_view(A_WORLD); } }
 static void back_click(ClickRecognizerRef r, void *c) {
   if (current_screen() != A_NONE) show_screen(A_NONE); else window_stack_pop(true);
 }
@@ -1961,7 +2242,8 @@ static void init(void) {
   app_message_register_inbox_received(inbox);
   app_message_open(1024, 128);
   restart_hello();
-  if (LL_APP && s_set.app_start) {   // the screen the app opens on stays until you close it
+  app_quit_kick();
+  if (LL_APP && s_set.app_start) {   // the screen the app opens on stays until you close it (or the app quits)
     show_screen(s_set.app_start);
     if (s_view_timer) { app_timer_cancel(s_view_timer); s_view_timer = NULL; }
     if (s_compass_timer) { app_timer_cancel(s_compass_timer); s_compass_timer = NULL; }

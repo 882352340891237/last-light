@@ -1,6 +1,8 @@
 var tz = require('./tz');
 var wmm = require('./wmm');
 var stations = require('./tide_stations');
+var presets = require('./presets');
+var IS_APP = require('./app_mode');   // true in the companion app build
 // Phone side (runs inside the Pebble app on the phone): location, weather (from the Pebble app's
 // weather plugin), tides (Open-Meteo Marine), optional cloud cover (Open-Meteo forecast), magnetic
 // declination (wmm.js), world clock offsets and the Casio world-time cities (tz.js) and the settings
@@ -55,6 +57,14 @@ function migrateSettings() {   // version 1 had a row order and a two-week calen
     if (c & 2) s.G_RIGHT = '2';
     if (s.SWIPE === true) s.G_UP = '1';
     delete s.SWIPE;
+    localStorage.setItem('clay-settings', JSON.stringify(s));
+  }
+  // 22 Dec 2026: the app opens on the compass by default
+  if (!s.DEFAULTS_V6) {
+    if (s.APP_START === undefined || s.APP_START === '0') s.APP_START = '2';
+    if ((s.WROW2 === undefined || s.WROW2 === '21') && (s.WROW3 === undefined || s.WROW3 === '22')) { s.WROW2 = '23'; s.WROW3 = '21'; }   // world screen: new daylight-saving row
+    if (s.BIG_MAP === true || s.BIG_MAP === false) s.BIG_MAP = s.BIG_MAP ? '1' : '0';   // was an on/off switch
+    s.DEFAULTS_V6 = true;
     localStorage.setItem('clay-settings', JSON.stringify(s));
   }
   if (s.ROW_ORDER === undefined || s.ROW2 !== undefined) return;
@@ -692,12 +702,20 @@ function sendSettings() {
   var s = settings(), msg = {};
   ['COMPASS', 'COMPASS_SECS', 'MAP_STYLE', 'MAP_PROJ', 'MAP_BORDER', 'MAP_ROUND', 'RELIEF', 'SNOW', 'TWILIGHT_LINE',
     'ROW1', 'ROW2', 'ROW3', 'ROW4', 'POS_MAP', 'POS_TIME', 'TLA', 'TLB', 'TIDE_GRAPH', 'NIGHT', 'CLOUDS', 'CLOUD_STYLE', 'BIG_MAP', 'WROW1', 'WROW2', 'WROW3',
-    'G_TAPMAP', 'G_TAPTIME', 'G_UP', 'G_DOWN', 'G_LEFT', 'G_RIGHT', 'TAP_ROWS', 'VIEW_SECS', 'VIEW_LIGHT', 'FLICK1', 'FEELS', 'CLOCK24', 'UNITS', 'SUN_MID', 'HOUR_BUZZ', 'STATUS_X', 'APP_START', 'CROSS', 'VIBE_BT', 'STEP_GOAL', 'SLEEP_GOAL'].forEach(function (k) {
+    'G_TAPMAP', 'G_TAPTIME', 'G_UP', 'G_DOWN', 'G_LEFT', 'G_RIGHT', 'TAP_ROWS', 'VIEW_SECS', 'VIEW_LIGHT', 'FLICK1', 'FEELS', 'CLOCK24', 'UNITS', 'SUN_MID', 'HOUR_BUZZ', 'STATUS_X', 'APP_START', 'APP_QUIT', 'CROSS', 'VIBE_BT', 'STEP_GOAL', 'SLEEP_GOAL'].forEach(function (k) {
     if (s[k] === undefined || s[k] === '') return;
     var v = s[k];
     if (typeof v === 'boolean') v = v ? 1 : 0;
     msg[k] = k === 'SLEEP_GOAL' ? Math.round((parseFloat(v) || 8) * 60) : (parseInt(v, 10) || 0);   // sleep: hours in, minutes out
   });
+  var cr = [], dflt = [1, 5, 7, 6, 9, 10, 11, 12, 13, 17, 14, 0, 18, 8, 16, 0];   // custom rows: 16 bytes, row by row
+  for (var r = 1; r <= 4; r++) for (var k = 1; k <= 4; k++) {
+    var v = s['CR' + r + k];
+    cr.push(v === undefined || v === '' ? dflt[cr.length] : (parseInt(v, 10) || 0));
+  }
+  msg.CUSTOM = cr;
+  msg.CORNERS = [1, 2, 3, 4].map(function (i) { return parseInt(s['CORNER' + i], 10) || 0; });
+  msg.OCEAN = [1, 2, 3].map(function (i) { return parseInt(s['OCEAN' + i], 10) || 0; });
   var z = tz.zoneInfo(typeof s.SECOND_TZ === 'string' ? s.SECOND_TZ : 'UTC', Date.now());
   msg.SECOND_OFF = z.off; msg.SECOND_OFF2 = z.off2; msg.SECOND_NEXT = z.next;
   send(msg);
@@ -729,6 +747,62 @@ function loadMagneticModel() {
   xhr.send();
 }
 
+// App grid (companion app only): the Pebble app's Watch State plugin lists the apps in your locker
+// (watch/app, needs ReadApps) and opens one (launch_app, needs LaunchApps).
+var WATCH_STATE = '00000000-0000-0000-0001-000000000007';
+function lockerApps() { try { return JSON.parse(localStorage.getItem('ll-apps')) || []; } catch (e) { return []; } }
+function gridApps() {   // the nine picked on the settings page, or the first watchapps by name
+  var s = settings(), apps = lockerApps(), byId = {}, out = [];
+  apps.forEach(function (a) { byId[a.id] = a; });
+  for (var i = 1; i <= 9; i++) { var id = s['APP' + i]; out.push(id && byId[id] ? byId[id] : null); }
+  if (!out.some(function (a) { return a; })) {
+    out = apps.filter(function (a) { return a.type === 'watchapp' && !/^Last Light/.test(a.name); })
+      .sort(function (a, b) { return a.name.localeCompare(b.name); }).slice(0, 9);
+  }
+  return out;
+}
+function sendGrid() {
+  if (!IS_APP) return;
+  var names = gridApps().map(function (a) { return a ? a.name.replace(/\|/g, '/').slice(0, 15) : ''; });
+  while (names.length < 9) names.push('');
+  send({ LAUNCH_NAMES: names.join('|') });
+}
+function watchLocker() {
+  if (!IS_APP || !Pebble.subscribeToSource) return;
+  try {
+    Pebble.subscribeToSource({
+      category: 'watch', item: 'app',
+      onData: function (env) {
+        var list = (env.instances || []).map(function (i) {
+          var p = i.properties || {};
+          return { id: i.instanceId, name: (p.name && p.name.shortText && p.name.shortText.text) || '?', type: (p.type && p.type.shortText && p.type.shortText.text) || '' };
+        });
+        localStorage.setItem('ll-apps', JSON.stringify(list));
+        sendGrid();
+      },
+      onError: function (err) { log('app list: ' + (err && err.code)); }
+    });
+  } catch (e) { log('app list: ' + e); }
+}
+function launchGrid(i) {
+  var a = gridApps()[i];
+  if (!a || !Pebble.invokeAction) return;
+  Pebble.invokeAction({ plugin: WATCH_STATE, action: 'launch_app', args: { uuid: a.id, instanceId: a.id } })
+    .then(function (r) { log('launch ' + a.name + (r && r.ok ? ' ok' : ' failed: ' + (r && r.code))); },
+          function (e) { log('launch failed: ' + e); });
+}
+
+// The preset schedule: switch when the rule that matches changes (time of day, at work or home, near the coast).
+function checkSchedule() {
+  try {
+    var here = isFinite(lastLat) ? [lastLat, lastLon] : null, seaKm = NaN, cache = null;
+    try { cache = JSON.parse(localStorage.getItem(TIDE_KEY)); } catch (e) {}
+    if (here && cache && cache.sea) seaKm = distKm(here[0], here[1], cache.sea[0], cache.sea[1]);
+    var out = presets.tick(settings(), new Date(), here, seaKm, distKm);
+    if (out) { localStorage.setItem('clay-settings', JSON.stringify(out)); log('schedule: preset ' + out.PRESET_ACTIVE); sendSettings(); }
+  } catch (e) { log('schedule: ' + e); }
+}
+
 Pebble.addEventListener('ready', function () {
   log('ready');
   try { loadMagneticModel(); } catch (e) { log('magnetic model check skipped'); }
@@ -743,24 +817,48 @@ Pebble.addEventListener('ready', function () {
   setInterval(function () { refreshAll(false); if (phoneBat) sendPhoneBattery(false); }, 60 * 60 * 1000);   // phone time left drifts
   setInterval(sampleAltitude, 10 * 60 * 1000);   // often enough to count a day's climbing
   setInterval(sendSettings, 24 * 60 * 60 * 1000);   // keeps the second time zone's next daylight-saving change ahead
+  setInterval(checkSchedule, 60 * 1000);
+  checkSchedule();
+  watchLocker();
 });
 
 Pebble.addEventListener('appmessage', function (e) {
+  if (e.payload && e.payload.LAUNCH_GO !== undefined) { launchGrid(e.payload.LAUNCH_GO); return; }
   if (e.payload && e.payload.HELLO !== undefined) {
     sendSettings();
+    sendGrid();
     if (weather) send(weather);
     refreshAll(false);
   }
 });
 
 Pebble.addEventListener('showConfiguration', function () {
+  var s = settings();
+  var apps = lockerApps().slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+  clayConfig.APP_OPTIONS.length = 0;
+  clayConfig.APP_OPTIONS.push({ label: 'Empty', value: '' });
+  apps.forEach(function (a) { clayConfig.APP_OPTIONS.push({ label: a.name + (a.type === 'watchface' ? ' (face)' : ''), value: a.id }); });
+  clayConfig.PRESETS.forEach(function (o, i) {
+    var nm = s['PRESET_NAME' + (i + 1)];
+    o.label = (i + 1) + ': ' + (typeof nm === 'string' && nm.trim() ? nm.trim().slice(0, 20) : presets.names[i]);
+  });
   Pebble.openURL(clay.generateUrl());
 });
 
 Pebble.addEventListener('webviewclosed', function (e) {
   if (!e || !e.response) return;
   try { clay.getSettings(e.response); } catch (err) { log('settings not saved: ' + err); return; }   // also stores clay-settings
+  if (settings().RESET) {   // back to the defaults: keep only the markers that stop old migrations re-running
+    localStorage.setItem('clay-settings', JSON.stringify({ DEFAULTS_V4: true, DEFAULTS_V6: true }));
+    send({ RESET: 1 });
+    log('settings reset to defaults');
+  }
+  try {   // presets: keep this one, save places, switch if another was picked
+    var here = isFinite(lastLat) ? [lastLat, lastLon] : null;
+    localStorage.setItem('clay-settings', JSON.stringify(presets.afterSave(settings(), here)));
+  } catch (err) { log('presets: ' + err); }
   sendSettings();
+  sendGrid();
   refreshAll(true);
   log('settings saved');
 });
