@@ -1,15 +1,15 @@
 #pragma once
 
-extern int g_map_y;
 #include <pebble.h>
 #include "astro.h"
+
+extern int g_map_y;   // top of the map on screen; the layout setting moves it
 
 typedef struct {
   uint8_t proj;      // 0 flat, 1 Robinson
   uint8_t style;     // 0 colour, 1 no colour, 2 atlas (greens, sea depth, deserts, city lights)
   uint8_t border;    // 0 none, 1 white, 2 grey
   uint8_t rounded;   // rounded map corners
-  uint8_t sun3d;           // the sun marker as a lit ball (3D icon style)
   uint8_t small_corners;   // 1: cut just the corner pixel (matches the pop-ups' small corners)
   uint8_t relief;    // 0 off, 1 height tint only, 2 tint + sun hillshade
   uint8_t snow;      // seasonal snow on/off
@@ -22,7 +22,6 @@ typedef struct {
 // Where the sun marker was last drawn on screen (its centre); g_sun_sx is -1000 when it wasn't.
 extern int g_sun_sx, g_sun_sy;
 void map_init(void);
-void map_deinit(void);
 void map_set_options(const MapOptions *o);
 // Recompute the day/night, snow and relief layer. Cheap enough to run every few minutes.
 void map_update(time_t now, const AstroState *a);
@@ -38,5 +37,5 @@ extern int g_map_npts;
 // Cloud cover grid from the phone: 36 x 14 cells of 10 degrees, centres at lon -175..175, lat 75..-55; 0-255.
 #define CLOUD_W 36
 #define CLOUD_H 14
+extern int g_cloud_style;   // look of the cloud veil, from the Cloud look setting
 void map_set_clouds(const uint8_t *grid, int n);
-void map_clear_clouds(void);

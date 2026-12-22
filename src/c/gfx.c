@@ -69,20 +69,30 @@ void gfx_deinit(void) {
 }
 
 // ---------------------------------------------------------------- framebuffer
-static GBitmap *s_fb;
+static uint8_t *s_px;   // top left pixel of the frame buffer; NULL outside gfx_begin()/gfx_end()
+static int s_stride;
+#define SCREEN_W 200
+#define SCREEN_H 228
 static int s_cx0, s_cy0, s_cx1, s_cy1;
 
-void gfx_clip(int x0, int y0, int x1, int y1) { s_cx0 = x0; s_cy0 = y0; s_cx1 = x1; s_cy1 = y1; }
-void gfx_noclip(void) { gfx_clip(0, 0, 199, 227); }
+// Kept inside the screen, so px_ptr() only has to check the clip rectangle.
+void gfx_clip(int x0, int y0, int x1, int y1) {
+  s_cx0 = x0 < 0 ? 0 : x0; s_cy0 = y0 < 0 ? 0 : y0;
+  s_cx1 = x1 > SCREEN_W - 1 ? SCREEN_W - 1 : x1; s_cy1 = y1 > SCREEN_H - 1 ? SCREEN_H - 1 : y1;
+}
+void gfx_noclip(void) { gfx_clip(0, 0, SCREEN_W - 1, SCREEN_H - 1); }
 
-void gfx_begin(GBitmap *fb) { s_fb = fb; gfx_noclip(); }
-void gfx_end(void) { s_fb = NULL; }
+// Looks the rows up once per frame rather than once per pixel: the screen is a plain rectangle.
+void gfx_begin(GBitmap *fb) {
+  s_px = gbitmap_get_data_row_info(fb, 0).data;
+  s_stride = gbitmap_get_data_row_info(fb, 1).data - s_px;
+  gfx_noclip();
+}
+void gfx_end(void) { s_px = NULL; }
 
 static inline uint8_t *px_ptr(int x, int y) {
-  if (x < s_cx0 || x > s_cx1 || y < s_cy0 || y > s_cy1) return NULL;
-  GBitmapDataRowInfo ri = gbitmap_get_data_row_info(s_fb, y);
-  if (x < ri.min_x || x > ri.max_x) return NULL;
-  return &ri.data[x];
+  if (!s_px || x < s_cx0 || x > s_cx1 || y < s_cy0 || y > s_cy1) return NULL;
+  return s_px + y * s_stride + x;
 }
 
 int g_gfx_force = -1;   // when 0..255, everything drawn uses this one colour (outlines behind text)
