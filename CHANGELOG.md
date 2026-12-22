@@ -71,6 +71,18 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - The world time screen opens on a city in your own time zone.
 - In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
 
+## v0.7.6 (23 December 2026)
+
+Store release of everything since 0.5.4 (0.6.0 to 0.7.5 above and below), for both the watchface and the app version.
+
+- New settings page with a live watch preview that stays on screen, and a Reset to defaults button.
+- Presets (Main, Work, Travel, Beach) that can switch by time of day or by place.
+- Custom rows and a date row you fill yourself; normal, big and huge maps with up to eight pop-ups over the oceans.
+- Time box colours, with an option to follow the sun; optional 3D icons lit by the sun.
+- A new full-screen compass with true north and a calibration guide.
+- App version: made for a Quick Launch button. It opens on the compass, goes back to the face after 30 seconds, and has an app grid for nine watch apps.
+- Updating keeps your current look.
+
 ## v0.7.5 (23 December 2026)
 
 - Settings page: the watch preview and all the small pictures are now drawn by the watch's own code, so they follow every setting, including map colours on the big and Robinson maps, units, 12-hour time, goals and the second time's city.
