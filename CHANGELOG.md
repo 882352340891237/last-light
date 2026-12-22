@@ -73,7 +73,7 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 
 ## v0.7.6 (23 December 2026)
 
-Store release of everything since 0.5.4 (0.6.0 to 0.7.5 above and below), for both the watchface and the app version.
+Store release of everything since 0.5.4 (see the 0.6.0 to 0.7.5 entries for the details), for both the watchface and the app version.
 
 - New settings page with a live watch preview that stays on screen, and a Reset to defaults button.
 - Presets (Main, Work, Travel, Beach) that can switch by time of day or by place.
