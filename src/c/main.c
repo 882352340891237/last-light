@@ -161,9 +161,9 @@ static bool s_have_heading;
 // ---------------------------------------------------------------- helpers
 static void apply_map_options(void) {
   MapOptions o = {.proj = s_set.map_proj, .style = s_set.map_style, .border = s_set.map_border,
-                  .rounded = s_set.map_round, .small_corners = s_set.pop_corner, .sun3d = false /* the 3D sun ball was dropped: the map keeps its flat sun */, .relief = s_set.relief, .snow = s_set.snow, .line = s_set.twilight_line == 1 || (s_set.twilight_line == 2 && s_set.map_style == 1),
+                  .rounded = s_set.map_round, .small_corners = s_set.pop_corner, .relief = s_set.relief, .snow = s_set.snow, .line = s_set.twilight_line == 1 || (s_set.twilight_line == 2 && s_set.map_style == 1),
                   .dark = s_set.night, .clouds = s_set.clouds, .cross = s_set.cross};
-  extern int g_cloud_style; g_cloud_style = s_set.cloud_style;
+  g_cloud_style = s_set.cloud_style;
   map_set_options(&o);
 }
 
@@ -325,7 +325,7 @@ static int block_height(void);
 static int big_mode(void);
 static int row_shown(int i);
 static void compute_layout(void) {
-  int kind[6], k = 0, used = 0;
+  int kind[6], k = 0;
   for (int i = 0; i < 6; i++) kind[i] = -1;
   kind[s_set.pos_map] = 4;
   int pt = s_set.pos_time;
@@ -340,7 +340,6 @@ static void compute_layout(void) {
     else if (big_mode() == 2 && kind[i] == 2) s_row_cap[2] = -100;   // the huge map takes the 3rd row's too
     else { s_row_cap[kind[i]] = y + 2; y += ROW_H; }
   }
-  (void)used;
   // a row at the very top or bottom sits 1 px nearer the edge, matching the map's 2 px edge padding
   for (int r = 0; r < 4; r++) {
     if (s_row_cap[r] == 2) s_row_cap[r] = 1;
@@ -407,112 +406,18 @@ static void draw_top_left_in(int bh, bool over_map) {
 }
 static void draw_top_left(void) { draw_top_left_in(MAP_H + MAP_Y + 1, false); }
 
-// Status row for the big-map face: battery, Bluetooth and battery time left, heart rate
-static struct { int32_t steps, steps_avg, sleep, sleep_avg; time_t at; bool dirty; } s_hc = {.dirty = true};
-static int second_offset(time_t now);
-static int weather_icon(void);
-static int tdeg(int t10);
-static int wspd(int kmh);
-static bool rain_soon(void);
-static void sun_countdown(time_t now, bool golden, char *lb, char *val);
-static void health_refresh(void);
-static void draw_status_row(int cap) {
-  // battery, Bluetooth + time left, a third item picked in settings (the other battery by default,
-  // shown only when known), and heart rate at the right; the third item moves left if it's wide
-  char b[12], hb[8];
-  int x = s_set.status_x;
-  bool extra = x == 0 ? s_phone_pct >= 0 : x != 5;
-  int other = s_set.tla >= 2 ? 0 : 2;          // the battery the first item doesn't show
-  HealthValue hr = health_service_peek_current_value(HealthMetricHeartRateBPM);
-  if (hr > 0) snprintf(hb, sizeof hb, "%d", (int)hr); else snprintf(hb, sizeof hb, "--");
-  int hw = gfx_text_width_q(FONT_ROW, hb) / 4, heart_x = R - hw - 11;
-  // the third item's icon and text
-  int icon = -1;
-  const char *lab = NULL;   // a small text label instead of an icon (UV)
-  uint8_t icol = 0;
-  if (extra) {
-    time_t now = time(NULL);
-    if (x == 0) tl_text(other, b, sizeof b);
-    else if (x == 6) { lab = "UV"; if (s_data.uv >= 0) snprintf(b, sizeof b, "%d", s_data.uv); else strcpy(b, "-"); }
-    else if (x == 7) {
-      icon = IC_WIND0 + (s_data.wind < 0 ? 1 : s_data.wind < 6 ? 0 : s_data.wind < 20 ? 1 : s_data.wind < 39 ? 2 : 3);
-      if (s_data.wind >= 0) snprintf(b, sizeof b, "%d", wspd(s_data.wind)); else strcpy(b, "--");
-    } else if (x == 8) {
-      icon = IC_UMBRELLA; if (rain_soon()) icol = 0xDB;
-      if (s_data.rain >= 0) snprintf(b, sizeof b, "%d%%", s_data.rain); else strcpy(b, "--%");
-    } else if (x == 9) {   // whichever tide comes next
-      strcpy(b, "--:--"); icon = IC_TIDE_HI;
-      for (int i = 0; i < s_data.ntide; i++) if (s_data.tide_t[i] >= now) {
-        icon = ((s_data.tide_hi >> i) & 1) ? IC_TIDE_HI : IC_TIDE_LO;
-        fmt_clock(b, sizeof b, s_data.tide_t[i], false); break;
-      }
-    } else if (x == 10) {
-      icon = IC_SLEEP; health_refresh();
-      if (s_hc.sleep > 0) snprintf(b, sizeof b, "%dh%02d", (int)(s_hc.sleep / 3600), (int)((s_hc.sleep % 3600) / 60)); else strcpy(b, "-h--");
-    } else if (x == 11) { char l4[4]; sun_countdown(now, false, l4, b); icon = strcmp(l4, "DAY") ? IC_SUN_UP : IC_SUN_DOWN; }
-    else if (x == 1) {
-      icon = IC_WALK; health_refresh();
-      if (s_hc.steps < 10000) snprintf(b, sizeof b, "%d", (int)s_hc.steps);
-      else snprintf(b, sizeof b, "%d.%dk", (int)(s_hc.steps / 1000), (int)(s_hc.steps % 1000 / 100));
-    } else if (x == 2) {
-      icon = IC_GLOBE;
-      time_t u = now + second_offset(now) * 60;
-      struct tm *g = gmtime(&u);
-      snprintf(b, sizeof b, "%02d:%02d", s_set.clock24 ? g->tm_hour : (g->tm_hour % 12 ? g->tm_hour % 12 : 12), g->tm_min);
-    } else if (x == 3) {
-      icon = weather_icon();
-      int16_t t10 = s_set.feels && s_data.feels10 != INT16_MIN ? s_data.feels10 : s_data.temp10;
-      if (t10 == INT16_MIN) strcpy(b, "--°"); else snprintf(b, sizeof b, "%d°", tdeg(t10));
-    } else if (x == 12 || x == 13) {   // today's sunrise or sunset
-      strcpy(b, "--:--"); icon = x == 12 ? IC_SUN_UP : IC_SUN_DOWN;
-      struct tm noon = *localtime(&now);
-      noon.tm_hour = 12; noon.tm_min = 0; noon.tm_sec = 0;
-      time_t r, st;
-      if (s_data.have_loc && astro_sun_events(mktime(&noon), s_data.lat_e4 / 1e4, s_data.lon_e4 / 1e4, &r, &st)) fmt_clock(b, sizeof b, x == 12 ? r : st, false);
-    } else {   // the next sunrise or sunset, whichever comes first
-      strcpy(b, "--:--"); icon = IC_SUN_UP;
-      if (s_data.have_loc) {
-        time_t best = 0;
-        for (int d = 0; d <= 1; d++) {
-          struct tm noon = *localtime(&now);
-          noon.tm_mday += d; noon.tm_hour = 12; noon.tm_min = 0; noon.tm_sec = 0;
-          time_t r, st;
-          if (!astro_sun_events(mktime(&noon), s_data.lat_e4 / 1e4, s_data.lon_e4 / 1e4, &r, &st)) continue;
-          if (r > now && (!best || r < best)) { best = r; icon = IC_SUN_UP; }
-          if (st > now && (!best || st < best)) { best = st; icon = IC_SUN_DOWN; }
-        }
-        if (best) fmt_clock(b, sizeof b, best, false);
-      }
-    }
-  }
-  int iw = extra ? (x == 0 ? 10 : lab ? gfx_text_width_q(FONT_SMALL, lab) / 4 + 1 : gfx_icon_w(icon) + 1) : 0;
-  int w3 = extra ? iw + gfx_text_width_q(FONT_ROW, b) / 4 : 0;
-  int x3 = 104;
-  if (x3 + w3 > heart_x - 5) x3 = heart_x - 5 - w3;
-  int x2 = extra ? 52 : 72;
-  if (extra && x2 > x3 - 46) x2 = x3 - 46;
-  if (s_set.tla >= 2) draw_phone_icon(P, cap, s_phone_pct, s_phone_chg);
-  else draw_battery_icon(P, cap, s_batt.charge_percent, s_batt.is_charging);
-  char a[12];
-  tl_text(s_set.tla, a, sizeof a);
-  gfx_text(FONT_ROW, (P + 10) * 4, cap, a, C_WHITE);
-  if (s_set.tlb == 0) draw_battery_icon(x2, cap, s_batt.charge_percent, s_batt.is_charging);   // the icon matches the value
-  else if (s_set.tlb == 2) draw_phone_icon(x2, cap, s_phone_pct, s_phone_chg);
-  else if (s_bt) gfx_icon(IC_BT, x2, cap);
-  tl_text(s_set.tlb, a, sizeof a);
-  gfx_text(FONT_ROW, (x2 + 10) * 4, cap, a, C_WHITE);
-  if (extra) {
-    if (x == 0) {
-      if (other == 2) draw_phone_icon(x3, cap, s_phone_pct, s_phone_chg);
-      else draw_battery_icon(x3, cap, s_batt.charge_percent, s_batt.is_charging);
-    } else if (lab) gfx_text(FONT_SMALL, x3 * 4, cap + 3, lab, C_WHITE);
-    else if (icol) gfx_icon_tinted(icon, x3, cap, icol);
-    else gfx_icon(icon, x3, cap);
-    gfx_text(FONT_ROW, (x3 + iw) * 4, cap, b, C_WHITE);
-  }
-  gfx_text(FONT_ROW, (R - hw) * 4, cap, hb, C_WHITE);
-  gfx_icon(IC_HEART, heart_x, cap + 1);
+static const char *const DAYS[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+static const char *const MONTHS[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+// The temperature to show, in tenths of a degree C (feels-like when that's picked and known), or INT16_MIN.
+static int16_t shown_temp(void) { return s_set.feels && s_data.feels10 != INT16_MIN ? s_data.feels10 : s_data.temp10; }
+static int wind_icon(void) {   // calm to strong; unknown shows the light breeze
+  int w = s_data.wind;
+  return IC_WIND0 + (w < 0 ? 1 : w < 6 ? 0 : w < 20 ? 1 : w < 39 ? 2 : 3);
 }
+static void fmt_sleep(char *b, size_t n, int32_t secs) {
+  if (secs > 0) snprintf(b, n, "%dh%02d", (int)(secs / 3600), (int)(secs % 3600 / 60)); else snprintf(b, n, "-h--");
+}
+static struct { int32_t steps, steps_avg, sleep, sleep_avg; time_t at; bool dirty; } s_hc = {.dirty = true};
 // 0 normal map, 1 big, 2 huge (Robinson only: the outline fills the width at its true shape)
 // 0 small map; 1 big; 2 huge Robinson; 3 big Robinson at its true shape, on the right (flat maps use 1 instead)
 static int big_mode(void) { return s_set.map_proj && s_set.big_map >= 2 ? s_set.big_map : s_set.big_map ? 1 : 0; }
@@ -747,7 +652,7 @@ static void draw_weather_row(int cap) {
   bool stale = !s_data.wx_time || now - s_data.wx_time > 3 * 3600;
   uint8_t col = stale ? C_LGREY : C_WHITE;
   uint8_t icol = stale ? C_LGREY : 0;
-  int16_t t10 = s_set.feels && s_data.feels10 != INT16_MIN ? s_data.feels10 : s_data.temp10;
+  int16_t t10 = shown_temp();
   bool gl = s_set.grey_labels;   // "Grey labels": the degree sign, UV, % and the small icons in grey
   if (t10 == INT16_MIN) strcpy(tb, gl ? "--" : "--°");
   else snprintf(tb, sizeof tb, gl ? "%d" : "%d°", tdeg(t10));
@@ -755,7 +660,6 @@ static void draw_weather_row(int cap) {
   if (s_data.wind >= 0) snprintf(wb, sizeof wb, "%d", wspd(s_data.wind)); else strcpy(wb, "--");
   if (s_data.rain >= 0) snprintf(rb, sizeof rb, gl ? "%d" : "%d%%", s_data.rain); else strcpy(rb, gl ? "--" : "--%");
   uint8_t lc = gl ? C_LGREY : col, li = gl ? C_LGREY : icol;
-  int wl = s_data.wind < 0 ? 1 : s_data.wind < 6 ? 0 : s_data.wind < 20 ? 1 : s_data.wind < 39 ? 2 : 3;
   bool arrow = s_data.wdir >= 0 && s_data.wind >= 1;
   Item it[4];
   // feels-like has no label (the user picked the setting); if the row is too wide the arrow goes
@@ -764,7 +668,7 @@ static void draw_weather_row(int cap) {
     it[0] = (Item){.p = {ICONC(weather_icon(), icol), TEXTC(FONT_ROW, tb, col)}, .n = 2};
     if (gl) it[0].p[it[0].n++] = TEXTC(FONT_ROW, "°", lc);
     it[1] = (Item){.p = {TEXTC(FONT_SMALL, "UV", lc), TEXTC(FONT_ROW, uvb, col)}, .n = 2};
-    it[2] = (Item){.p = {ICONC(IC_WIND0 + wl, li), TEXTC(FONT_ROW, wb, col)}, .n = 2};
+    it[2] = (Item){.p = {ICONC(wind_icon(), li), TEXTC(FONT_ROW, wb, col)}, .n = 2};
     if (arrow) it[2].p[it[2].n++] = SPACE(10);
     it[3] = (Item){.p = {ICONC(IC_UMBRELLA, stale ? icol : rain_soon() ? 0xDB : icol), TEXTC(FONT_ROW, rb, col)}, .n = 2};
     if (gl) it[3].p[it[3].n++] = TEXTC(FONT_ROW, "%", lc);
@@ -784,23 +688,6 @@ static void draw_weather_row(int cap) {
   }
 }
 
-// Tide height between two known extremes, 0 (low) .. 1000 (high), by cosine interpolation.
-static int tide_level(time_t t, bool *ok) {
-  for (int i = 0; i + 1 < s_data.ntide; i++) {
-    if (t < s_data.tide_t[i] || t > s_data.tide_t[i + 1]) continue;
-    int32_t span = s_data.tide_t[i + 1] - s_data.tide_t[i];
-    if (span <= 0) break;
-    int32_t a = (int32_t)((int64_t)(t - s_data.tide_t[i]) * (TRIG_MAX_ANGLE / 2) / span);
-    int c = cos_lookup(a) * 500 / TRIG_MAX_RATIO;              // 500 .. -500 across the half wave
-    bool from_hi = (s_data.tide_hi >> i) & 1;
-    *ok = true;
-    return from_hi ? 500 + c : 500 - c;
-  }
-  *ok = false;
-  return 0;
-}
-// Small tide gauge: half a tide wave from low (left) to high (right). The tick shows where the tide is
-// now: it moves right while the tide rises and left while it falls, and jumps at each high or low.
 // Mini tide chart: 24 hours starting 2 hours before the last high or low, so you see the water turn.
 // It jumps forward when the next high or low passes. Ticks every 6 hours by the clock, white line = now.
 #define TIDE_LEAD (2 * 3600)
@@ -1222,8 +1109,8 @@ static const WorldCity *world_city(int i) {
 static int rotation_index(void);
 // A view's title on the left and the current time on the right; the line under them is split into seven,
 // one part for each view in turn, with this view's part lit to show where you are.
-static void view_title(const char *left, const char *right) {
-  (void)right;
+// Title at the left, the time at the right and the position marker (one part per view) under them.
+static void view_title(const char *left) {
   gfx_text(FONT_ROW, P * 4, 3, left, C_WHITE);
   char t[8];
   fmt_clock(t, sizeof t, time(NULL), false);
@@ -1239,9 +1126,8 @@ static void lr(int cap, const char *l, const char *r, uint8_t cl, uint8_t cr) { 
   gfx_text(FONT_ROW, R * 4 - gfx_text_width_q(FONT_ROW, r), cap, r, cr);
 }
 static void date_str(char *b, size_t n, time_t t) {
-  static const char *days[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
   struct tm *tm = localtime(&t);
-  snprintf(b, n, "%s %d", days[tm->tm_wday], tm->tm_mday);
+  snprintf(b, n, "%s %d", DAYS[tm->tm_wday], tm->tm_mday);
 }
 
 // World clocks: big map with the chosen city marked, its time, and the other cities below.
@@ -1281,7 +1167,7 @@ static void wx_graph(int x0, int x1, int top, int bot, bool labels, bool stale) 
     int8_t v = s_wx.h_temp[i0 + i];
     if (v == -128) { px = -1; continue; }
     int x = x0 + i * w / (n - 1);
-    int y = bot - inset - (v - lo) * (bot - top - 2 * inset) / (hi - lo) + (labels ? 0 : 0);
+    int y = bot - inset - (v - lo) * (bot - top - 2 * inset) / (hi - lo);
     if (px >= 0) gfx_line(px, py, x, y, tc);
     px = x; py = y;
   }
@@ -1306,7 +1192,7 @@ static void draw_wx_graph_row(int cap, bool tall) {
   time_t now = time(NULL);
   bool stale = !s_data.wx_time || now - s_data.wx_time > 3 * 3600;
   uint8_t col = stale ? C_LGREY : C_WHITE;
-  int16_t t10 = s_set.feels && s_data.feels10 != INT16_MIN ? s_data.feels10 : s_data.temp10;
+  int16_t t10 = shown_temp();
   if (t10 == INT16_MIN) strcpy(tb, "--°");
   else snprintf(tb, sizeof tb, "%d°", tdeg(t10));
   // fixed slot wide enough for "-12°" so the graph never jumps
@@ -1329,7 +1215,8 @@ static void draw_wx_graph_row(int cap, bool tall) {
 enum { IT_NONE, IT_BATT, IT_BATT_LEFT, IT_PHONE, IT_PHONE_LEFT, IT_BT, IT_HEART, IT_STEPS, IT_SLEEP, IT_TEMP, IT_UV,
        IT_WIND, IT_RAIN, IT_SUNRISE, IT_SUNSET, IT_SUN_NEXT, IT_DAYLIGHT, IT_SECOND, IT_TIDE_NEXT, IT_TIDE_HI, IT_TIDE_LO,
        IT_ELEV, IT_N };
-typedef struct { int8_t icon; uint8_t kind; uint8_t icol; char txt[12]; } RowItem;   // kind: 0 icon, 1 UV label, 2 battery, 3 phone, 4 icon only, 5 red text only
+enum { K_ICON, K_LABEL, K_WATCH, K_PHONE, K_ICON_ONLY, K_RED };   // drawn before the text: an icon, a small label (UV, ALT), a battery; or no text; or red text alone
+typedef struct { int8_t icon; uint8_t kind; uint8_t icol; char txt[12]; } RowItem;
 static bool s_pop_ctx;   // true while map pop-ups are laid out and drawn (they shorten some values)
 static void sun_event(time_t now, int which, int *icon, char *b, size_t n) {   // which: 0 sunrise, 1 sunset, 2 next of either
   strcpy(b, "--:--"); *icon = which == 1 ? IC_SUN_DOWN : IC_SUN_UP;
@@ -1365,18 +1252,18 @@ static bool item_get(int id, RowItem *it) {
   int icon = -1;
   char *b = it->txt;
   size_t n = sizeof it->txt;
-  it->kind = 0; it->icol = 0; b[0] = 0;
+  it->kind = K_ICON; it->icol = 0; b[0] = 0;
   switch (id) {
-    case IT_BATT: it->kind = 2; tl_text(0, b, n); break;
-    case IT_BATT_LEFT: it->kind = 2; tl_text(1, b, n); break;
-    case IT_PHONE: if (s_phone_pct < 0) return false; it->kind = 3; tl_text(2, b, n); break;
-    case IT_PHONE_LEFT: if (s_phone_pct < 0) return false; it->kind = 3; tl_text(3, b, n); break;
-    case IT_BT: if (!s_bt) return false; it->kind = 4; icon = IC_BT; break;
+    case IT_BATT: it->kind = K_WATCH; tl_text(0, b, n); break;
+    case IT_BATT_LEFT: it->kind = K_WATCH; tl_text(1, b, n); break;
+    case IT_PHONE: if (s_phone_pct < 0) return false; it->kind = K_PHONE; tl_text(2, b, n); break;
+    case IT_PHONE_LEFT: if (s_phone_pct < 0) return false; it->kind = K_PHONE; tl_text(3, b, n); break;
+    case IT_BT: if (!s_bt) return false; it->kind = K_ICON_ONLY; icon = IC_BT; break;
     case IT_HEART: {
       HealthValue hr = health_service_peek_current_value(HealthMetricHeartRateBPM);
       if (hr > 0) snprintf(b, n, "%d", (int)hr); else strcpy(b, "--");
       icon = IC_HEART;
-      if (s_pop_ctx && hr >= 100) it->kind = 5;   // on the map: 100+ in red, without the heart
+      if (s_pop_ctx && hr >= 100) it->kind = K_RED;   // on the map: 100+ in red, without the heart
       break;
     }
     case IT_STEPS:
@@ -1387,17 +1274,17 @@ static bool item_get(int id, RowItem *it) {
       break;
     case IT_SLEEP:
       icon = IC_SLEEP; health_refresh();
-      if (s_hc.sleep > 0) snprintf(b, n, "%dh%02d", (int)(s_hc.sleep / 3600), (int)((s_hc.sleep % 3600) / 60)); else strcpy(b, "-h--");
+      fmt_sleep(b, n, s_hc.sleep);
       break;
     case IT_TEMP: {
       icon = weather_icon();
-      int16_t t10 = s_set.feels && s_data.feels10 != INT16_MIN ? s_data.feels10 : s_data.temp10;
+      int16_t t10 = shown_temp();
       if (t10 == INT16_MIN) strcpy(b, "--°"); else snprintf(b, n, "%d°", tdeg(t10));
       break;
     }
-    case IT_UV: it->kind = 1; if (s_data.uv >= 0) snprintf(b, n, "%d", s_data.uv); else strcpy(b, "-"); break;
+    case IT_UV: it->kind = K_LABEL; if (s_data.uv >= 0) snprintf(b, n, "%d", s_data.uv); else strcpy(b, "-"); break;
     case IT_WIND:
-      icon = IC_WIND0 + (s_data.wind < 0 ? 1 : s_data.wind < 6 ? 0 : s_data.wind < 20 ? 1 : s_data.wind < 39 ? 2 : 3);
+      icon = wind_icon();
       if (s_data.wind >= 0) snprintf(b, n, "%d", wspd(s_data.wind)); else strcpy(b, "--");
       break;
     case IT_RAIN:
@@ -1419,7 +1306,7 @@ static bool item_get(int id, RowItem *it) {
     case IT_TIDE_HI: next_tide(now, 1, &icon, b, n); break;
     case IT_TIDE_LO: next_tide(now, 2, &icon, b, n); break;
     case IT_ELEV:
-      it->kind = 1;
+      it->kind = K_LABEL;
       if (s_data.elev == INT16_MIN) strcpy(b, "--m");
       else if (s_set.units) snprintf(b, n, "%dft", (int)(s_data.elev * 328 / 100));
       else snprintf(b, n, "%dm", s_data.elev);
@@ -1431,48 +1318,77 @@ static bool item_get(int id, RowItem *it) {
 }
 static const char *item_label(int id) { return id == IT_UV ? "UV" : id == IT_ELEV ? "ALT" : NULL; }
 static int item_w(int id, const RowItem *it) {
-  int iw = it->kind == 5 ? 0 : it->kind == 2 || it->kind == 3 ? 10 : it->kind == 1 ? gfx_text_width_q(FONT_SMALL, item_label(id)) / 4 + 1 : gfx_icon_w(it->icon) + (it->kind == 4 ? 0 : 1);
-  return iw + (it->kind == 4 ? 0 : gfx_text_width_q(FONT_ROW, it->txt) / 4);
+  int iw = it->kind == K_RED ? 0 : it->kind == K_WATCH || it->kind == K_PHONE ? 10 : it->kind == K_LABEL ? gfx_text_width_q(FONT_SMALL, item_label(id)) / 4 + 1 : gfx_icon_w(it->icon) + (it->kind == K_ICON_ONLY ? 0 : 1);
+  return iw + (it->kind == K_ICON_ONLY ? 0 : gfx_text_width_q(FONT_ROW, it->txt) / 4);
 }
 // fg is the text colour: white on the black rows, black on the white date row (icons then turn black too,
 // except coloured ones such as the red heart; grey "old data" turns dark grey so it still reads on white).
 static void item_draw_fg(int id, const RowItem *it, int x, int cap, uint8_t fg) {
   int iw;
   bool onw = fg == C_BLACK;
-  uint8_t tc = onw && it->kind == 0 && it->icol == C_LGREY ? C_DGREY : fg;
-  if (it->kind == 5) { iw = 0; if (!onw) tc = C_RED; }
-  else if (it->kind == 2) { draw_battery_icon(x, cap, s_batt.charge_percent, s_batt.is_charging); iw = 10; }
-  else if (it->kind == 3) { draw_phone_icon(x, cap, s_phone_pct, s_phone_chg); iw = 10; }
-  else if (it->kind == 1) { gfx_text(FONT_SMALL, x * 4, cap + 3, item_label(id), fg); iw = gfx_text_width_q(FONT_SMALL, item_label(id)) / 4 + 1; }
+  uint8_t tc = onw && it->kind == K_ICON && it->icol == C_LGREY ? C_DGREY : fg;
+  if (it->kind == K_RED) { iw = 0; if (!onw) tc = C_RED; }
+  else if (it->kind == K_WATCH) { draw_battery_icon(x, cap, s_batt.charge_percent, s_batt.is_charging); iw = 10; }
+  else if (it->kind == K_PHONE) { draw_phone_icon(x, cap, s_phone_pct, s_phone_chg); iw = 10; }
+  else if (it->kind == K_LABEL) { gfx_text(FONT_SMALL, x * 4, cap + 3, item_label(id), fg); iw = gfx_text_width_q(FONT_SMALL, item_label(id)) / 4 + 1; }
   else {
     if (onw) gfx_icon_tinted(it->icon, x, it->icon == IC_HEART ? cap + 1 : cap, it->icol && it->icol != C_LGREY ? it->icol : tc);
     else if (it->icol) gfx_icon_tinted(it->icon, x, it->icon == IC_HEART ? cap + 1 : cap, it->icol);
     else gfx_icon(it->icon, x, it->icon == IC_HEART ? cap + 1 : cap);
     iw = gfx_icon_w(it->icon) + 1;
   }
-  if (it->kind != 4) gfx_text(FONT_ROW, (x + iw) * 4, cap, it->txt, tc);
+  if (it->kind != K_ICON_ONLY) gfx_text(FONT_ROW, (x + iw) * 4, cap, it->txt, tc);
 }
 static void item_draw(int id, const RowItem *it, int x, int cap) { item_draw_fg(id, it, x, cap, C_WHITE); }
+// The status row (the 4th row by default on the big map): battery, Bluetooth + time left, a third item
+// picked in settings (the other battery by default, shown only when known) and heart rate at the right.
+// The third item moves left if it's wide.
+static void draw_status_row(int cap) {
+  static const uint8_t THIRD[] = {IT_NONE, IT_STEPS, IT_SECOND, IT_TEMP, IT_SUN_NEXT, IT_NONE, IT_UV, IT_WIND, IT_RAIN,
+                                  IT_TIDE_NEXT, IT_SLEEP, IT_DAYLIGHT, IT_SUNRISE, IT_SUNSET};   // by the STATUS_X setting
+  int id = s_set.status_x < ARRAY_LENGTH(THIRD) ? THIRD[s_set.status_x] : IT_NONE;
+  if (s_set.status_x == 0 && s_phone_pct >= 0) id = s_set.tla >= 2 ? IT_BATT : IT_PHONE;   // the battery the first item doesn't show
+  RowItem third, heart;
+  bool extra = item_get(id, &third);
+  item_get(IT_HEART, &heart);
+  int heart_x = R - gfx_text_width_q(FONT_ROW, heart.txt) / 4 - 11;
+  int w3 = extra ? item_w(id, &third) : 0;
+  int x3 = 104;
+  if (x3 + w3 > heart_x - 5) x3 = heart_x - 5 - w3;
+  int x2 = extra ? 52 : 72;
+  if (extra && x2 > x3 - 46) x2 = x3 - 46;
+  if (s_set.tla >= 2) draw_phone_icon(P, cap, s_phone_pct, s_phone_chg);
+  else draw_battery_icon(P, cap, s_batt.charge_percent, s_batt.is_charging);
+  char a[12];
+  tl_text(s_set.tla, a, sizeof a);
+  gfx_text(FONT_ROW, (P + 10) * 4, cap, a, C_WHITE);
+  if (s_set.tlb == 0) draw_battery_icon(x2, cap, s_batt.charge_percent, s_batt.is_charging);   // the icon matches the value
+  else if (s_set.tlb == 2) draw_phone_icon(x2, cap, s_phone_pct, s_phone_chg);
+  else if (s_bt) gfx_icon(IC_BT, x2, cap);
+  tl_text(s_set.tlb, a, sizeof a);
+  gfx_text(FONT_ROW, (x2 + 10) * 4, cap, a, C_WHITE);
+  if (extra) item_draw(id, &third, x3, cap);
+  gfx_text(FONT_ROW, (heart_x + 11) * 4, cap, heart.txt, C_WHITE);
+  gfx_icon(IC_HEART, heart_x, cap + 1);
+}
 // ---- the date row under the time: a left and a right slot, each a date piece (DP_*) or any item
 // from the custom row list (DATE_ITEM + IT_*), drawn black on white. Values come from the settings page.
 enum { DP_NONE, DP_WDAY, DP_WEEKDAY, DP_ISO, DP_D_MON, DP_MON_D, DP_DMY, DP_MDY, DP_D_MON_Y, DP_WDAY_D, DP_WEEK, DP_DOY, DP_N };
 #define DATE_ITEM 100
 static void date_piece(int p, const struct tm *tm, char *b, size_t n) {
-  static const char *days[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
   static const char *daysl[] = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
-  static const char *mons[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
   int yr = tm->tm_year + 1900, mo = tm->tm_mon + 1, md = tm->tm_mday;
   b[0] = 0;
   switch (p) {
-    case DP_WDAY: snprintf(b, n, "%s", days[tm->tm_wday]); break;
+    case DP_WDAY: snprintf(b, n, "%s", DAYS[tm->tm_wday]); break;
     case DP_WEEKDAY: snprintf(b, n, "%s", daysl[tm->tm_wday]); break;
     case DP_ISO: snprintf(b, n, "%04d-%02d-%02d", yr, mo, md); break;
-    case DP_D_MON: snprintf(b, n, "%d %s", md, mons[mo - 1]); break;
-    case DP_MON_D: snprintf(b, n, "%s %d", mons[mo - 1], md); break;
+    case DP_D_MON: snprintf(b, n, "%d %s", md, MONTHS[mo - 1]); break;
+    case DP_MON_D: snprintf(b, n, "%s %d", MONTHS[mo - 1], md); break;
     case DP_DMY: snprintf(b, n, "%02d/%02d/%02d", md, mo, yr % 100); break;
     case DP_MDY: snprintf(b, n, "%02d/%02d/%02d", mo, md, yr % 100); break;
-    case DP_D_MON_Y: snprintf(b, n, "%d %s %04d", md, mons[mo - 1], yr); break;
-    case DP_WDAY_D: snprintf(b, n, "%s %d", days[tm->tm_wday], md); break;
+    case DP_D_MON_Y: snprintf(b, n, "%d %s %04d", md, MONTHS[mo - 1], yr); break;
+    case DP_WDAY_D: snprintf(b, n, "%s %d", DAYS[tm->tm_wday], md); break;
     case DP_WEEK: { char w[4]; strftime(w, sizeof w, "%V", tm); snprintf(b, n, "W%s", w); break; }   // ISO week number
     case DP_DOY: snprintf(b, n, "D%03d", tm->tm_yday + 1); break;
   }
@@ -1576,14 +1492,14 @@ static const char *item_widest(int id) {
 static int item_w_fixed(int id, const RowItem *it) {
   int w = item_w(id, it);
   const char *wide = item_widest(id);
-  if (wide && it->kind != 4) {
+  if (wide && it->kind != K_ICON_ONLY) {
     RowItem t = *it;
     strncpy(t.txt, wide, sizeof t.txt - 1); t.txt[sizeof t.txt - 1] = 0;
     int w2 = item_w(id, &t);
     if (id == IT_HEART && s_pop_ctx) {   // on the map 100+ drops the heart, so the widest is the wider of "heart 88" and "188"
       RowItem u = *it, v = *it;
-      if (u.kind == 5) u.kind = 0;
-      strcpy(u.txt, "88"); v.kind = 5; strcpy(v.txt, "188");
+      if (u.kind == K_RED) u.kind = K_ICON;
+      strcpy(u.txt, "88"); v.kind = K_RED; strcpy(v.txt, "188");
       int a = item_w(id, &u), b = item_w(id, &v);
       w2 = a > b ? a : b;
     }
@@ -1793,7 +1709,7 @@ static void draw_world_view(void) {
   map_draw_scaled(0, 0, W, BIG_H - 2, &s_astro, c != NULL, c ? c->lat_e2 / 100.0 : 0, c ? c->lon_e2 / 100.0 : 0);
   g_map_npts = 0;
   if (!c) { gfx_text(FONT_ROW, P * 4, 100, "Waiting for phone", C_WHITE); return; }
-  int off = (c->next && now >= c->next) ? c->off2 : c->off;
+  int off = city_off_now(c, now);
   int loc_off0 = (int)(localtime(&now)->tm_gmtoff / 60);
   if (s_world_utc || off != loc_off0) tz_zone_draw(0, 0, W, BIG_H - 2, off);   // once you step away from your own zone
   time_t ct = now + off * 60;
@@ -1805,7 +1721,6 @@ static void draw_world_view(void) {
     // stepped away from your own zone: the date row names the place and its day, as "Tokyo  Mon 21"
     int y = BIG_H - 1;
     gfx_fill(1, y + BOX_LINE_Y + 1, W - 2, y + BOX_H - 3, C_WHITE);
-    static const char *DAYS[7] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
     char dr[12], nm[24];
     snprintf(dr, sizeof dr, "%s %d", DAYS[g.tm_wday], g.tm_mday);
     int wr = gfx_text_width_q(FONT_DATE, dr);
@@ -1829,8 +1744,7 @@ static void draw_world_view(void) {
   else {
     time_t nl = c->next + c->off2 * 60;   // the change, in the city's new local time
     struct tm *q = gmtime(&nl);
-    static const char *MON[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
-    snprintf(dst, sizeof dst, "DST %s till %d %s", c->off2 < c->off ? "on" : "off", q->tm_mday, MON[q->tm_mon]);
+    snprintf(dst, sizeof dst, "DST %s till %d %s", c->off2 < c->off ? "on" : "off", q->tm_mday, MONTHS[q->tm_mon]);
   }
   // three rows below: the city line, then two picked in settings (other cities, daylight saving, or any face row)
   int others[5], no = 0;
@@ -1853,7 +1767,7 @@ static void draw_world_view(void) {
       int j = (r == WROW_CITIES2 ? 2 : 0) + col;
       if (j >= no) break;
       const WorldCity *k = &s_world.c[others[j]];
-      int o = (k->next && now >= k->next) ? k->off2 : k->off;
+      int o = city_off_now(k, now);
       time_t kt = now + o * 60;
       struct tm *q = gmtime(&kt);
       char nm[4] = {k->code[0], k->code[1], k->code[2], 0};
@@ -1899,7 +1813,7 @@ static void draw_sun_view(void) {
   time_t now = time(NULL);
   char d[16], b[24], c2[24];
   date_str(d, sizeof d, now);
-  view_title("SUN & MOON", d);
+  view_title("SUN & MOON");
   double lat = s_data.lat_e4 / 1e4, lon = s_data.lon_e4 / 1e4;
   struct tm noon = *localtime(&now);
   noon.tm_hour = 12; noon.tm_min = 0; noon.tm_sec = 0;
@@ -1965,7 +1879,7 @@ static void draw_weather_view(void) {
   bool stale = !s_data.wx_time || now - s_data.wx_time > 3 * 3600;
   if (s_data.wx_time) { fmt_clock(u, sizeof u, s_data.wx_time, false); } else strcpy(u, "--");
   snprintf(b, sizeof b, "at %s", u);
-  view_title("WEATHER", b);
+  view_title("WEATHER");
   uint8_t col = stale ? C_LGREY : C_WHITE;
   gfx_icon_tinted(weather_icon(), P, 30, stale ? C_LGREY : C_WHITE);
   if (s_data.temp10 != INT16_MIN) snprintf(b, sizeof b, "%d°", tdeg(s_data.temp10));
@@ -2038,7 +1952,7 @@ static void draw_health_view(void) {
   time_t now = time(NULL);
   char d[16], b[32];
   date_str(d, sizeof d, now);
-  view_title("HEALTH", d);
+  view_title("HEALTH");
   health_refresh();
   int goal = s_set.step_goal ? s_set.step_goal : 10000;
   snprintf(b, sizeof b, "%d / %d", (int)s_hc.steps, goal);
@@ -2091,7 +2005,7 @@ static void draw_tides_view(void) {
   time_t now = time(NULL);
   char d[16], b[24];
   date_str(d, sizeof d, now);
-  view_title("TIDES", d);
+  view_title("TIDES");
   int gx0 = P, gx1 = R, gt = 40, gb = 140;
   if (s_data.ntide < 2) { gfx_text(FONT_ROW, P * 4, 80, s_data.tide_stale ? "Tides are out of date" : "No sea nearby", C_LGREY); return; }
   time_t t0 = now - 2 * 3600, t1 = now + 24 * 3600;
@@ -2168,7 +2082,7 @@ static void draw_cal_view(void) {
   static const char *mon[] = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
   char b[24];
   snprintf(b, sizeof b, "%s %d", mon[tm.tm_mon], tm.tm_year + 1900);
-  view_title(b, NULL);
+  view_title(b);
   static const char *wd[] = {"Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"};
   for (int c = 0; c < 7; c++) {
     int cx4 = P * 4 + ((R - P) * 4 * (2 * c + 1)) / 14;
@@ -2414,7 +2328,7 @@ static void draw_bigcompass_view(void) {
     }
     int dx = s_tilt_x * (gr - 6) / 1000, dy = -s_tilt_y * (gr - 6) / 1000;
     int m = dx * dx + dy * dy, lim = (gr - 6) * (gr - 6);
-    if (m > lim) { int q = 1; while ((q + 1) * (q + 1) * lim <= m * 1) q++; dx /= q; dy /= q; }
+    if (m > lim) { int q = 1; while ((q + 1) * (q + 1) * lim <= m) q++; dx /= q; dy /= q; }
     gfx_fill(cx + dx - 2, gy + dy - 2, cx + dx + 2, gy + dy + 2, C_WHITE);
   }
   draw_compass_lcd(ok, heading);
@@ -2583,7 +2497,11 @@ static void view_off(void *ctx) {
   light_enable(false);   // hand the backlight back to the system
   layer_mark_dirty(s_canvas);
 }
-static void close_all(void);
+// Close what is open now, instead of waiting for its timer.
+static void close_view(void) { if (!s_view) return; if (s_view_timer) app_timer_cancel(s_view_timer); view_off(NULL); }
+static void close_compass(void) { if (!s_compass_on) return; if (s_compass_timer) app_timer_cancel(s_compass_timer); compass_off(NULL); }
+static void close_calendar(void) { if (!s_cal_on) return; if (s_cal_timer) app_timer_cancel(s_cal_timer); cal_off(NULL); }
+static void close_all(void) { close_view(); close_compass(); close_calendar(); }
 // "Rotate through all views": each use opens the next view in this order; after the last, back to the face.
 static const uint8_t ROTATION[] = {A_WORLD, A_CAL, A_SUN, A_WEATHER, A_HEALTH, A_TIDES, A_BIGCOMPASS, A_APPS};
 #define ROT_N ((int)sizeof ROTATION - (LL_APP ? 0 : 1))   // the app grid is last, and only in the app
@@ -2592,14 +2510,13 @@ static int rotation_index(void) {
   return -1;
 }
 static int rotate_next(void) {
-  int n = ROT_N, k = -1;
-  for (int i = 0; i < n; i++) if (s_view == ROTATION[i]) k = i;
-  return k + 1 < n ? ROTATION[k + 1] : A_NONE;
+  int k = rotation_index() + 1;
+  return k < ROT_N ? ROTATION[k] : A_NONE;
 }
 static void open_view(int a) {
   if (a == A_ROTATE) { a = rotate_next(); if (a == A_NONE) { close_all(); return; } }
   if (a == A_WEEKS || a == A_COMPASS) {   // these two draw on the face, so leave any full-screen view first
-    if (s_view) { if (s_view_timer) app_timer_cancel(s_view_timer); view_off(NULL); }
+    close_view();
     if (a == A_WEEKS) show_calendar(); else show_compass();
     return;
   }
@@ -2614,7 +2531,7 @@ static void open_view(int a) {
       compass_service_set_heading_filter(DEG_TO_TRIGANGLE(1));
     }
   }
-  if (s_view == A_BIGCOMPASS && a != A_BIGCOMPASS) { if (s_view_timer) app_timer_cancel(s_view_timer); view_off(NULL); }
+  if (s_view == A_BIGCOMPASS && a != A_BIGCOMPASS) close_view();
   s_view = a;
   uint32_t ms = (s_set.view_secs ? s_set.view_secs : 60) * 1000;
   if (s_set.view_light) light_enable(true);
@@ -2623,11 +2540,6 @@ static void open_view(int a) {
 }
 // Watch faces get no touch for now (Pebble keeps touch to watch apps), so a wrist flick opens the one
 // screen picked in settings, and another flick closes it. It also closes on its own after its time.
-static void close_all(void) {
-  if (s_view) { if (s_view_timer) app_timer_cancel(s_view_timer); view_off(NULL); }
-  if (s_compass_on) { if (s_compass_timer) app_timer_cancel(s_compass_timer); compass_off(NULL); }
-  if (s_cal_on) { if (s_cal_timer) app_timer_cancel(s_cal_timer); cal_off(NULL); }
-}
 // Companion app: close back to the face after a while with no touch, flick or button (setting).
 static AppTimer *s_quit_timer;
 static void quit_now(void *ctx) { s_quit_timer = NULL; window_stack_pop_all(false); }
@@ -2665,7 +2577,7 @@ static void touch_handler(const TouchEvent *e, void *ctx) {
     if (s_view == A_BIGCOMPASS && abs(x0 - 100) < 45 && abs(y0 - 116) < 45) {   // the middle: show or hide the calibration guide
       guide_set(!s_guide, false); open_view(A_BIGCOMPASS); return;
     }
-    if (s_view) { if (s_view_timer) app_timer_cancel(s_view_timer); view_off(NULL); return; }
+    if (s_view) { close_view(); return; }
     if (s_compass_on) {   // the small compass: a tap on it opens the full-screen compass, anywhere else closes it
       int size = PLATE_SIZE;
       if (x0 < size && y0 >= s_block_y && y0 < s_block_y + size) { open_view(A_BIGCOMPASS); return; }
@@ -2697,8 +2609,8 @@ static void apply_inputs(void) {
   bool want_tap = s_set.flick[0] != 0, want_touch = (any || LL_APP) && touch_service_is_enabled();
   if (want_tap != tap_on) { if (want_tap) accel_tap_service_subscribe(tap_handler); else accel_tap_service_unsubscribe(); tap_on = want_tap; }
   if (want_touch != touch_on) { if (want_touch) touch_service_subscribe(touch_handler, NULL); else touch_service_unsubscribe(); touch_on = want_touch; }
-  if (!want_touch && s_view && !LL_APP) { if (s_view_timer) app_timer_cancel(s_view_timer); view_off(NULL); }
-  if (!want_tap && s_compass_on && !want_touch) { if (s_compass_timer) app_timer_cancel(s_compass_timer); compass_off(NULL); }
+  if (!want_touch && !LL_APP) close_view();
+  if (!want_tap && !want_touch) close_compass();
 }
 
 // ---------------------------------------------------------------- phone messages
@@ -2713,6 +2625,16 @@ static int32_t tint(Tuple *t) {
 // Everything from the phone is range-checked before use, so a bad or corrupted message can't index
 // past a table or draw garbage. Out-of-range values fall back to the default or to "unknown".
 static int32_t clampi(int32_t v, int32_t lo, int32_t hi, int32_t dflt) { return v < lo || v > hi ? dflt : v; }
+// A city as the phone packs it: code[4], name[12], lat_e2, lon_e2, off, off2 (int16), next (int32).
+#define CITY_BYTES 28
+_Static_assert(sizeof(WorldCity) == CITY_BYTES, "WorldCity must match the message layout");
+static void read_city(WorldCity *c, const uint8_t *from) {
+  memcpy(c, from, CITY_BYTES);
+  c->code[3] = 0; c->name[11] = 0;
+  c->off = clampi(c->off, -720, 840, 0); c->off2 = clampi(c->off2, -720, 840, c->off);
+  c->lat_e2 = clampi(c->lat_e2, -9000, 9000, 0); c->lon_e2 = clampi(c->lon_e2, -18000, 18000, 0);
+  if (c->next < 0) c->next = 0;
+}
 
 static void sanitise_settings(void) {
   s_set.compass = clampi(s_set.compass, 0, 1, 0);
@@ -2852,16 +2774,10 @@ static void inbox(DictionaryIterator *it, void *ctx) {
     persist_write_data(K_TIDE_CM, s_tide_cm, sizeof s_tide_cm);
   }
   if ((t = dict_find(it, MESSAGE_KEY_WORLD)) && t->type == TUPLE_BYTE_ARRAY) {
-    // per city: code[4], name[12], lat_e2, lon_e2, off, off2 (int16), next (int32) = 28 bytes
-    int n = t->length / 28;
+    int n = t->length / CITY_BYTES;
     if (n > 6) n = 6;
     for (int i = 0; i < n; i++) {
-      WorldCity *c = &s_world.c[i];
-      memcpy(c, t->value->data + 28 * i, 28);
-      c->code[3] = 0; c->name[11] = 0;
-      c->off = clampi(c->off, -720, 840, 0); c->off2 = clampi(c->off2, -720, 840, c->off);
-      c->lat_e2 = clampi(c->lat_e2, -9000, 9000, 0); c->lon_e2 = clampi(c->lon_e2, -18000, 18000, 0);
-      if (c->next < 0) c->next = 0;
+      read_city(&s_world.c[i], t->value->data + CITY_BYTES * i);
     }
     s_world.n = n;
     persist_write_data(K_WORLD, &s_world, sizeof s_world);
@@ -2879,16 +2795,11 @@ static void inbox(DictionaryIterator *it, void *ctx) {
     if (s_view == A_APPS) layer_mark_dirty(s_canvas);
   }
   if ((t = dict_find(it, MESSAGE_KEY_CASIO)) && t->type == TUPLE_BYTE_ARRAY && t->length >= 2) {
-    // first byte: index of the first city here, second: total; then 28 bytes per city as for WORLD
-    int start = t->value->data[0], total = t->value->data[1], n = (t->length - 2) / 28;
+    // first byte: index of the first city here, second: total; then the cities
+    int start = t->value->data[0], total = t->value->data[1], n = (t->length - 2) / CITY_BYTES;
     if (total > CASIO_MAX) total = CASIO_MAX;
     for (int i = 0; i < n && start + i < total; i++) {
-      WorldCity *c = &s_casio.c[start + i];
-      memcpy(c, t->value->data + 2 + 28 * i, 28);
-      c->code[3] = 0; c->name[11] = 0;
-      c->off = clampi(c->off, -720, 840, 0); c->off2 = clampi(c->off2, -720, 840, c->off);
-      c->lat_e2 = clampi(c->lat_e2, -9000, 9000, 0); c->lon_e2 = clampi(c->lon_e2, -18000, 18000, 0);
-      if (c->next < 0) c->next = 0;
+      read_city(&s_casio.c[start + i], t->value->data + 2 + CITY_BYTES * i);
     }
     if (start + n >= total) {   // the last part: keep the whole list
       s_casio.n = total;
@@ -3071,7 +2982,6 @@ static void deinit(void) {
   health_service_events_unsubscribe();
   compass_service_unsubscribe();
   window_destroy(s_win);
-  map_deinit();
   gfx_deinit();
 }
 

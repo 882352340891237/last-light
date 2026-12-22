@@ -33,7 +33,6 @@ static uint8_t s_cities[3 * 260];
 static int s_ncities = -1;
 static uint8_t s_loaded_dark = 255;
 static MapOptions s_opt;
-static bool s_dirty = true;
 
 static void load_colours(void) {
   if (s_opt.dark == s_loaded_dark) return;
@@ -54,30 +53,16 @@ void map_set_clouds(const uint8_t *grid, int n) {
   memcpy(s_cloud, grid, n);
   s_have_cloud = true;
 }
-void map_clear_clouds(void) { s_have_cloud = false; }
 
 int g_sun_sx = -1000, g_sun_sy;
-// The sun marker; in the 3D style a ball: white highlight up and to the right, pale yellow, orange rim.
-static void sun_mark(int x, int y) {
-  gfx_icon(IC_SUNMARK, x, y);
-  if (!s_opt.sun3d) return;
-  int r = gfx_icon_w(IC_SUNMARK) / 2;
-  for (int j = -r; j <= r; j++) for (int i = -r; i <= r; i++) {
-    if (4 * (i * i + j * j) > (2 * r + 1) * (2 * r + 1) - 2) continue;
-    int qx = 10 * i - 10, qy = 10 * j + 12, q2 = qx * qx + qy * qy;   // distance from the highlight, x10
-    gfx_pixel(x + r + i, y + r + j, q2 < 256 ? 0xFF : q2 < 1156 ? 0xFE : 0xF8);
-  }
-}
-void map_init(void) { load_colours(); }
 
-void map_deinit(void) {}
+void map_init(void) { load_colours(); }
 
 void map_set_options(const MapOptions *o) {
   if (o->proj != s_opt.proj) { s_snow_doy = -1; s_ncities = -1; }
   s_opt = *o;
   if (s_opt.dark > 5) s_opt.dark = 1;
   load_colours();
-  s_dirty = true;
 }
 
 static ResHandle map_res(void) {
@@ -112,8 +97,6 @@ static void build_snow(int doy) {
   s_snow_doy = doy;
 }
 
-static inline int32_t q16_sin(int32_t a) { return sin_lookup(a); }
-static inline int32_t q16_cos(int32_t a) { return cos_lookup(a); }
 static int32_t ang_e4(int32_t deg_e4) {   // degrees x 1e4 -> Pebble angle
   int64_t a = (int64_t)deg_e4 * TRIG_MAX_ANGLE / 3600000;
   a %= TRIG_MAX_ANGLE;
@@ -156,7 +139,7 @@ void map_update(time_t now, const AstroState *a) {
   if (s_opt.snow && lt->tm_yday != s_snow_doy) build_snow(lt->tm_yday);
   ResHandle h = map_res();
   int32_t ad = ang_e4((int32_t)(a->sun_dec * 10000));
-  int32_t sd = q16_sin(ad), cd = q16_cos(ad);
+  int32_t sd = sin_lookup(ad), cd = cos_lookup(ad);
   int32_t slon_e4 = (int32_t)(a->sun_lon * 10000);
   const uint8_t *lut = s_colours + (s_opt.style == 3 ? 585 : s_opt.style == 2 ? 270 : s_opt.style ? 135 : 0);
   bool atlas = s_opt.style == 2, clouds = s_opt.clouds && s_have_cloud;
@@ -171,7 +154,7 @@ void map_update(time_t now, const AstroState *a) {
     resource_load_byte_range(h, HDR + 2 * NPIX + y * MAP_W, (uint8_t *)gn, MAP_W);
     uint8_t left = 2;
     int32_t al = ang_e4(row_lat_e4(y));
-    int32_t sl = q16_sin(al), cl = q16_cos(al);
+    int32_t sl = sin_lookup(al), cl = cos_lookup(al);
     int32_t ss = (int32_t)(((int64_t)sl * sd) >> 16);    // sin(lat) sin(dec)
     int32_t cc = (int32_t)(((int64_t)cl * cd) >> 16);    // cos(lat) cos(dec)
     int32_t cs = (int32_t)(((int64_t)cl * sd) >> 16);    // cos(lat) sin(dec)
@@ -182,7 +165,7 @@ void map_update(time_t now, const AstroState *a) {
       if (!(f & F_INSIDE)) { s_cache[i] = C_BLACK; s_inside[i >> 3] &= ~(1 << (i & 7)); above[x] = 2; left = 2; continue; }
       s_inside[i >> 3] |= 1 << (i & 7);
       int32_t hang = ang_e4(pix_lon_e4(x, y) - slon_e4);
-      int32_t ch = q16_cos(hang), sh = q16_sin(hang);
+      int32_t ch = cos_lookup(hang), sh = sin_lookup(hang);
       int32_t up = ss + (int32_t)(((int64_t)cc * ch) >> 16);
       int band = up >= T_DAY ? 0 : up >= T_CIV ? 1 : up >= T_NAU ? 2 : up >= T_AST ? 3 : 4;
       int surf = 0, tint = 0, shade = 0;
@@ -234,7 +217,6 @@ void map_update(time_t now, const AstroState *a) {
       }
     }
   }
-  s_dirty = false;
 }
 
 // ---------------------------------------------------------------- overlay helpers
@@ -356,6 +338,17 @@ static uint8_t cross_col(int i) {
   return r + g + b <= 2 ? C_DGREY : C_WHITE;
 }
 
+// City lights on the night side (atlas look), on the map drawn at x0, y0, w x h from columns sx0..sx0+sw.
+static void city_lights(int x0, int y0, int w, int h, int sx0, int sw) {
+  if (s_opt.style != 2) return;
+  if (s_ncities < 0) load_cities();
+  for (int k = 0; k < s_ncities; k++) {
+    int x = s_cities[3 * k], y = s_cities[3 * k + 1], i = y * MAP_W + x;
+    if (x < MAP_W && y < MAP_H && ((s_night[i >> 3] >> (i & 7)) & 1))
+      gfx_pixel(x0 + (2 * (x - sx0) + 1) * w / (2 * sw), y0 + (2 * y + 1) * h / (2 * MAP_H), s_cities[3 * k + 2] ? C_LYELLOW : C_ORANGE);
+  }
+}
+
 void map_draw(const AstroState *a, bool have_loc, double lat, double lon) {
   gfx_clip(MAP_X, g_map_y, MAP_X + MAP_W - 1, g_map_y + MAP_H - 1);
   for (int y = 0; y < MAP_H; y++)
@@ -384,24 +377,16 @@ void map_draw(const AstroState *a, bool have_loc, double lat, double lon) {
     }
   }
 
-  // city lights on the night side (atlas look)
-  if (s_opt.style == 2) {
-    if (s_ncities < 0) load_cities();
-    for (int k = 0; k < s_ncities; k++) {
-      int x = s_cities[3 * k], y = s_cities[3 * k + 1], i = y * MAP_W + x;
-      if (x < MAP_W && y < MAP_H && ((s_night[i >> 3] >> (i & 7)) & 1))
-        gfx_pixel(MAP_X + x, g_map_y + y, s_cities[3 * k + 2] ? C_LYELLOW : C_ORANGE);
-    }
-  }
+  city_lights(MAP_X, g_map_y, MAP_W, MAP_H, 0, MAP_W);
 
   // sun, wrapping across the map edge
   int sx, sy;
   map_fwd(a->sun_lon, a->sun_dec, &sx, &sy);
   int sw = gfx_icon_w(IC_SUNMARK) / 2;
   if (!s_opt.proj) {
-    for (int o = -MAP_W; o <= MAP_W; o += MAP_W) sun_mark(MAP_X + sx + o - sw, g_map_y + sy - sw);
+    for (int o = -MAP_W; o <= MAP_W; o += MAP_W) gfx_icon(IC_SUNMARK, MAP_X + sx + o - sw, g_map_y + sy - sw);
   } else {
-    sun_mark(MAP_X + sx - sw, g_map_y + sy - sw);
+    gfx_icon(IC_SUNMARK, MAP_X + sx - sw, g_map_y + sy - sw);
   }
   g_sun_sx = MAP_X + sx; g_sun_sy = g_map_y + sy;
   int mx, my;
@@ -422,19 +407,12 @@ void map_draw_scaled_crop(int x0, int y0, int w, int h, int sx0, int sw, const A
     int sy = y * MAP_H / h;
     for (int x = 0; x < w; x++) gfx_pixel(x0 + x, y0 + y, s_cache[sy * MAP_W + sx0 + x * sw / w]);
   }
-  if (s_opt.style == 2) {
-    if (s_ncities < 0) load_cities();
-    for (int k = 0; k < s_ncities; k++) {
-      int x = s_cities[3 * k], y = s_cities[3 * k + 1], i = y * MAP_W + x;
-      if (x < MAP_W && y < MAP_H && ((s_night[i >> 3] >> (i & 7)) & 1))
-        gfx_pixel(x0 + (2 * (x - sx0) + 1) * w / (2 * sw), y0 + (2 * y + 1) * h / (2 * MAP_H), s_cities[3 * k + 2] ? C_LYELLOW : C_ORANGE);
-    }
-  }
+  city_lights(x0, y0, w, h, sx0, sw);
   gfx_clip(x0, y0, x0 + w - 1, y0 + h - 1);
   int sx, sy;
   map_fwd(a->sun_lon, a->sun_dec, &sx, &sy);
   int sun_r = gfx_icon_w(IC_SUNMARK) / 2;
-  sun_mark(x0 + (sx - sx0) * w / s_sw - sun_r, y0 + sy * h / MAP_H - sun_r);
+  gfx_icon(IC_SUNMARK, x0 + (sx - sx0) * w / s_sw - sun_r, y0 + sy * h / MAP_H - sun_r);
   g_sun_sx = x0 + (sx - sx0) * w / s_sw; g_sun_sy = y0 + sy * h / MAP_H;
   int mx, my;   // the moon too, as on the small map
   map_fwd(a->moon_lon, a->moon_dec, &mx, &my);
