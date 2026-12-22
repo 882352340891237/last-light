@@ -71,6 +71,8 @@ var CONFIG = [
       { type: 'select', messageKey: 'BIG_MAP', label: 'Map size', defaultValue: '0',
         options: [{ label: 'Normal (with the top-left items)', value: '0' }, { label: 'Big: full width (row 4 makes way)', value: '1' }, { label: 'Huge Robinson: full width at its true shape (rows 3 and 4 make way)', value: '2' }],
         description: 'With a big or huge map, rows below still choose what goes under it. For battery, Bluetooth and heart rate, pick that row or a custom row. Huge needs the Robinson projection (otherwise it shows as big).' },
+      { type: 'toggle', messageKey: 'BIG_STATUS', label: 'Big and huge maps: show battery, Bluetooth and heart rate', defaultValue: true,
+        description: 'They move from beside the map to the lowest row, unless a row already shows them. Turn off to keep that row as it is.' },
       { type: 'select', messageKey: 'CORNER1', label: 'Big Robinson map: top-left corner', defaultValue: '0', options: ITEMS },
       { type: 'select', messageKey: 'CORNER2', label: 'Big Robinson map: top-right corner', defaultValue: '0', options: ITEMS },
       { type: 'select', messageKey: 'CORNER3', label: 'Big Robinson map: bottom-left corner', defaultValue: '0', options: ITEMS },

@@ -75,6 +75,7 @@ typedef struct {
   uint8_t corner[4];      // Robinson map corners (top left, top right, bottom left, bottom right): an item each (IT_*)
   uint8_t ocean[3];       // flat map: items along the Southern Ocean at the bottom (left, middle, right)
   uint8_t date_l, date_r; // date row: left and right slots (DP_* date pieces, or DATE_ITEM + IT_*)
+  uint8_t big_status;     // big and huge maps: 1 = the last row turns into the status row when no row shows it
 } Settings;
 
 typedef struct {
@@ -116,14 +117,14 @@ typedef struct {
 
 enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_WX = 6, K_TIDE_CM = 7, K_SETLEN = 8, K_CASIO_N = 19, K_CASIO0 = 20, K_LAUNCH = 30 };
 // bytes of Settings that hold settings (the last field's end, not the padded size); update with each new field
-#define SETTINGS_LEN ((int)(offsetof(Settings, date_r) + 1))
+#define SETTINGS_LEN ((int)(offsetof(Settings, big_status) + 1))
 #define DATA_VERSION 1
 
 static const Settings DEFAULT_SETTINGS = {
   .cross = 1, .tla = 0, .tlb = 1, .sun_mid = 0, .hour_buzz = 0, .status_x = 0, .compass = 0, .compass_secs = 10, .map_style = 2, .map_proj = 0, .map_border = 0, .map_round = 0,
   .relief = 2, .snow = 1, .twilight_line = 1, .rows = {3, 2, 1, 4}, .gest = {3, 0, 8, 4, 5, 2}, .tap_rows = 1, .view_secs = 60, .view_light = 1, .flick = {3}, .night = 4, .clouds = 0, .cloud_style = 0, .big_map = 0, .wrows = {20, 23, 21}, .pos_map = 0, .pos_time = 2, .tl1 = 0, .tl2 = 0, .tide_graph = 1, .feels = 0, .clock24 = 1, .vibe_bt = 1,
   .second_off = 0, .second_off2 = 0, .second_next = 0, .step_goal = 10000, .sleep_goal = 480,
-  .app_start = 2 /* A_COMPASS */, .app_quit = 30, .date_l = 1 /* DP_WDAY */, .date_r = 3 /* DP_ISO */,
+  .app_start = 2 /* A_COMPASS */, .app_quit = 30, .date_l = 1 /* DP_WDAY */, .date_r = 3 /* DP_ISO */, .big_status = 1,
   .custom = {{1, 5, 7, 6}, {9, 10, 11, 12}, {13, 17, 14, 0}, {18, 8, 16, 0}},   // see IT_* in the custom rows section
 };
 static Settings s_set;   // starts as DEFAULT_SETTINGS (see init)
@@ -244,19 +245,8 @@ static int8_t s_phone_pct = -1;   // from the phone, -1 = unknown
 static int16_t s_phone_left = -1;   // phone battery time left in minutes, -1 = unknown
 static bool s_phone_chg;
 
-static void draw_phone_icon(int x, int y, int pct, bool charging) {
-  gfx_hline(x + 1, x + 5, y, C_WHITE); gfx_hline(x + 1, x + 5, y + 11, C_WHITE);
-  gfx_vline(x, y + 1, y + 10, C_WHITE); gfx_vline(x + 6, y + 1, y + 10, C_WHITE);
-  gfx_hline(x + 2, x + 4, y + 2, C_WHITE);   // earpiece
-  if (pct >= 0) {
-    int h = (6 * pct + 50) / 100;
-    if (h < 1) h = 1;
-    uint8_t c = pct > 30 ? C_GREEN : pct > 15 ? C_YELLOW : C_RED;
-    gfx_fill(x + 2, y + 10 - h, x + 4, y + 9, c);
-  }
-  if (charging) gfx_line(x + 4, y + 4, x + 2, y + 7, C_YELLOW), gfx_line(x + 2, y + 7, x + 4, y + 7, C_YELLOW),
-                gfx_line(x + 4, y + 7, x + 2, y + 10, C_YELLOW);
-}
+// The phone's battery uses the same icon as the watch's (an unknown level shows an empty battery).
+static void draw_phone_icon(int x, int y, int pct, bool charging) { draw_battery_icon(x, y, pct < 0 ? 0 : pct, charging); }
 static void fmt_left(char *buf, size_t n, int32_t hours) {
   if (hours < 24) snprintf(buf, n, "%dh", (int)hours);
   else snprintf(buf, n, "%dd", (int)(hours / 24 > 99 ? 99 : hours / 24));
@@ -288,6 +278,7 @@ static void days_left(char *buf, size_t n) {
 static int s_block_y = 0, s_box_y = 81, s_row_cap[4] = {66, 179, 196, 212};
 static int block_height(void);
 static int big_mode(void);
+static int row_shown(int i);
 static void compute_layout(void) {
   int kind[6], k = 0, used = 0;
   for (int i = 0; i < 6; i++) kind[i] = -1;
@@ -334,7 +325,10 @@ static void draw_top_left(void) {
   if (s_set.tla >= 2) draw_phone_icon(3 + dx, caps[0], s_phone_pct, s_phone_chg);
   else draw_battery_icon(3 + dx, caps[0], s_batt.charge_percent, s_batt.is_charging);
   gfx_text(FONT_ROW, (13 + dx) * 4, caps[0], b0, C_WHITE);
-  if (s_bt) gfx_icon(IC_BT, 3 + dx, caps[1]);   // bluetooth hidden while disconnected
+  // line 2: a battery level gets the battery icon; a time left keeps the Bluetooth icon (hidden while disconnected)
+  if (s_set.tlb == 0) draw_battery_icon(3 + dx, caps[1], s_batt.charge_percent, s_batt.is_charging);
+  else if (s_set.tlb == 2) draw_phone_icon(3 + dx, caps[1], s_phone_pct, s_phone_chg);
+  else if (s_bt) gfx_icon(IC_BT, 3 + dx, caps[1]);
   gfx_text(FONT_ROW, (13 + dx) * 4, caps[1], b1, C_WHITE);
   if (TL_ROWS < 3) return;
   gfx_icon(IC_HEART, 2 + dx, caps[2] + 1);
@@ -430,7 +424,9 @@ static void draw_status_row(int cap) {
   char a[12];
   tl_text(s_set.tla, a, sizeof a);
   gfx_text(FONT_ROW, (P + 10) * 4, cap, a, C_WHITE);
-  if (s_bt) gfx_icon(IC_BT, x2, cap);
+  if (s_set.tlb == 0) draw_battery_icon(x2, cap, s_batt.charge_percent, s_batt.is_charging);   // the icon matches the value
+  else if (s_set.tlb == 2) draw_phone_icon(x2, cap, s_phone_pct, s_phone_chg);
+  else if (s_bt) gfx_icon(IC_BT, x2, cap);
   tl_text(s_set.tlb, a, sizeof a);
   gfx_text(FONT_ROW, (x2 + 10) * 4, cap, a, C_WHITE);
   if (extra) {
@@ -460,6 +456,18 @@ static void map_draw_big(int y) {
 enum { ROW_EMPTY, ROW_SUN, ROW_WEATHER, ROW_TIDE, ROW_HEALTH, ROW_LAST_WEEK, ROW_THIS_WEEK, ROW_NEXT_WEEK, ROW_STATUS,
        ROW_WXGRAPH, ROW_WXGRAPH2, ROW_CUSTOM1, ROW_CUSTOM2, ROW_CUSTOM3, ROW_CUSTOM4, ROW_N };   // WXGRAPH2 takes its slot and the one below
 enum { WROW_CITY = 20, WROW_CITIES1, WROW_CITIES2, WROW_DST };   // extra rows only the world time screen offers
+// What row i shows. With a big or huge map the top-left battery, Bluetooth and heart rate have no room,
+// so unless a row already shows them, the lowest row becomes the status row (setting, on by default).
+static int row_shown(int i) {
+  if (!s_set.big_map || !s_set.big_status) return s_set.rows[i];
+  int last = -1;
+  for (int j = 0; j < 4; j++) {
+    if (s_row_cap[j] < 0) continue;
+    if (s_set.rows[j] == ROW_STATUS) return s_set.rows[i];
+    if (last < 0 || s_row_cap[j] > s_row_cap[last]) last = j;
+  }
+  return i == last ? ROW_STATUS : s_set.rows[i];
+}
 static bool s_cal_on;          // swipe-up calendar showing
 static AppTimer *s_cal_timer;
 
@@ -1608,7 +1616,13 @@ static void draw_tides_view(void) {
     if (x < gx0 || x > gx1) continue;
     struct tm *tm = localtime(&t);
     gfx_vline(x, gb + 1, gb + 3, C_LGREY);
-    if (tm->tm_hour % 6 == 0) { char hb[4]; snprintf(hb, sizeof hb, "%02d", tm->tm_hour); gfx_text(FONT_SMALL, x * 4 - gfx_text_width_q(FONT_SMALL, hb) / 2, gb + 6, hb, C_LGREY); }
+    if (tm->tm_hour % 6 == 0) {   // hour labels, kept on screen at the edges
+      char hb[4]; snprintf(hb, sizeof hb, "%02d", tm->tm_hour);
+      int hw = gfx_text_width_q(FONT_SMALL, hb), lx = x * 4 - hw / 2;
+      if (lx < P * 4) lx = P * 4;
+      if (lx + hw > R * 4) lx = R * 4 - hw;
+      gfx_text(FONT_SMALL, lx, gb + 6, hb, C_LGREY);
+    }
   }
   // the next four highs and lows
   int shown = 0;
@@ -1742,7 +1756,7 @@ static void canvas_update(Layer *layer, GContext *ctx) {
   const int *caps = s_row_cap;
   for (int i = 0; i < 4; i++) {
     if (caps[i] < 0) continue;
-    uint8_t r = s_set.rows[i];
+    uint8_t r = row_shown(i);
     if (s_cal_on && i > 0) r = ROW_LAST_WEEK + i - 1;   // swipe up: last, this and next week
     if (r == ROW_WXGRAPH2) {
       int nx = -1;
@@ -1917,7 +1931,7 @@ static void touch_handler(const TouchEvent *e, void *ctx) {
     if (s_view) { if (s_view_timer) app_timer_cancel(s_view_timer); view_off(NULL); return; }
     if (y0 >= g_map_y && y0 < g_map_y + MAP_H && x0 >= MAP_X) g = 0;
     else if (y0 > s_box_y && y0 < s_box_y + BOX_H) g = 1;
-    else if (s_set.tap_rows) { int r = row_at(y0); if (r >= 0) { open_view(ROW_VIEW[s_set.rows[r] % ROW_N]); return; } }
+    else if (s_set.tap_rows) { int r = row_at(y0); if (r >= 0) { open_view(ROW_VIEW[row_shown(r) % ROW_N]); return; } }
   } else if (abs(dy) >= 30 && abs(dx) < abs(dy)) {
     // swipes that open views start at the edge they move away from (within EDGE px, to be forgiving)
     if (dy < 0 ? y0 >= 228 - EDGE : y0 < EDGE) g = dy < 0 ? 2 : 3;
@@ -1988,6 +2002,7 @@ static void sanitise_settings(void) {
   for (int i = 0; i < 4; i++) s_set.flick[i] = clampi(s_set.flick[i], 0, A_N - 1, 0);
   s_set.night = clampi(s_set.night, 0, 5, 4);
   s_set.cloud_style = clampi(s_set.cloud_style, 0, 3, 0);
+  s_set.big_status = clampi(s_set.big_status, 0, 1, 1);
   if (!(s_set.date_l < DP_N || (s_set.date_l > DATE_ITEM && s_set.date_l < DATE_ITEM + IT_N))) s_set.date_l = DP_WDAY;
   if (!(s_set.date_r < DP_N || (s_set.date_r > DATE_ITEM && s_set.date_r < DATE_ITEM + IT_N))) s_set.date_r = DP_ISO;
   s_set.big_map = clampi(s_set.big_map, 0, 2, 0);
@@ -2037,7 +2052,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   SET(WROW1, wrows[0]) SET(WROW2, wrows[1]) SET(WROW3, wrows[2])
   SET(FLICK1, flick[0]) SET(FLICK2, flick[1]) SET(FLICK3, flick[2]) SET(FLICK4, flick[3])
   SET(FEELS, feels) SET(CLOCK24, clock24) SET(VIBE_BT, vibe_bt) SET(SECOND_OFF, second_off) SET(SECOND_OFF2, second_off2) SET(SECOND_NEXT, second_next)
-  SET(DATE_L, date_l) SET(DATE_R, date_r)
+  SET(DATE_L, date_l) SET(DATE_R, date_r) SET(BIG_STATUS, big_status)
   SET(STEP_GOAL, step_goal) SET(SLEEP_GOAL, sleep_goal)
 #undef SET
 #define SETM(key, field) if ((t = dict_find(it, MESSAGE_KEY_##key))) { s_set.field = tint(t); settings = map_changed = true; }

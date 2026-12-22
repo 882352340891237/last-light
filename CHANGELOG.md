@@ -71,6 +71,12 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - The world time screen opens on a city in your own time zone.
 - In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
 
+## v0.6.3 (22 December 2026)
+
+- Big and huge maps move battery, Bluetooth and heart rate to the lowest row unless a row already shows them (a setting can turn this off).
+- Top-left line 2 and the status row show a battery icon when they show a battery level; phone battery uses the same battery icon as the watch.
+- The tide screen's hour labels stay on screen at the edges.
+
 ## v0.6.2 (22 December 2026)
 
 - **Date row:** pick what goes on the left and right under the time: weekday (short or full), the date in eight formats, week number, day of the year, or any small item from the custom row list, all in black on white. If both sides don't fit, a full weekday shortens, then the left side makes way.
