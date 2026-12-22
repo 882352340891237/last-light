@@ -870,6 +870,13 @@ static void draw_calendar_row(int cap, int week) {   // week: -1 last, 0 this, 1
   }
 }
 
+// Unavailable (-1) means no reading at all; DataInvalid means it needs calibrating.
+static bool heading_ok(void) { return s_have_heading && s_heading.compass_status >= CompassStatusCalibrating; }
+// True north: the magnetic heading plus the local declination the phone worked out (world magnetic model).
+static int true_heading(void) {
+  if (!heading_ok()) return 0;
+  return ((int)TRIGANGLE_TO_DEG(TRIG_MAX_ANGLE - s_heading.magnetic_heading) + (s_data.decl_e1 + (s_data.decl_e1 >= 0 ? 5 : -5)) / 10 + 720) % 360;
+}
 static void draw_compass(void) {
   // The plate covers the map block and the row under it (87 px). If the time box sits right under
   // the map block instead, a smaller plate keeps most of the time showing.
@@ -879,11 +886,7 @@ static void draw_compass(void) {
   int py = s_block_y + size > 228 ? 228 - size : s_block_y;   // keep the whole plate on screen
   gfx_icon(small ? IC_PLATE_SMALL : IC_PLATE, 0, py);
   int cx = small ? PLATE_SMALL_CX : PLATE_CX, cy = py + cx, r = small ? PLATE_SMALL_R : PLATE_R;
-  int heading = 0;
-  // Unavailable (-1) means no reading at all; DataInvalid means it needs calibrating
-  bool ok = s_have_heading && s_heading.compass_status >= CompassStatusCalibrating;
-  // true north: the magnetic heading plus the local declination the phone worked out (world magnetic model)
-  if (ok) heading = ((int)TRIGANGLE_TO_DEG(TRIG_MAX_ANGLE - s_heading.magnetic_heading) + (s_data.decl_e1 + (s_data.decl_e1 >= 0 ? 5 : -5)) / 10 + 720) % 360;
+  int heading = true_heading();
   for (int i = 0; i < 360; i += 30) {
     int32_t a = (int32_t)((i - heading + 360) % 360) * TRIG_MAX_ANGLE / 360;
     int s = sin_lookup(a), c = cos_lookup(a);
@@ -904,7 +907,7 @@ static void draw_compass(void) {
 }
 
 // ---------------------------------------------------------------- full-screen views (opened by taps and swipes)
-enum { A_NONE, A_WEEKS, A_COMPASS, A_WORLD, A_SUN, A_WEATHER, A_HEALTH, A_TIDES, A_CAL, A_APPS, A_N };   // A_APPS: app grid (app only)
+enum { A_NONE, A_WEEKS, A_COMPASS, A_WORLD, A_SUN, A_WEATHER, A_HEALTH, A_TIDES, A_CAL, A_APPS, A_BIGCOMPASS, A_N };   // A_APPS: app grid (app only)
 static uint8_t s_view;             // A_WORLD .. A_CAL while a view is open
 static AppTimer *s_view_timer;
 static int s_world_sel;
@@ -1781,8 +1784,96 @@ static void launch_app(int i) {
     app_message_outbox_send();
   }
 }
+// ---- full-screen compass. The dial turns so the top of the watch always reads the heading (true north).
+// Pebble calibrates the compass by itself whenever an app uses it; the guide only gets you to move the
+// watch through every tilt, which is what the calibration needs. It shows by itself while the compass
+// reports it needs calibrating, and a tap on the middle shows or hides it.
+static bool s_guide, s_guide_auto;   // guide showing; shown by itself (hides once calibrated)
+static uint16_t s_guide_segs;        // 16 tilt directions, one bit each, set once the watch has tilted that way
+static int16_t s_tilt_x, s_tilt_y;   // last accelerometer reading (mg), for the moving dot
+static AppTimer *s_guide_timer;
+static void guide_tick(void *ctx);
+static void guide_set(bool on, bool automatic) {
+  if (on == s_guide) return;
+  s_guide = on; s_guide_auto = automatic;
+  if (on) { s_guide_segs = 0; accel_data_service_subscribe(0, NULL); s_guide_timer = app_timer_register(100, guide_tick, NULL); }
+  else { if (s_guide_timer) app_timer_cancel(s_guide_timer); s_guide_timer = NULL; accel_data_service_unsubscribe(); }
+}
+static void guide_tick(void *ctx) {
+  s_guide_timer = NULL;
+  if (!s_guide) return;
+  AccelData a;
+  if (accel_service_peek(&a) == 0) {
+    s_tilt_x = a.x; s_tilt_y = a.y;
+    int m2 = a.x * a.x + a.y * a.y;
+    if (m2 > 350 * 350) {   // tilted more than about 20 degrees: mark that direction
+      int32_t ang = atan2_lookup(a.x, a.y);   // 0 = toward 12 o'clock, clockwise
+      s_guide_segs |= 1 << ((ang * 16 / TRIG_MAX_ANGLE + 16) % 16);
+    }
+  }
+  if (s_guide_auto && s_have_heading && s_heading.compass_status == CompassStatusCalibrated && s_guide_segs == 0xFFFF) { guide_set(false, false); layer_mark_dirty(s_canvas); return; }
+  s_guide_timer = app_timer_register(100, guide_tick, NULL);
+  layer_mark_dirty(s_canvas);
+}
+static void ring_pixel(int cx, int cy, int r, int deg, uint8_t c) {
+  int32_t a = (int32_t)deg * TRIG_MAX_ANGLE / 360;
+  gfx_pixel(cx + r * sin_lookup(a) / TRIG_MAX_RATIO, cy - r * cos_lookup(a) / TRIG_MAX_RATIO, c);
+}
+static void draw_bigcompass_view(void) {
+  const int cx = 100, cy = 116, RAD = 92;
+  bool ok = heading_ok();
+  int heading = true_heading();
+  if (s_have_heading && s_heading.compass_status == CompassStatusDataInvalid && !s_guide) guide_set(true, true);
+  for (int d = 0; d < 360; d++) ring_pixel(cx, cy, RAD, d, C_DGREY);
+  for (int i = 0; i < 360; i += 5) {   // ticks: 5 degrees short, 10 longer, 30 longest and white
+    int32_t a = (int32_t)((i - heading + 360) % 360) * TRIG_MAX_ANGLE / 360;
+    int s = sin_lookup(a), c = cos_lookup(a), len = i % 30 == 0 ? 9 : i % 10 == 0 ? 6 : 3;
+    gfx_line(cx + (RAD - 1) * s / TRIG_MAX_RATIO, cy - (RAD - 1) * c / TRIG_MAX_RATIO,
+             cx + (RAD - len) * s / TRIG_MAX_RATIO, cy - (RAD - len) * c / TRIG_MAX_RATIO, i % 30 == 0 ? C_WHITE : C_LGREY);
+  }
+  static const char *card[4] = {"N", "E", "S", "W"};
+  for (int i = 0; i < 360; i += 30) {   // N E S W in the big font, the other 30s as small numbers
+    int32_t a = (int32_t)((i - heading + 360) % 360) * TRIG_MAX_ANGLE / 360;
+    bool big = i % 90 == 0;
+    int rr = RAD - (big ? 24 : 20);
+    int x = cx + rr * sin_lookup(a) / TRIG_MAX_RATIO, y = cy - rr * cos_lookup(a) / TRIG_MAX_RATIO;
+    char b[4];
+    if (big) { strcpy(b, card[i / 90]); gfx_text(FONT_DATE, x * 4 - gfx_text_width_q(FONT_DATE, b) / 2, y - 7, b, i == 0 ? C_RED : C_WHITE); }
+    else if (!s_guide) { snprintf(b, sizeof b, "%d", i / 10); gfx_text(FONT_SMALL, x * 4 - gfx_text_width_q(FONT_SMALL, b) / 2, y - 4, b, C_LGREY); }
+  }
+  for (int k = 0; k < 6; k++) gfx_hline(cx - 5 + k, cx + 5 - k, cy - RAD - 8 + k, C_RED);   // fixed mark: the way the watch points
+  if (s_guide) {
+    gfx_text(FONT_ROW, cx * 4 - gfx_text_width_q(FONT_ROW, "TILT ALL") / 2, cy - 44, "TILT ALL", C_WHITE);
+    gfx_text(FONT_ROW, cx * 4 - gfx_text_width_q(FONT_ROW, "THE WAY ROUND") / 2, cy - 29, "THE WAY ROUND", C_WHITE);
+    const int gr = 26, gy = cy + 18;
+    for (int k = 0; k < 16; k++) {   // the ring fills as the watch tilts each way
+      uint8_t c = s_guide_segs & (1 << k) ? C_GREEN : C_DGREY;
+      for (int d = k * 360 / 16 + 3; d < (k + 1) * 360 / 16 - 2; d++) { ring_pixel(cx, gy, gr, d, c); ring_pixel(cx, gy, gr - 1, d, c); ring_pixel(cx, gy, gr - 2, d, c); }
+    }
+    int dx = s_tilt_x * (gr - 6) / 1000, dy = -s_tilt_y * (gr - 6) / 1000;
+    int m = dx * dx + dy * dy, lim = (gr - 6) * (gr - 6);
+    if (m > lim) { int q = 1; while ((q + 1) * (q + 1) * lim <= m * 1) q++; dx /= q; dy /= q; }
+    gfx_fill(cx + dx - 2, gy + dy - 2, cx + dx + 2, gy + dy + 2, C_WHITE);
+  } else {
+    char b[8];
+    if (ok) snprintf(b, sizeof b, "%d", heading); else strcpy(b, "--");
+    int w = gfx_text_width_q(FONT_DATE, b);
+    gfx_text(FONT_DATE, cx * 4 - w / 2, cy - 18, b, C_WHITE);
+    static const char *pts[16] = {"N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"};
+    const char *pt = ok ? pts[((heading * 2 + 22) / 45) % 16] : "";
+    gfx_text(FONT_ROW, cx * 4 - gfx_text_width_q(FONT_ROW, pt) / 2, cy + 6, pt, C_LGREY);
+  }
+  // Status along the bottom: true north (with the correction), or what the compass is doing.
+  char st[28];
+  if (!s_have_heading || s_heading.compass_status == CompassStatusUnavailable) strcpy(st, "NO COMPASS");
+  else if (s_heading.compass_status == CompassStatusDataInvalid) strcpy(st, "CALIBRATING");
+  else if (s_guide) strcpy(st, s_heading.compass_status == CompassStatusCalibrated ? "CALIBRATED" : "STILL LEARNING");
+  else { int d = s_data.decl_e1; snprintf(st, sizeof st, "TRUE N %c%d.%d", d < 0 ? '-' : '+', abs(d) / 10, abs(d) % 10); }
+  gfx_text(FONT_SMALL, cx * 4 - gfx_text_width_q(FONT_SMALL, st) / 2, 216, st, C_LGREY);
+}
 static void draw_view(void) {
   switch (s_view) {
+    case A_BIGCOMPASS: draw_bigcompass_view(); break;
     case A_APPS: draw_apps_view(); break;
     case A_WORLD: draw_world_view(); break;
     case A_SUN: draw_sun_view(); break;
@@ -1935,7 +2026,9 @@ static void show_calendar(void) {
   layer_mark_dirty(s_canvas);
 }
 static void view_off(void *ctx) {
-  s_view_timer = NULL; s_view = A_NONE;
+  s_view_timer = NULL;
+  if (s_view == A_BIGCOMPASS) { guide_set(false, false); if (!s_compass_on) compass_service_unsubscribe(); }
+  s_view = A_NONE;
   light_enable(false);   // hand the backlight back to the system
   layer_mark_dirty(s_canvas);
 }
@@ -1945,6 +2038,17 @@ static void open_view(int a) {
   if (a <= A_NONE || a >= A_N) return;
   if (a == A_APPS && !LL_APP) return;   // the face can't take the tap that opens an app
   if (a == A_WORLD && s_view != A_WORLD) world_to_local();   // opens on your own time zone
+  if (a == A_BIGCOMPASS && s_view != A_BIGCOMPASS) {
+    if (s_compass_on) { if (s_compass_timer) app_timer_cancel(s_compass_timer); s_compass_timer = NULL; s_compass_on = false; }   // keep the subscription
+    else {
+      s_have_heading = false;
+      compass_service_set_heading_filter(DEG_TO_TRIGANGLE(1));
+      compass_service_subscribe(compass_handler);
+      CompassHeadingData h;
+      if (compass_service_peek(&h) == 0) { s_heading = h; s_have_heading = true; }
+    }
+  }
+  if (s_view == A_BIGCOMPASS && a != A_BIGCOMPASS) view_off(NULL);
   s_view = a;
   uint32_t ms = (s_set.view_secs ? s_set.view_secs : 60) * 1000;
   if (s_set.view_light) light_enable(true);
@@ -1992,7 +2096,16 @@ static void touch_handler(const TouchEvent *e, void *ctx) {
   int g = -1;
   if (tap) {
     if (s_view == A_APPS) { int c = (x0 - 2) / 66, r = (y0 - 2) / 75; int i = launch_slot((c > 2 ? 2 : c) + 3 * (r > 2 ? 2 : r)); if (i >= 0) launch_app(i); return; }
+    if (s_view == A_BIGCOMPASS && abs(x0 - 100) < 45 && abs(y0 - 116) < 45) {   // the middle: show or hide the calibration guide
+      guide_set(!s_guide, false); open_view(A_BIGCOMPASS); return;
+    }
     if (s_view) { if (s_view_timer) app_timer_cancel(s_view_timer); view_off(NULL); return; }
+    if (s_compass_on) {   // the small compass: a tap on it opens the full-screen compass, anywhere else closes it
+      int size = PLATE_SIZE;
+      if (x0 < size && y0 >= s_block_y && y0 < s_block_y + size) open_view(A_BIGCOMPASS);
+      else { if (s_compass_timer) app_timer_cancel(s_compass_timer); compass_off(NULL); }
+      return;
+    }
     if (y0 >= g_map_y && y0 < g_map_y + MAP_H && x0 >= MAP_X) g = 0;
     else if (y0 > s_box_y && y0 < s_box_y + BOX_H) g = 1;
     else if (s_set.tap_rows) { int r = row_at(y0); if (r >= 0) { open_view(ROW_VIEW[row_shown(r) % ROW_N]); return; } }

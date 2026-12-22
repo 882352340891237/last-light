@@ -46,7 +46,9 @@ This repository holds two programs built from the same code. Take whichever you 
 | Views stay open | For a set time | For the same set time (the screen the app opens on stays until you close it) |
 | Build | `pebble build` | `sh app/build.sh` |
 
-The views are world clocks on a big map, sun and moon with golden hour, an hourly weather graph, a tide chart, health, a calendar and a compass. Both programs share settings code, so the settings page looks the same.
+The views are world clocks on a big map, sun and moon with golden hour, an hourly weather graph, a tide chart, health, a calendar, a compass and a full-screen compass. Both programs share settings code, so the settings page looks the same.
+
+**Using the app with the face.** Put Last Light App on a Quick Launch button (on the watch: Settings > Quick Launch). A long press from the face then opens the app straight on the compass, or on the screen you pick, and the app goes back to the face by itself after 30 seconds (setting). In the app, tap the small compass for the full-screen compass. It shows true north and guides calibration: Pebble calibrates the compass by itself whenever it's in use, and the guide gets you to tilt the watch every way, which is what calibration needs. It appears on its own when the compass asks for calibration, and a tap on the middle brings it back.
 
 ## Touch on the watchface
 

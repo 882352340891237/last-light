@@ -71,6 +71,12 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - The world time screen opens on a city in your own time zone.
 - In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
 
+## v0.6.5 (22 December 2026)
+
+- **Full-screen compass:** in the app, tap the small compass to open it (it's also a choice for the flick, taps, swipes and the screen the app opens on). It shows true north with a turning dial, the heading and its direction (like WSW), and the declination it corrects for.
+- **Calibration guide:** when the compass asks for calibration, a ring appears and fills as you tilt the watch each way. Tap the middle of the compass to show or hide it any time.
+- The README and store texts explain using the app on a Quick Launch button with the face.
+
 ## v0.6.4 (22 December 2026)
 
 - **Map pop-ups:** pick up to eight items to show over the map. Each map size has fixed spaces one row tall along its edges, over ocean and Antarctica, stacked with the rows' 2 px gap. Items fill them in order (bottom to top, left to right by default; or right to left, or one side's stack first) and an item that fits nowhere is left out. They now work on the normal small map too. The old corner and ocean picks carry over.
