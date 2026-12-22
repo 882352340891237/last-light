@@ -9,6 +9,7 @@ typedef struct {
   uint8_t style;     // 0 colour, 1 no colour, 2 atlas (greens, sea depth, deserts, city lights)
   uint8_t border;    // 0 none, 1 white, 2 grey
   uint8_t rounded;   // rounded map corners
+  uint8_t sun3d;           // the sun marker as a lit ball (3D icon style)
   uint8_t small_corners;   // 1: cut just the corner pixel (matches the pop-ups' small corners)
   uint8_t relief;    // 0 off, 1 height tint only, 2 tint + sun hillshade
   uint8_t snow;      // seasonal snow on/off

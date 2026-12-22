@@ -27,7 +27,7 @@ DSEG = os.path.join(FONTS, 'DSEG7ClassicMini-Bold.ttf')
 D2R = math.pi / 180
 
 # ------------------------------------------------------------------ geometry shared with C
-MAP_X, MAP_Y, MAP_W, MAP_H = (int(os.environ.get(k, v)) for k, v in (('MAP_X', 45), ('MAP_Y', 0), ('MAP_W', 155), ('MAP_H', 69)))
+MAP_X, MAP_Y, MAP_W, MAP_H = (int(os.environ.get(k, v)) for k, v in (('MAP_X', 34), ('MAP_Y', 0), ('MAP_W', 166), ('MAP_H', 69)))
 # face layout: row height, time box height, rows in the top-left block
 ROW_H, BOX_H, TL_ROWS = (int(os.environ.get(k, v)) for k, v in (('ROW_H', 17), ('BOX_H', 90), ('TL_ROWS', 3)))
 # inside the time box: where the time, the dividing line and the date go

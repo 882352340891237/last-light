@@ -24,6 +24,7 @@ This file explains how Last Light is put together, so that a person or an AI cod
 | `src/pkjs/tz.js` | phone | World clock cities and daylight-saving rules |
 | `src/pkjs/wmm.js` | phone | World Magnetic Model 2025, so the compass can show true north |
 | `tools/gen_assets.py` | your computer | Bakes `resources/data/*.bin` and `gen_layout.h` from map data, fonts and icon PNGs |
+| `tools/gen_icons3d.py` | your computer | Bakes the 3D icon style (`resources/data/icons3d.bin`, `src/c/gen_icons3d.h`): each shaded icon lit from 16 directions. The watch reads them from flash as it draws |
 | `resources/data/*.bin` | watch | Baked fonts, icons, maps (flat `_eq`, Robinson `_rb`), colour table and cities |
 | `app/` | build | Companion app manifest (own UUID, plus ReadApps and LaunchApps for the app grid), `app_mode.h`, `app_mode.js`, menu icon and `build.sh` |
 | `docs/design/` | none | Design drafts and the original spec, kept for history |
@@ -49,7 +50,7 @@ This file explains how Last Light is put together, so that a person or an AI cod
 
 **Add a full-screen view**: add an `A_*` value in `main.c` (before `A_N`), draw it in the view code, add it to `ACTIONS` in `config.js`. The app reaches views the same way as the face (flick, taps, swipes); its only button is Back.
 
-**Change the map, fonts or icons**: edit `tools/gen_assets.py` or the PNGs in `resources/icons/`, then run the tool. It needs Natural Earth 50 m land, Natural Earth 10 m geography regions, and ERA5 climatology and elevation arrays. See the docstring at the top of the tool. Commit the new `.bin` files and `gen_layout.h`.
+**Change the map, fonts or icons**: edit `tools/gen_assets.py` or the PNGs in `resources/icons/`, then run the tool. It needs Natural Earth 50 m land, Natural Earth 10 m geography regions, and ERA5 climatology and elevation arrays. See the docstring at the top of the tool. Commit the new `.bin` files and `gen_layout.h`. If you change an icon PNG that has a 3D version, also run `python3 tools/gen_icons3d.py`.
 
 ## Rules and traps
 

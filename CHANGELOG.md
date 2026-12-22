@@ -71,6 +71,13 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - The world time screen opens on a city in your own time zone.
 - In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
 
+## v0.7.1 (22 December 2026)
+
+- Icon style setting: 3D (the default for new installs) or Flat. 3D icons are lit from where the sun is on the map, from 16 directions: heart, batteries, umbrella, sunrise and sunset, sunny weather, tide waves, Bluetooth, steps, sleep, the globe, the goal bars and the map's sun. Updating keeps the flat icons until you pick 3D.
+- The normal map is 11 px wider, and the top-left items sit at the left edge in line with the rows. There, a 3-digit heart rate shows in red without the heart, battery 100 drops its icon, and time left is cut to 2 characters (9h, <d for under a day, 3d, 2w for whole weeks from 10 days, ch while charging).
+- Map pop-ups: a heart rate of 100 or more shows in red without the heart, and 10,000 steps or more as whole thousands (23k). New pop-up spaces for the wider map.
+- Fix: the app grid's app lists and the preset names now show on the settings page.
+
 ## v0.7.0 (22 December 2026)
 
 - Full-screen compass redesigned: a grey plate like the pop-up's with flat-head screws, a sunk dial behind a raised lip, degree numbers every 30, a two-tone north arrow, and an LCD window with the direction and the heading in 7-segment digits. The middle says TRUE NORTH, or MAG NORTH until a location is known. CALIBRATING and NO COMPASS show in the LCD.

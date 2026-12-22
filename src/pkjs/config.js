@@ -68,6 +68,9 @@ var CONFIG = [
     type: 'section',
     items: [
       { type: 'heading', defaultValue: 'Layout' },
+      { type: 'select', messageKey: 'ICON_STYLE', label: 'Icon style', defaultValue: '0',
+        description: '3D icons are lit from where the sun is on the map.',
+        options: [{ label: '3D', value: '0' }, { label: 'Flat', value: '1' }] },
       { type: 'select', messageKey: 'BIG_MAP', label: 'Map size', defaultValue: '0',
         options: [{ label: 'Normal (with the top-left items)', value: '0' }, { label: 'Big: full width (row 4 makes way)', value: '1' }, { label: 'Huge Robinson: full width at its true shape (rows 3 and 4 make way)', value: '2' }, { label: 'Big Robinson at its true shape, on the right (room for pop-ups over the Pacific)', value: '3' }],
         description: 'With a big or huge map, rows below still choose what goes under it. For battery, Bluetooth and heart rate, pick that row or a custom row. Huge and true-shape need the Robinson projection (otherwise they show as big).' },

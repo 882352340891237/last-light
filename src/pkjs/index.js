@@ -32,7 +32,7 @@ function migrateSettings() {   // version 1 had a row order and a two-week calen
   // first Save would quietly switch their layout. (Applies once, only to installs from before 0.6.)
   if (oldInstall && !s.DEFAULTS_V8 && !s.DEFAULTS_V6) {
     var was = { MAP_ROUND: false, ROW1: '3', ROW2: '2', ROW3: '1', STEP_GOAL: 10000, FLICK1: '3', APP_START: '0',
-                G_UP: '8', G_LEFT: '5', G_RIGHT: '2', WROW2: '21', WROW3: '22', BIG_STATUS: false };
+                G_UP: '8', G_LEFT: '5', G_RIGHT: '2', WROW2: '21', WROW3: '22', BIG_STATUS: false, ICON_STYLE: '1' };
     Object.keys(was).forEach(function (k) { if (s[k] === undefined || k === 'BIG_STATUS') s[k] = was[k]; });
     if (s.BIG_MAP === true || s.BIG_MAP === false) s.BIG_MAP = s.BIG_MAP ? '1' : '0';   // was an on/off switch
     s.DEFAULTS_V6 = true;   // its once-only changes (app opens on the compass, new world rows) are new-install defaults now
@@ -722,7 +722,7 @@ function sendSettings() {
   if (s.POP_JOIN === true || s.POP_JOIN === 1 || s.POP_JOIN === '1') { if (s.POP_BOX === undefined || s.POP_BOX === '') s.POP_BOX = '2'; }
   ['COMPASS', 'COMPASS_SECS', 'MAP_STYLE', 'MAP_PROJ', 'MAP_BORDER', 'MAP_ROUND', 'RELIEF', 'SNOW', 'TWILIGHT_LINE',
     'ROW1', 'ROW2', 'ROW3', 'ROW4', 'POS_MAP', 'POS_TIME', 'TLA', 'TLB', 'TIDE_GRAPH', 'NIGHT', 'CLOUDS', 'CLOUD_STYLE', 'BIG_MAP', 'WROW1', 'WROW2', 'WROW3',
-    'G_TAPMAP', 'G_TAPTIME', 'G_UP', 'G_DOWN', 'G_LEFT', 'G_RIGHT', 'TAP_ROWS', 'VIEW_SECS', 'VIEW_LIGHT', 'FLICK1', 'FEELS', 'CLOCK24', 'UNITS', 'SUN_MID', 'HOUR_BUZZ', 'STATUS_X', 'APP_START', 'APP_QUIT', 'CROSS', 'VIBE_BT', 'STEP_GOAL', 'SLEEP_GOAL', 'DATE_L', 'DATE_R', 'BIG_STATUS', 'POP_ORDER', 'POP_STYLE', 'POP_BOX', 'POP_CORNER'].forEach(function (k) {
+    'G_TAPMAP', 'G_TAPTIME', 'G_UP', 'G_DOWN', 'G_LEFT', 'G_RIGHT', 'TAP_ROWS', 'VIEW_SECS', 'VIEW_LIGHT', 'FLICK1', 'FEELS', 'CLOCK24', 'UNITS', 'SUN_MID', 'HOUR_BUZZ', 'STATUS_X', 'APP_START', 'APP_QUIT', 'CROSS', 'VIBE_BT', 'STEP_GOAL', 'SLEEP_GOAL', 'DATE_L', 'DATE_R', 'BIG_STATUS', 'POP_ORDER', 'POP_STYLE', 'POP_BOX', 'POP_CORNER', 'ICON_STYLE'].forEach(function (k) {
     if (s[k] === undefined || s[k] === '') return;
     var v = s[k];
     if (typeof v === 'boolean') v = v ? 1 : 0;
@@ -859,9 +859,20 @@ Pebble.addEventListener('appmessage', function (e) {
 Pebble.addEventListener('showConfiguration', function () {
   var s = settings();
   var apps = lockerApps().slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
-  clayConfig.APP_OPTIONS.length = 0;
-  clayConfig.APP_OPTIONS.push({ label: 'Empty', value: '' });
-  apps.forEach(function (a) { clayConfig.APP_OPTIONS.push({ label: a.name + (a.type === 'watchface' ? ' (face)' : ''), value: a.id }); });
+  // Clay keeps its own deep copy of the config, so the option lists are changed in that copy.
+  var appOpts = [{ label: 'Empty', value: '' }];
+  apps.forEach(function (a) { appOpts.push({ label: a.name + (a.type === 'watchface' ? ' (face)' : ''), value: a.id }); });
+  var presetOpts = [1, 2, 3, 4].map(function (n) {
+    var nm = s['PRESET_NAME' + n];
+    return { label: n + ': ' + (typeof nm === 'string' && nm.trim() ? nm.trim().slice(0, 20) : presets.names[n - 1]), value: String(n) };
+  });
+  (function walk(items) {
+    (items || []).forEach(function (it) {
+      if (/^APP[1-9]$/.test(it.messageKey || '')) it.options = appOpts.slice();
+      if (it.messageKey === 'PRESET_ACTIVE' || /^R[1-4]_PRESET$/.test(it.messageKey || '')) it.options = presetOpts.slice();
+      if (it.items) walk(it.items);
+    });
+  })(clay.config);
   // Nothing picked for the app grid yet: fill the page with the nine it shows by default, so they can be changed.
   var picked = false;
   for (var g = 1; g <= 9; g++) if (s['APP' + g]) picked = true;
@@ -869,10 +880,6 @@ Pebble.addEventListener('showConfiguration', function () {
     defaultGrid(lockerApps()).forEach(function (a, k) { s['APP' + (k + 1)] = a.id; });
     localStorage.setItem('clay-settings', JSON.stringify(s));
   }
-  clayConfig.PRESETS.forEach(function (o, i) {
-    var nm = s['PRESET_NAME' + (i + 1)];
-    o.label = (i + 1) + ': ' + (typeof nm === 'string' && nm.trim() ? nm.trim().slice(0, 20) : presets.names[i]);
-  });
   Pebble.openURL(clay.generateUrl());
 });
 

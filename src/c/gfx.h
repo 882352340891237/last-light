@@ -21,6 +21,8 @@ int gfx_glyph_h(int font, char c);
 
 void gfx_icon(int id, int x, int y);
 void gfx_icon_tinted(int id, int x, int y, uint8_t tint);   // every visible pixel drawn in tint
+// Optional: swaps an icon for another (the 3D style). tint 0 = untinted; returns -1 to keep the icon.
+extern int (*g_icon_hook)(int id, int x, int y, uint8_t tint);
 int gfx_icon_w(int id);
 int gfx_icon_h(int id);
 
