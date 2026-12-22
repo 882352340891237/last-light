@@ -71,6 +71,20 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - The world time screen opens on a city in your own time zone.
 - In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
 
+## v0.7.2 (22 December 2026)
+
+- Time box colour: white (default), pale yellow, peach, pale green, LCD olive, pale blue, grey or black. "Time box follows the sun" (off by default): your colour by day, pale yellow in golden hour, black with white digits at night.
+- "Grey labels" (off by default): HI, LO, UV, the units and the small row icons in grey.
+- The day/night line is pale yellow on the colour maps, and the crosshair is fainter: light blue over the sea by day, dimmer at night.
+- 3D icons: half-sun sunrise and sunset, and every weather icon, lit from the sun. Goal bars are 8 px with a soft shaded edge.
+- Phone battery has its own smartphone icon.
+- Daylight left reads 8h12.
+- Views: the current time at the top right, and a line under the title showing which of the seven views you're on. Swipe right from the left edge goes back one view (from the first, to the face).
+- World time: once you step to another zone, the date row shows the place and its day.
+- Full-screen compass: a red N for north and no inner ring of ticks.
+- Map pop-ups: heart rate keeps its place in the stack when it reaches 100.
+- Updating keeps your look: the new settings start off, and installs from before 0.6 keep flat icons.
+
 ## v0.7.1 (22 December 2026)
 
 - Icon style setting: 3D (the default for new installs) or Flat. 3D icons are lit from where the sun is on the map, from 16 directions: heart, batteries, umbrella, sunrise and sunset, sunny weather, tide waves, Bluetooth, steps, sleep, the globe, the goal bars and the map's sun. Updating keeps the flat icons until you pick 3D.

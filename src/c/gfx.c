@@ -43,8 +43,7 @@ static uint8_t *load(uint32_t id) {
 
 // 3D icons stay in flash: only their headers are in memory, and each is read when drawn.
 static ResHandle s_ic3_res;
-static uint8_t s_ic3_n;
-static IconHdr *s_ic3;
+static uint16_t s_ic3_n;   // 3D icons: count; each header and its pixels are read from flash per draw
 void gfx_init(void) {
   s_font_blob = load(RESOURCE_ID_FONTS);
   int nf = s_font_blob[0];
@@ -59,15 +58,14 @@ void gfx_init(void) {
   s_icons = (const IconHdr *)(s_icon_blob + 1);
   s_icon_data = s_icon_blob + 1 + s_icon_blob[0] * sizeof(IconHdr);
   s_ic3_res = resource_get_handle(RESOURCE_ID_ICONS3D);
-  resource_load_byte_range(s_ic3_res, 0, &s_ic3_n, 1);
-  s_ic3 = malloc(s_ic3_n * sizeof(IconHdr));
-  if (s_ic3) resource_load_byte_range(s_ic3_res, 1, (uint8_t *)s_ic3, s_ic3_n * sizeof(IconHdr));
+  uint8_t n[2] = {0, 0};
+  resource_load_byte_range(s_ic3_res, 0, n, 2);
+  s_ic3_n = n[0] | n[1] << 8;
 }
 
 void gfx_deinit(void) {
   free(s_font_blob);
   free(s_icon_blob);
-  free(s_ic3);
 }
 
 // ---------------------------------------------------------------- framebuffer
@@ -204,12 +202,14 @@ static void icon_draw(int id, int x, int y, bool tint, uint8_t t) {
 }
 
 static bool icon3_draw(int v, int x, int y, bool tint, uint8_t t) {
-  if (!s_ic3 || v < 0 || v >= s_ic3_n) return false;
-  const IconHdr *ic = &s_ic3[v];
+  if (v < 0 || v >= s_ic3_n) return false;
+  IconHdr hd;
+  if (resource_load_byte_range(s_ic3_res, 2 + v * sizeof(IconHdr), (uint8_t *)&hd, sizeof hd) != sizeof hd) return false;
+  const IconHdr *ic = &hd;
   uint8_t px[256];
   int n = ic->w * ic->h;
   if (n > (int)sizeof px) return false;
-  resource_load_byte_range(s_ic3_res, 1 + s_ic3_n * sizeof(IconHdr) + ic->off, px, n);
+  resource_load_byte_range(s_ic3_res, 2 + s_ic3_n * sizeof(IconHdr) + ic->off, px, n);
   for (int j = 0; j < ic->h; j++)
     for (int i = 0; i < ic->w; i++) {
       uint8_t c = px[j * ic->w + i];
