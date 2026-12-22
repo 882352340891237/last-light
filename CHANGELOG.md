@@ -73,11 +73,7 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 
 ## v0.7.7 (23 December 2026)
 
-- Fix: both compasses stopped turning about 11 seconds after they opened. The watch's quick compass check ("peek") switches the compass off again after 11 seconds, so the face no longer uses it. The first reading arrives on its own.
-
-## v0.7.6 (23 December 2026)
-
-Store release of everything since 0.5.4 (see the 0.6.0 to 0.7.5 entries for the details), for both the watchface and the app version.
+Store release of everything since 0.5.4 (see the 0.6.0 to 0.7.6 entries for the details), for both the watchface and the app version.
 
 - New settings page with a live watch preview that stays on screen, and a Reset to defaults button.
 - Presets (Main, Work, Travel, Beach) that can switch by time of day or by place.
@@ -86,6 +82,11 @@ Store release of everything since 0.5.4 (see the 0.6.0 to 0.7.5 entries for the 
 - A new full-screen compass with true north and a calibration guide.
 - App version: made for a Quick Launch button. It opens on the compass, goes back to the face after 30 seconds, and has an app grid for nine watch apps.
 - Updating keeps your current look.
+- Fix: both compasses stopped turning about 11 seconds after they opened. The watch's quick compass check ("peek") switches the compass off again after 11 seconds, so the face no longer uses it. The first reading arrives on its own.
+
+## v0.7.6 (23 December 2026)
+
+- Release candidate, replaced by 0.7.7 before it reached the store. The store summary moved to 0.7.7.
 
 ## v0.7.5 (23 December 2026)
 
