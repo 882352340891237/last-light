@@ -71,6 +71,10 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - The world time screen opens on a city in your own time zone.
 - In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
 
+## v0.7.7 (23 December 2026)
+
+- Fix: both compasses stopped turning about 11 seconds after they opened. The watch's quick compass check ("peek") switches the compass off again after 11 seconds, so the face no longer uses it. The first reading arrives on its own.
+
 ## v0.7.6 (23 December 2026)
 
 Store release of everything since 0.5.4 (see the 0.6.0 to 0.7.5 entries for the details), for both the watchface and the app version.
