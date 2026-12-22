@@ -76,6 +76,10 @@ typedef struct {
   uint8_t ocean[3];       // flat map: items along the Southern Ocean at the bottom (left, middle, right)
   uint8_t date_l, date_r; // date row: left and right slots (DP_* date pieces, or DATE_ITEM + IT_*)
   uint8_t big_status;     // big and huge maps: 1 = the last row turns into the status row when no row shows it
+  uint8_t map_items[8];   // items shown in pop-ups over the map, in the order they fill its spaces (IT_*, 0 = none)
+  uint8_t pop_order;      // fill order of the map's spaces: 0 left to right, 1 right to left (both bottom to top), 2 left stack first, 3 right stack first
+  uint8_t pop_style;      // 0 black pop-ups, 1 no background with white text, 2 no background with black text
+  uint8_t pop_join;       // 1 = fill the 2 px gaps between neighbouring pop-ups with black
 } Settings;
 
 typedef struct {
@@ -117,7 +121,7 @@ typedef struct {
 
 enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_WX = 6, K_TIDE_CM = 7, K_SETLEN = 8, K_CASIO_N = 19, K_CASIO0 = 20, K_LAUNCH = 30 };
 // bytes of Settings that hold settings (the last field's end, not the padded size); update with each new field
-#define SETTINGS_LEN ((int)(offsetof(Settings, big_status) + 1))
+#define SETTINGS_LEN ((int)(offsetof(Settings, pop_join) + 1))
 #define DATA_VERSION 1
 
 static const Settings DEFAULT_SETTINGS = {
@@ -442,7 +446,9 @@ static void draw_status_row(int cap) {
   gfx_icon(IC_HEART, heart_x, cap + 1);
 }
 // 0 normal map, 1 big, 2 huge (Robinson only: the outline fills the width at its true shape)
-static int big_mode(void) { return s_set.big_map == 2 && s_set.map_proj ? 2 : s_set.big_map ? 1 : 0; }
+// 0 small map; 1 big; 2 huge Robinson; 3 big Robinson at its true shape, on the right (flat maps use 1 instead)
+static int big_mode(void) { return s_set.map_proj && s_set.big_map >= 2 ? s_set.big_map : s_set.big_map ? 1 : 0; }
+#define RIGHT_W ((BIG_H - 2) * W / (BIG_H + ROW_H - 2))   // width of the true-shape map: the huge map's shape at the big map's height
 static int block_height(void) { int m = big_mode(); return m == 2 ? BIG_H + ROW_H : m ? BIG_H : MAP_Y + MAP_H + 1; }
 static void map_draw_big(int y) {
   map_draw(&s_astro, s_data.have_loc, s_data.lat_e4 / 1e4, s_data.lon_e4 / 1e4);   // fills the cache
@@ -450,6 +456,10 @@ static void map_draw_big(int y) {
   if (big_mode() == 2) {
     int sx0, sw = map_row_span(MAP_H / 2, &sx0);   // the outline's widest row (the equator)
     map_draw_scaled_crop(0, y, W, block_height() - 2, sx0, sw, &s_astro, mark, s_data.lat_e4 / 1e4, s_data.lon_e4 / 1e4);
+  } else if (big_mode() == 3) {
+    int sx0, sw = map_row_span(MAP_H / 2, &sx0);
+    gfx_fill(0, y, W - RIGHT_W - 1, y + BIG_H - 3, C_BLACK);   // open ocean on the left for pop-ups
+    map_draw_scaled_crop(W - RIGHT_W, y, RIGHT_W, BIG_H - 2, sx0, sw, &s_astro, mark, s_data.lat_e4 / 1e4, s_data.lon_e4 / 1e4);
   } else map_draw_scaled(0, y, W, BIG_H - 2, &s_astro, mark, s_data.lat_e4 / 1e4, s_data.lon_e4 / 1e4);
 }
 
@@ -1209,28 +1219,82 @@ static void pop_bg(int x0, int y0, int x1, int y1) {
     gfx_hline(x0 + k, x1 - k, y, C_BLACK);
   }
 }
-// Draws one map item in a pop-up; x is its left edge, or its right edge when right is set.
-static void draw_item_at(int id, int x, int cap, bool right) {
-  RowItem it;
-  if (!id || !item_get(id, &it)) return;
-  int w = item_w(id, &it), l = right ? x - w : x;
-  pop_bg(l - 2, cap - 2, l + w + 1, cap + 12);
-  item_draw(id, &it, l, cap);
+// Spaces for pop-ups over each map: one row tall, touching at least one map edge, over ocean or Antarctica,
+// stacked with the 2 px gap of the rows. Found offline from the land mask (x, y, width in map pixels).
+typedef struct { uint8_t x, y, w; } PopSlot;
+static const PopSlot SLOTS_SMALL_FLAT[] = {{0,54,40},{50,54,30},{93,54,29},{0,37,37},{0,20,20},{133,20,22}};
+static const PopSlot SLOTS_SMALL_ROB[] = {{0,54,49},{52,54,103},{0,37,40},{129,37,26},{0,20,31},{121,20,34},{0,3,26},{125,3,30}};
+static const PopSlot SLOTS_BIG_FLAT[] = {{0,70,53},{62,70,62},{126,70,46},{0,53,51},{0,36,37},{168,36,32},{0,19,25},{176,19,24}};
+static const PopSlot SLOTS_BIG_ROB[] = {{0,70,66},{77,70,123},{0,53,56},{175,53,25},{0,36,48},{168,36,32},{0,19,39},{159,19,41},{0,2,34},{163,2,37}};
+static const PopSlot SLOTS_RIGHT_ROB[] = {{0,70,85},{86,70,114},{0,53,80},{0,36,71},{180,36,20},{0,19,59},{172,19,28},{0,2,54},{176,2,24}};
+static const PopSlot SLOTS_HUGE[] = {{0,87,200},{0,70,56},{0,53,49},{176,53,24},{0,36,37},{164,36,36},{0,19,31},{167,19,33},{0,2,25},{172,2,28}};
+#define POP_H 15
+#define MAX_SLOTS 10
+static void pop_text(int id, const RowItem *it, int l, int cap) {
+  if (s_set.pop_style == 2) item_draw_fg(id, it, l, cap, C_BLACK); else item_draw(id, it, l, cap);
 }
 static void draw_map_extras(int x0, int y0, int w, int h) {
+  const PopSlot *t; int n;
+  int m = big_mode();
+  if (m == 0) { t = s_set.map_proj ? SLOTS_SMALL_ROB : SLOTS_SMALL_FLAT; n = s_set.map_proj ? 8 : 6; }
+  else if (m == 1) { t = s_set.map_proj ? SLOTS_BIG_ROB : SLOTS_BIG_FLAT; n = s_set.map_proj ? 10 : 8; }
+  else if (m == 3) { t = SLOTS_RIGHT_ROB; n = 9; }
+  else { t = SLOTS_HUGE; n = 10; }
+  bool any = false;
+  for (int i = 0; i < 8; i++) if (s_set.map_items[i]) any = true;
+  if (!any) return;
   int in = s_set.map_border && !s_set.map_proj ? 1 : 0;   // inside the border when there is one
-  int top = y0 + 2 + in, bot = y0 + h - 13 - in, L = x0 + 2 + in, Rt = x0 + w - 3 - in;   // pop-ups sit flush in the map's corners
-  if (s_set.map_proj) {
-    draw_item_at(s_set.corner[0], L, top, false);
-    draw_item_at(s_set.corner[1], Rt, top, true);
-    draw_item_at(s_set.corner[2], L, bot, false);
-    draw_item_at(s_set.corner[3], Rt, bot, true);
-  } else {
-    draw_item_at(s_set.ocean[0], L, bot, false);
-    RowItem it;
-    if (s_set.ocean[1] && item_get(s_set.ocean[1], &it)) draw_item_at(s_set.ocean[1], x0 + (w - item_w(s_set.ocean[1], &it)) / 2, bot, false);
-    draw_item_at(s_set.ocean[2], Rt, bot, true);
+  // Order the spaces: always bottom to top; within a band left to right or right to left; or one side's stack first.
+  int ord[MAX_SLOTS], key[MAX_SLOTS];
+  for (int i = 0; i < n; i++) {
+    bool onl = t[i].x == 0, onr = t[i].x + t[i].w >= w;
+    int band = 100 - t[i].y, xl = t[i].x, xr = 255 - (t[i].x + t[i].w);
+    switch (s_set.pop_order) {
+      case 1: key[i] = band * 512 + xr; break;
+      case 2: key[i] = (onl ? 0 : 1) * 65536 + band * 512 + xl; break;
+      case 3: key[i] = (onr ? 0 : 1) * 65536 + band * 512 + xr; break;
+      default: key[i] = band * 512 + xl; break;
+    }
+    ord[i] = i;
   }
+  for (int i = 1; i < n; i++) { int v = ord[i], j = i - 1; while (j >= 0 && key[ord[j]] > key[v]) { ord[j + 1] = ord[j]; j--; } ord[j + 1] = v; }
+  // Fill: each item goes into the first space in order with room left for it.
+  int lo[MAX_SLOTS], hi[MAX_SLOTS];   // free span still left in each space, screen x
+  int gap = 2;   // the rows' gap; joining fills it black afterwards
+  for (int i = 0; i < n; i++) {
+    int a = x0 + t[i].x, b = x0 + t[i].x + t[i].w - 1;
+    if (t[i].x == 0) a += in;
+    if (t[i].x + t[i].w >= w) b -= in;
+    lo[i] = a; hi[i] = b;
+  }
+  int bx0[8], bx1[8], by[8], bid[8], np = 0;
+  for (int k = 0; k < 8; k++) {
+    int id = s_set.map_items[k];
+    RowItem it;
+    if (!id || !item_get(id, &it)) continue;
+    int bw = item_w(id, &it) + 4;
+    for (int q = 0; q < n; q++) {
+      int i = ord[q];
+      if (hi[i] - lo[i] + 1 < bw) continue;
+      bool fromR = t[i].x + t[i].w >= w && t[i].x != 0;   // right-hand stacks fill from the map's right edge
+      int l = fromR ? hi[i] - bw + 1 : lo[i];
+      if (fromR) hi[i] = l - 1 - gap; else lo[i] = l + bw + gap;
+      int y = y0 + t[i].y + (t[i].y + POP_H >= h ? -in : (t[i].y < 3 ? in : 0));
+      bx0[np] = l; bx1[np] = l + bw - 1; by[np] = y; bid[np] = id; np++;
+      break;
+    }
+  }
+  // Backgrounds first, then the black that joins neighbours (setting), then the text on top.
+  if (s_set.pop_style == 0) for (int i = 0; i < np; i++) pop_bg(bx0[i], by[i], bx1[i], by[i] + POP_H - 1);
+  if (s_set.pop_style == 0 && s_set.pop_join)
+    for (int i = 0; i < np; i++) for (int j = 0; j < np; j++) {
+      if (by[j] > by[i] && by[j] - by[i] <= POP_H + 2) {   // stacked above each other
+        int a = bx0[i] > bx0[j] ? bx0[i] : bx0[j], b = bx1[i] < bx1[j] ? bx1[i] : bx1[j];
+        if (b - a >= 0) gfx_fill(a, by[i] + POP_H - 3, b, by[j] + 2, C_BLACK);
+      }
+      if (by[j] == by[i] && bx0[j] > bx1[i] && bx0[j] - bx1[i] <= 3) gfx_fill(bx1[i] - 3, by[i], bx0[j] + 3, by[i] + POP_H - 1, C_BLACK);   // side by side
+    }
+  for (int i = 0; i < np; i++) { RowItem it; if (item_get(bid[i], &it)) pop_text(bid[i], &it, bx0[i] + 2, by[i] + 2); }
 }
 static void draw_row_type(int cap, int r) {
   switch (r) {
@@ -1751,7 +1815,7 @@ static void canvas_update(Layer *layer, GContext *ctx) {
     return;
   }
   if (s_set.big_map) { map_draw_big(s_block_y); draw_map_extras(0, s_block_y, W, block_height() - 2); }
-  else { map_draw(&s_astro, s_data.have_loc, s_data.lat_e4 / 1e4, s_data.lon_e4 / 1e4); draw_top_left(); }   // the small map has no room for map items
+  else { map_draw(&s_astro, s_data.have_loc, s_data.lat_e4 / 1e4, s_data.lon_e4 / 1e4); draw_map_extras(MAP_X, g_map_y, MAP_W, MAP_H); draw_top_left(); }
   draw_time_box();
   const int *caps = s_row_cap;
   for (int i = 0; i < 4; i++) {
@@ -2005,7 +2069,9 @@ static void sanitise_settings(void) {
   s_set.big_status = clampi(s_set.big_status, 0, 1, 1);
   if (!(s_set.date_l < DP_N || (s_set.date_l > DATE_ITEM && s_set.date_l < DATE_ITEM + IT_N))) s_set.date_l = DP_WDAY;
   if (!(s_set.date_r < DP_N || (s_set.date_r > DATE_ITEM && s_set.date_r < DATE_ITEM + IT_N))) s_set.date_r = DP_ISO;
-  s_set.big_map = clampi(s_set.big_map, 0, 2, 0);
+  s_set.big_map = clampi(s_set.big_map, 0, 3, 0);
+  for (int i = 0; i < 8; i++) if (s_set.map_items[i] >= IT_N) s_set.map_items[i] = IT_NONE;
+  s_set.pop_order = clampi(s_set.pop_order, 0, 3, 0); s_set.pop_style = clampi(s_set.pop_style, 0, 2, 0); s_set.pop_join = clampi(s_set.pop_join, 0, 1, 0);
   for (int i = 0; i < 4; i++) if (s_set.corner[i] >= IT_N) s_set.corner[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (s_set.ocean[i] >= IT_N) s_set.ocean[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (!(s_set.wrows[i] < ROW_N || (s_set.wrows[i] >= WROW_CITY && s_set.wrows[i] <= WROW_DST))) s_set.wrows[i] = i == 1 ? WROW_DST : WROW_CITIES1;
@@ -2052,7 +2118,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   SET(WROW1, wrows[0]) SET(WROW2, wrows[1]) SET(WROW3, wrows[2])
   SET(FLICK1, flick[0]) SET(FLICK2, flick[1]) SET(FLICK3, flick[2]) SET(FLICK4, flick[3])
   SET(FEELS, feels) SET(CLOCK24, clock24) SET(VIBE_BT, vibe_bt) SET(SECOND_OFF, second_off) SET(SECOND_OFF2, second_off2) SET(SECOND_NEXT, second_next)
-  SET(DATE_L, date_l) SET(DATE_R, date_r) SET(BIG_STATUS, big_status)
+  SET(DATE_L, date_l) SET(DATE_R, date_r) SET(BIG_STATUS, big_status) SET(POP_ORDER, pop_order) SET(POP_STYLE, pop_style) SET(POP_JOIN, pop_join)
   SET(STEP_GOAL, step_goal) SET(SLEEP_GOAL, sleep_goal)
 #undef SET
 #define SETM(key, field) if ((t = dict_find(it, MESSAGE_KEY_##key))) { s_set.field = tint(t); settings = map_changed = true; }
@@ -2063,6 +2129,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   if ((t = dict_find(it, MESSAGE_KEY_CUSTOM)) && t->length == 16) { memcpy(s_set.custom, t->value->data, 16); settings = true; }
   if ((t = dict_find(it, MESSAGE_KEY_CORNERS)) && t->length == 4) { memcpy(s_set.corner, t->value->data, 4); settings = true; }
   if ((t = dict_find(it, MESSAGE_KEY_OCEAN)) && t->length == 3) { memcpy(s_set.ocean, t->value->data, 3); settings = true; }
+  if ((t = dict_find(it, MESSAGE_KEY_MAP_ITEMS)) && t->length == 8) { memcpy(s_set.map_items, t->value->data, 8); settings = true; }
   if (dict_find(it, MESSAGE_KEY_RESET)) {   // 'reset everything to defaults' on the settings page
     s_set = DEFAULT_SETTINGS;   // the phone sends the second time zone again right after
     settings = map_changed = true;

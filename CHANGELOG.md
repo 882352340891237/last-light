@@ -71,6 +71,13 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - The world time screen opens on a city in your own time zone.
 - In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
 
+## v0.6.4 (22 December 2026)
+
+- **Map pop-ups:** pick up to eight items to show over the map. Each map size has fixed spaces one row tall along its edges, over ocean and Antarctica, stacked with the rows' 2 px gap. Items fill them in order (bottom to top, left to right by default; or right to left, or one side's stack first) and an item that fits nowhere is left out. They now work on the normal small map too. The old corner and ocean picks carry over.
+- Pop-up look: black boxes (default), or no box with white or black text. A setting joins neighbouring boxes into one black block.
+- **New map size:** big Robinson at its true shape on the right, leaving room for pop-ups over the Pacific.
+- **Settings page:** every section folds open and closed and starts closed, so the page opens as a short list. Map pop-ups have their own section.
+
 ## v0.6.3 (22 December 2026)
 
 - Big and huge maps move battery, Bluetooth and heart rate to the lowest row unless a row already shows them (a setting can turn this off).

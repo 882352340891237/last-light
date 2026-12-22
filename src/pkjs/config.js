@@ -69,17 +69,10 @@ var CONFIG = [
     items: [
       { type: 'heading', defaultValue: 'Layout' },
       { type: 'select', messageKey: 'BIG_MAP', label: 'Map size', defaultValue: '0',
-        options: [{ label: 'Normal (with the top-left items)', value: '0' }, { label: 'Big: full width (row 4 makes way)', value: '1' }, { label: 'Huge Robinson: full width at its true shape (rows 3 and 4 make way)', value: '2' }],
-        description: 'With a big or huge map, rows below still choose what goes under it. For battery, Bluetooth and heart rate, pick that row or a custom row. Huge needs the Robinson projection (otherwise it shows as big).' },
+        options: [{ label: 'Normal (with the top-left items)', value: '0' }, { label: 'Big: full width (row 4 makes way)', value: '1' }, { label: 'Huge Robinson: full width at its true shape (rows 3 and 4 make way)', value: '2' }, { label: 'Big Robinson at its true shape, on the right (room for pop-ups over the Pacific)', value: '3' }],
+        description: 'With a big or huge map, rows below still choose what goes under it. For battery, Bluetooth and heart rate, pick that row or a custom row. Huge and true-shape need the Robinson projection (otherwise they show as big).' },
       { type: 'toggle', messageKey: 'BIG_STATUS', label: 'Big and huge maps: show battery, Bluetooth and heart rate', defaultValue: true,
         description: 'They move from beside the map to the lowest row, unless a row already shows them. Turn off to keep that row as it is.' },
-      { type: 'select', messageKey: 'CORNER1', label: 'Big Robinson map: top-left corner', defaultValue: '0', options: ITEMS },
-      { type: 'select', messageKey: 'CORNER2', label: 'Big Robinson map: top-right corner', defaultValue: '0', options: ITEMS },
-      { type: 'select', messageKey: 'CORNER3', label: 'Big Robinson map: bottom-left corner', defaultValue: '0', options: ITEMS },
-      { type: 'select', messageKey: 'CORNER4', label: 'Big Robinson map: bottom-right corner', defaultValue: '0', options: ITEMS },
-      { type: 'select', messageKey: 'OCEAN1', label: 'Big flat map: bottom left (over the Southern Ocean)', defaultValue: '0', options: ITEMS },
-      { type: 'select', messageKey: 'OCEAN2', label: 'Big flat map: bottom middle', defaultValue: '0', options: ITEMS },
-      { type: 'select', messageKey: 'OCEAN3', label: 'Big flat map: bottom right', defaultValue: '0', options: ITEMS },
       { type: 'select', messageKey: 'POS_MAP', label: 'Map position (top to bottom)', defaultValue: '0', options: POS },
       { type: 'select', messageKey: 'POS_TIME', label: 'Time position (top to bottom)', defaultValue: '2', options: POS,
         description: 'The four rows below fill the other places, in order.' },
@@ -119,6 +112,27 @@ var CONFIG = [
       { type: 'select', messageKey: 'MAP_BORDER', label: 'Border', defaultValue: '0',
         options: [{ label: 'None', value: '0' }, { label: 'White', value: '1' }, { label: 'Grey', value: '2' }] },
       { type: 'toggle', messageKey: 'MAP_ROUND', label: 'Rounded corners', defaultValue: false }
+    ]
+  },
+  {
+    type: 'section',
+    items: [
+      { type: 'heading', defaultValue: 'Map pop-ups' },
+      { type: 'text', defaultValue: 'Items shown over the map, on the ocean and Antarctica. Each map size has fixed spaces along its edges; items fill them in the order below, and any item that fits nowhere is left out.' },
+      { type: 'select', messageKey: 'MAP_ITEM1', label: 'Map pop-up 1', defaultValue: '0', options: ITEMS },
+      { type: 'select', messageKey: 'MAP_ITEM2', label: 'Map pop-up 2', defaultValue: '0', options: ITEMS },
+      { type: 'select', messageKey: 'MAP_ITEM3', label: 'Map pop-up 3', defaultValue: '0', options: ITEMS },
+      { type: 'select', messageKey: 'MAP_ITEM4', label: 'Map pop-up 4', defaultValue: '0', options: ITEMS },
+      { type: 'select', messageKey: 'MAP_ITEM5', label: 'Map pop-up 5', defaultValue: '0', options: ITEMS },
+      { type: 'select', messageKey: 'MAP_ITEM6', label: 'Map pop-up 6', defaultValue: '0', options: ITEMS },
+      { type: 'select', messageKey: 'MAP_ITEM7', label: 'Map pop-up 7', defaultValue: '0', options: ITEMS },
+      { type: 'select', messageKey: 'MAP_ITEM8', label: 'Map pop-up 8', defaultValue: '0', options: ITEMS },
+      { type: 'select', messageKey: 'POP_ORDER', label: 'Fill order', defaultValue: '0',
+        options: [{ label: 'Bottom to top, left to right', value: '0' }, { label: 'Bottom to top, right to left', value: '1' }, { label: 'Left stack first, then the rest', value: '2' }, { label: 'Right stack first, then the rest', value: '3' }] },
+      { type: 'select', messageKey: 'POP_STYLE', label: 'Pop-up look', defaultValue: '0',
+        options: [{ label: 'Black box', value: '0' }, { label: 'No box, white text', value: '1' }, { label: 'No box, black text', value: '2' }] },
+      { type: 'toggle', messageKey: 'POP_JOIN', label: 'Join neighbouring pop-ups into one black block', defaultValue: false,
+        description: 'Off keeps the 2 px gap of the rows between them.' },
     ]
   },
   {

@@ -10,7 +10,7 @@ var IS_APP = require('./app_mode');   // true in the companion app build
 // a time). Location is snapped to a fixed ~1 km grid before any web request; see snapToGrid.
 var Clay = require('@rebble/clay');
 var clayConfig = require('./config');
-var clay = new Clay(clayConfig, null, { autoHandleEvents: false });
+var clay = new Clay(clayConfig, require('./fold'), { autoHandleEvents: false });   // fold.js: sections fold open and closed
 
 var TIDE_KEY = 'tides';            // cached {lat, lon, fetched, list: [{t, hi, level}]}
 var MOVE_KM = 10;                  // fetch new tides after moving this far
@@ -57,6 +57,12 @@ function migrateSettings() {   // version 1 had a row order and a two-week calen
     if (c & 2) s.G_RIGHT = '2';
     if (s.SWIPE === true) s.G_UP = '1';
     delete s.SWIPE;
+    localStorage.setItem('clay-settings', JSON.stringify(s));
+  }
+  // 22 Dec 2026 (0.6.4): the old corner and ocean picks become the first map pop-ups
+  if (s.MAP_ITEM1 === undefined) {
+    var old = ['OCEAN1', 'OCEAN2', 'OCEAN3', 'CORNER3', 'CORNER4', 'CORNER1', 'CORNER2'].map(function (k) { return s[k]; }).filter(function (v) { return v && v !== '0'; });
+    for (var mi = 0; mi < 8; mi++) s['MAP_ITEM' + (mi + 1)] = mi < old.length ? old[mi] : '0';
     localStorage.setItem('clay-settings', JSON.stringify(s));
   }
   // 22 Dec 2026: the app opens on the compass by default
@@ -702,7 +708,7 @@ function sendSettings() {
   var s = settings(), msg = {};
   ['COMPASS', 'COMPASS_SECS', 'MAP_STYLE', 'MAP_PROJ', 'MAP_BORDER', 'MAP_ROUND', 'RELIEF', 'SNOW', 'TWILIGHT_LINE',
     'ROW1', 'ROW2', 'ROW3', 'ROW4', 'POS_MAP', 'POS_TIME', 'TLA', 'TLB', 'TIDE_GRAPH', 'NIGHT', 'CLOUDS', 'CLOUD_STYLE', 'BIG_MAP', 'WROW1', 'WROW2', 'WROW3',
-    'G_TAPMAP', 'G_TAPTIME', 'G_UP', 'G_DOWN', 'G_LEFT', 'G_RIGHT', 'TAP_ROWS', 'VIEW_SECS', 'VIEW_LIGHT', 'FLICK1', 'FEELS', 'CLOCK24', 'UNITS', 'SUN_MID', 'HOUR_BUZZ', 'STATUS_X', 'APP_START', 'APP_QUIT', 'CROSS', 'VIBE_BT', 'STEP_GOAL', 'SLEEP_GOAL', 'DATE_L', 'DATE_R', 'BIG_STATUS'].forEach(function (k) {
+    'G_TAPMAP', 'G_TAPTIME', 'G_UP', 'G_DOWN', 'G_LEFT', 'G_RIGHT', 'TAP_ROWS', 'VIEW_SECS', 'VIEW_LIGHT', 'FLICK1', 'FEELS', 'CLOCK24', 'UNITS', 'SUN_MID', 'HOUR_BUZZ', 'STATUS_X', 'APP_START', 'APP_QUIT', 'CROSS', 'VIBE_BT', 'STEP_GOAL', 'SLEEP_GOAL', 'DATE_L', 'DATE_R', 'BIG_STATUS', 'POP_ORDER', 'POP_STYLE', 'POP_JOIN'].forEach(function (k) {
     if (s[k] === undefined || s[k] === '') return;
     var v = s[k];
     if (typeof v === 'boolean') v = v ? 1 : 0;
@@ -716,6 +722,7 @@ function sendSettings() {
   msg.CUSTOM = cr;
   msg.CORNERS = [1, 2, 3, 4].map(function (i) { return parseInt(s['CORNER' + i], 10) || 0; });
   msg.OCEAN = [1, 2, 3].map(function (i) { return parseInt(s['OCEAN' + i], 10) || 0; });
+  msg.MAP_ITEMS = [1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { return parseInt(s['MAP_ITEM' + i], 10) || 0; });
   var z = tz.zoneInfo(typeof s.SECOND_TZ === 'string' ? s.SECOND_TZ : 'UTC', Date.now());
   msg.SECOND_OFF = z.off; msg.SECOND_OFF2 = z.off2; msg.SECOND_NEXT = z.next;
   send(msg);
