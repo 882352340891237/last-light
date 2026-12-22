@@ -83,6 +83,9 @@ typedef struct {
   uint8_t pop_box;        // black boxes: 0 roomy (5 px sides, 2 px above, 1 below), 1 compact (3 px sides, 1 and 1), 2 joined (no gaps)
   uint8_t pop_corner;     // 0 round corners (3, 1, 1 px cut), 1 small (1 px); the map's rounded corners match
   uint8_t icon_style;     // 0 3D (lit from the sun), 1 flat
+  uint8_t grey_labels;    // 1: HI, LO, UV, units and the small row icons in grey
+  uint8_t box_col;        // time box colour: 0 white, 1 pale yellow, 2 peach, 3 pale green, 4 LCD olive, 5 pale blue, 6 grey, 7 black
+  uint8_t box_sun;        // 1: the box follows the sun (your colour by day, pale yellow in golden hour, black at night)
 } Settings;
 
 typedef struct {
@@ -124,7 +127,7 @@ typedef struct {
 
 enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_WX = 6, K_TIDE_CM = 7, K_SETLEN = 8, K_CASIO_N = 19, K_CASIO0 = 20, K_LAUNCH = 30 };
 // bytes of Settings that hold settings (the last field's end, not the padded size); update with each new field
-#define SETTINGS_LEN ((int)(offsetof(Settings, icon_style) + 1))
+#define SETTINGS_LEN ((int)(offsetof(Settings, box_sun) + 1))
 #define DATA_VERSION 1
 
 static const Settings DEFAULT_SETTINGS = {
@@ -272,7 +275,20 @@ static int16_t s_phone_left = -1;   // phone battery time left in minutes, -1 = 
 static bool s_phone_chg;
 
 // The phone's battery uses the same icon as the watch's (an unknown level shows an empty battery).
-static void draw_phone_icon(int x, int y, int pct, bool charging) { draw_battery_icon(x, y, pct < 0 ? 0 : pct, charging); }
+// Phone battery: a small smartphone (8 x 12), so it never looks like the watch's own battery. The level is
+// in the number beside it; a yellow bolt on the screen while charging. Colours in one place:
+#define PHONE_BODY C_BLACK
+#define PHONE_EDGE C_LGREY
+static void draw_phone_icon(int x, int y, int pct, bool charging) {
+  (void)pct;
+  gfx_fill(x + 1, y + 1, x + 6, y + 10, PHONE_BODY);
+  gfx_hline(x + 1, x + 6, y, PHONE_EDGE); gfx_hline(x + 1, x + 6, y + 11, PHONE_EDGE);
+  gfx_vline(x, y + 1, y + 10, PHONE_EDGE); gfx_vline(x + 7, y + 1, y + 10, PHONE_EDGE);
+  gfx_fill(x + 2, y + 2, x + 5, y + 9, 0xDB);   // light blue screen, darker on its right and bottom edges
+  gfx_hline(x + 2, x + 5, y + 9, 0xC6); gfx_vline(x + 5, y + 3, y + 9, 0xC6);
+  if (charging) gfx_line(x + 4, y + 3, x + 2, y + 6, C_YELLOW), gfx_line(x + 2, y + 6, x + 4, y + 6, C_YELLOW),
+                gfx_line(x + 4, y + 6, x + 3, y + 8, C_YELLOW);
+}
 static void fmt_left(char *buf, size_t n, int32_t hours) {
   if (hours < 24) snprintf(buf, n, "%dh", (int)hours);
   else snprintf(buf, n, "%dd", (int)(hours / 24 > 99 ? 99 : hours / 24));
@@ -541,7 +557,7 @@ static int second_offset(time_t now) {
 // "NGT" and the time to sunrise while it's down. Golden hour: "GLD" and the time until the sun drops
 // below 6 degrees, or "NOW" while it's between 6 and -4 degrees (morning or evening).
 static void sun_countdown(time_t now, bool golden, char *lb, char *val) {
-  strcpy(lb, golden ? "GLD" : "DAY"); strcpy(val, "--:--");
+  strcpy(lb, golden ? "GLD" : "DAY"); strcpy(val, "-h--");   // hours and minutes as 8h12, so it can't be read as a clock time
   if (!s_data.have_loc) return;
   double lat = s_data.lat_e4 / 1e4, lon = s_data.lon_e4 / 1e4, alt = golden ? 6 : -0.833;
   time_t best = 0; bool up = false;
@@ -562,7 +578,7 @@ static void sun_countdown(time_t now, bool golden, char *lb, char *val) {
     if (!up) { strcpy(lb, "GLD"); }   // sun below 6 now: next golden hour is the morning one
   } else if (!up) strcpy(lb, "NGT");
   int m = (int)((best - now + 59) / 60);
-  snprintf(val, 8, "%d:%02d", m / 60, m % 60);
+  snprintf(val, 8, "%dh%02d", m / 60, m % 60);
 }
 
 static void draw_sun_row(int cap) {
@@ -626,6 +642,38 @@ static void box_bg(int y) {
     gfx_pixel(k, y + BOX_H - 2 - r, C_BLACK); gfx_pixel(W - 1 - k, y + BOX_H - 2 - r, C_BLACK);
   }
   gfx_hline(0, W - 1, y + BOX_LINE_Y, C_BLACK);
+}
+
+// Time box colour. The box is drawn black on white; this repaints its greys as a mix of the chosen ink and
+// paper, leaving coloured pixels and the black corners alone.
+static uint8_t box_paper(void) {
+  static const uint8_t pal[8] = {0xFF, 0xFE, 0xF9, 0xEE, 0xE9, 0xEF, 0xEA, 0xC0};
+  uint8_t p = pal[s_set.box_col & 7];
+  if (s_set.box_sun && s_data.have_loc) {
+    double lat = s_data.lat_e4 / 1e4, lon = s_data.lon_e4 / 1e4;
+    double alt = a_asin(a_sin(lat) * a_sin(s_astro.sun_dec) + a_cos(lat) * a_cos(s_astro.sun_dec) * a_cos(lon - s_astro.sun_lon));
+    if (alt <= -4) p = 0xC0; else if (alt <= 6) p = 0xFE;   // night, then golden hour
+  }
+  return p;
+}
+static void box_paint(int y) {
+  uint8_t paper = box_paper();
+  if (paper == 0xFF) return;
+  uint8_t ink = paper == 0xC0 ? 0xFF : 0xC0;
+  static const uint8_t cut[4] = {3, 1, 1, 0};
+  for (int yy = y + 1; yy <= y + BOX_H - 2; yy++) {
+    int e = yy - (y + 1) < 4 ? cut[yy - (y + 1)] : y + BOX_H - 2 - yy < 4 ? cut[y + BOX_H - 2 - yy] : 0;
+    for (int x = e; x < W - e; x++) {
+      uint8_t c = gfx_get(x, yy), lv = c & 3;
+      if (((c >> 4) & 3) != lv || ((c >> 2) & 3) != lv) continue;   // a colour: leave it
+      uint8_t o = 0xC0;
+      for (int sh = 0; sh <= 4; sh += 2) {
+        int a = (ink >> sh) & 3, b = (paper >> sh) & 3;
+        o |= (uint8_t)((a * 3 + (b - a) * lv + 1) / 3) << sh;
+      }
+      gfx_pixel(x, yy, o);
+    }
+  }
 }
 
 static bool is_night(time_t now) {
@@ -695,11 +743,13 @@ static void draw_weather_row(int cap) {
   uint8_t col = stale ? C_LGREY : C_WHITE;
   uint8_t icol = stale ? C_LGREY : 0;
   int16_t t10 = s_set.feels && s_data.feels10 != INT16_MIN ? s_data.feels10 : s_data.temp10;
-  if (t10 == INT16_MIN) strcpy(tb, "--°");
-  else snprintf(tb, sizeof tb, "%d°", tdeg(t10));
+  bool gl = s_set.grey_labels;   // "Grey labels": the degree sign, UV, % and the small icons in grey
+  if (t10 == INT16_MIN) strcpy(tb, gl ? "--" : "--°");
+  else snprintf(tb, sizeof tb, gl ? "%d" : "%d°", tdeg(t10));
   if (s_data.uv >= 0) snprintf(uvb, sizeof uvb, "%d", s_data.uv); else strcpy(uvb, "-");
   if (s_data.wind >= 0) snprintf(wb, sizeof wb, "%d", wspd(s_data.wind)); else strcpy(wb, "--");
-  if (s_data.rain >= 0) snprintf(rb, sizeof rb, "%d%%", s_data.rain); else strcpy(rb, "--%");
+  if (s_data.rain >= 0) snprintf(rb, sizeof rb, gl ? "%d" : "%d%%", s_data.rain); else strcpy(rb, gl ? "--" : "--%");
+  uint8_t lc = gl ? C_LGREY : col, li = gl ? C_LGREY : icol;
   int wl = s_data.wind < 0 ? 1 : s_data.wind < 6 ? 0 : s_data.wind < 20 ? 1 : s_data.wind < 39 ? 2 : 3;
   bool arrow = s_data.wdir >= 0 && s_data.wind >= 1;
   Item it[4];
@@ -707,10 +757,12 @@ static void draw_weather_row(int cap) {
   for (int pass = 0; pass < 2; pass++) {
     int k = 0;
     it[0] = (Item){.p = {ICONC(weather_icon(), icol), TEXTC(FONT_ROW, tb, col)}, .n = 2};
-    it[1] = (Item){.p = {TEXTC(FONT_SMALL, "UV", col), TEXTC(FONT_ROW, uvb, col)}, .n = 2};
-    it[2] = (Item){.p = {ICONC(IC_WIND0 + wl, icol), TEXTC(FONT_ROW, wb, col)}, .n = 2};
+    if (gl) it[0].p[it[0].n++] = TEXTC(FONT_ROW, "°", lc);
+    it[1] = (Item){.p = {TEXTC(FONT_SMALL, "UV", lc), TEXTC(FONT_ROW, uvb, col)}, .n = 2};
+    it[2] = (Item){.p = {ICONC(IC_WIND0 + wl, li), TEXTC(FONT_ROW, wb, col)}, .n = 2};
     if (arrow) it[2].p[it[2].n++] = SPACE(10);
     it[3] = (Item){.p = {ICONC(IC_UMBRELLA, stale ? icol : rain_soon() ? 0xDB : icol), TEXTC(FONT_ROW, rb, col)}, .n = 2};
+    if (gl) it[3].p[it[3].n++] = TEXTC(FONT_ROW, "%", lc);
     int sum = 0;
     for (k = 0; k < 4; k++) sum += item_w_q(&it[k]);
     if (sum + 3 * 4 * 4 <= (R - P) * 4) break;   // keep at least 4 px between items
@@ -820,8 +872,8 @@ static void draw_tide_row(int cap) {
     char *b0 = (n0 >= 0 && h0) || n0 < 0 ? hb : lb, *b1 = b0 == hb ? lb : hb;
     int g0 = b0 == hb ? gh : gl, g1 = b1 == hb ? gh : gl;
     Item g[2] = {
-      {.p = {TEXTC(FONT_ROW, w0, col), SPACEQ(g0), TEXTC(FONT_ROW, b0, col)}, .n = 3},
-      {.p = {TEXTC(FONT_ROW, w1, col), SPACEQ(g1), TEXTC(FONT_ROW, b1, col)}, .n = 3},
+      {.p = {TEXTC(FONT_ROW, w0, s_set.grey_labels ? C_LGREY : col), SPACEQ(g0), TEXTC(FONT_ROW, b0, col)}, .n = 3},
+      {.p = {TEXTC(FONT_ROW, w1, s_set.grey_labels ? C_LGREY : col), SPACEQ(g1), TEXTC(FONT_ROW, b1, col)}, .n = 3},
     };
     int wr = item_w_q(&g[1]), wl = item_w_q(&g[0]);
     bool ar = s_data.tide_brg >= 0;
@@ -833,8 +885,8 @@ static void draw_tide_row(int cap) {
     return;
   }
   Item it[3] = {
-    {.p = {ICONC(IC_TIDE_HI, stale ? C_LGREY : 0), TEXTC(FONT_ROW, "HI", col), SPACEQ(gh), TEXTC(FONT_ROW, hb, col)}, .n = 4},
-    {.p = {ICONC(IC_TIDE_LO, stale ? C_LGREY : 0), TEXTC(FONT_ROW, "LO", col), SPACEQ(gl), TEXTC(FONT_ROW, lb, col)}, .n = 4},
+    {.p = {ICONC(IC_TIDE_HI, stale ? C_LGREY : 0), TEXTC(FONT_ROW, "HI", s_set.grey_labels ? C_LGREY : col), SPACEQ(gh), TEXTC(FONT_ROW, hb, col)}, .n = 4},
+    {.p = {ICONC(IC_TIDE_LO, stale ? C_LGREY : 0), TEXTC(FONT_ROW, "LO", s_set.grey_labels ? C_LGREY : col), SPACEQ(gl), TEXTC(FONT_ROW, lb, col)}, .n = 4},
     {.p = {SPACE(9)}, .n = 1},
   };
   bool ar = s_data.tide_brg >= 0;
@@ -845,16 +897,29 @@ static void draw_tide_row(int cap) {
 static void bar(int x, int y, int w, int h, int frac_1000, int typ_1000, uint8_t fg) {
   if (frac_1000 > 1000) frac_1000 = 1000;
   if (typ_1000 > 1000) typ_1000 = 1000;
-  gfx_hline(x, x + w, y, fg); gfx_hline(x, x + w, y + h, fg);
-  gfx_vline(x, y, y + h, fg); gfx_vline(x + w, y, y + h, fg);
   int fx = x + w * frac_1000 / 1000;
-  if (icons_3d() && (fg == C_WHITE || fg == C_GREEN) && h >= 3) {   // a round tube, lit from the sun's side
+  if (icons_3d() && (fg == C_WHITE || fg == C_GREEN) && h >= 3) {
+    // 3D style: one pixel taller, no outline. A dark grey track with rounded ends, the fill with a soft
+    // shaded edge (two rows) on the side away from the sun, and a grey mark for your average.
+    h++;
     int32_t a = light_dir(x + w / 2, y + h / 2) * TRIG_MAX_ANGLE / 16;
     bool up = cos_lookup(a) >= 0;
-    static const uint8_t wt[4] = {C_WHITE, C_WHITE, C_LGREY, C_DGREY}, gr[4] = {0xEE, C_GREEN, C_GREEN, 0xC8};
-    const uint8_t *t = fg == C_WHITE ? wt : gr;
-    for (int k = 0; k <= h; k++) { int i = k * 4 / (h + 1); gfx_hline(x, fx, y + k, t[up ? i : 3 - i]); }
-  } else gfx_fill(x, y, fx, y + h, fg);
+    uint8_t shade = fg == C_WHITE ? C_LGREY : 0xC8;
+    for (int k = 0; k <= h; k++) {
+      int x0 = x + (k == 0 || k == h), x1 = x + w - (k == 0 || k == h);
+      gfx_hline(x0, x1, y + k, C_DGREY);
+      int f1 = fx < x1 ? fx : x1;
+      if (f1 >= x0) gfx_hline(x0, f1, y + k, (up ? k >= h - 1 : k <= 1) ? shade : fg);
+    }
+    if (typ_1000 < 0) return;
+    int tx = x + w * typ_1000 / 1000;
+    gfx_vline(tx, y - 2, y - 1, C_LGREY); gfx_vline(tx, y + h + 1, y + h + 2, C_LGREY);
+    gfx_vline(tx, y, y + h, tx <= fx ? C_DGREY : C_LGREY);
+    return;
+  }
+  gfx_hline(x, x + w, y, fg); gfx_hline(x, x + w, y + h, fg);
+  gfx_vline(x, y, y + h, fg); gfx_vline(x + w, y, y + h, fg);
+  gfx_fill(x, y, fx, y + h, fg);
   if (typ_1000 < 0) return;
   int tx = x + w * typ_1000 / 1000;
   if (typ_1000 > frac_1000) {
@@ -893,14 +958,14 @@ static void draw_health_row(int cap) {
   else strcpy(lb, "-h--");
   int bh = 6, by = cap + (CAP - 1 - bh) / 2;
   // steps: icon + number at the left edge, bar to x = 92
-  Item st = {.p = {ICON(IC_WALK), TEXT(FONT_ROW, sb)}, .n = 2};
+  Item st = {.p = {ICONC(IC_WALK, s_set.grey_labels ? C_LGREY : 0), TEXT(FONT_ROW, sb)}, .n = 2};
   int end = draw_item(P * 4, cap, &st) >> 2;
   int bx = end + 3 > 52 ? end + 3 : 52;
   int goal = s_set.step_goal ? s_set.step_goal : 10000;
   bar(bx, by, 92 - bx, bh, steps * 1000 / goal, avg > 0 ? avg * 1000 / goal : -1,
       steps >= goal ? C_GREEN : C_WHITE);
   // sleep: icon at x = 103, bar to the right edge
-  Item sp = {.p = {ICON(IC_SLEEP), TEXT(FONT_ROW, lb)}, .n = 2};
+  Item sp = {.p = {ICONC(IC_SLEEP, s_set.grey_labels ? C_LGREY : 0), TEXT(FONT_ROW, lb)}, .n = 2};
   end = draw_item(103 * 4, cap, &sp) >> 2;
   bx = end + 3 > 156 ? end + 3 : 156;
   int sgoal = (s_set.sleep_goal ? s_set.sleep_goal : 480) * 60;
@@ -1006,6 +1071,16 @@ static int icon3d_hook(int id, int x, int y, uint8_t tint) {
     case IC_SLEEP: set = IC3D_SLEEP; break;
     case IC_TIDE_HI: set = IC3D_TIDE_HI; break;
     case IC_TIDE_LO: set = IC3D_TIDE_LO; break;
+    case IC_WX_NIGHT: set = IC3D_WX_NIGHT; break;
+    case IC_WX_PARTLY: set = IC3D_WX_PARTLY; break;
+    case IC_WX_PARTLY_NIGHT: set = IC3D_WX_PARTLY_NIGHT; break;
+    case IC_WX_CLOUDY: set = IC3D_WX_CLOUDY; break;
+    case IC_WX_RAIN: set = IC3D_WX_RAIN; break;
+    case IC_WX_HEAVY_RAIN: set = IC3D_WX_HEAVY_RAIN; break;
+    case IC_WX_SLEET: set = IC3D_WX_SLEET; break;
+    case IC_WX_SNOW: set = IC3D_WX_SNOW; break;
+    case IC_WX_HEAVY_SNOW: set = IC3D_WX_HEAVY_SNOW; break;
+    case IC_WX_UNKNOWN: set = IC3D_WX_UNKNOWN; break;
     default: return -1;
   }
   if (tint && !(id == IC_UMBRELLA && tint == 0xDB)) return -1;   // greyed, black or other tinted icons stay flat
@@ -1066,10 +1141,20 @@ static const WorldCity *world_city(int i) {
   return i < s_ncx ? &s_casio.c[s_cx[i]] : NULL;
 }
 
+static int rotation_index(void);
+// A view's title on the left and the current time on the right; the line under them is split into seven,
+// one part for each view in turn, with this view's part lit to show where you are.
 static void view_title(const char *left, const char *right) {
+  (void)right;
   gfx_text(FONT_ROW, P * 4, 3, left, C_WHITE);
-  if (right) gfx_text(FONT_ROW, R * 4 - gfx_text_width_q(FONT_ROW, right), 3, right, C_LGREY);
-  gfx_hline(0, W - 1, 20, C_DGREY);
+  char t[8];
+  fmt_clock(t, sizeof t, time(NULL), false);
+  gfx_text(FONT_ROW, R * 4 - gfx_text_width_q(FONT_ROW, t), 3, t, C_LGREY);
+  int k = rotation_index();
+  for (int i = 0; i < 7; i++) {
+    int x0 = i * (W + 2) / 7, x1 = (i + 1) * (W + 2) / 7 - 3;
+    gfx_hline(x0, x1, 20, i == k ? C_WHITE : C_DGREY);
+  }
 }
 static void lr(int cap, const char *l, const char *r, uint8_t cl, uint8_t cr) {   // label left, value right
   gfx_text(FONT_ROW, P * 4, cap, l, cl);
@@ -1417,6 +1502,13 @@ static int item_w_fixed(int id, const RowItem *it) {
     RowItem t = *it;
     strncpy(t.txt, wide, sizeof t.txt - 1); t.txt[sizeof t.txt - 1] = 0;
     int w2 = item_w(id, &t);
+    if (id == IT_HEART && s_pop_ctx) {   // on the map 100+ drops the heart, so the widest is the wider of "heart 88" and "188"
+      RowItem u = *it, v = *it;
+      if (u.kind == 5) u.kind = 0;
+      strcpy(u.txt, "88"); v.kind = 5; strcpy(v.txt, "188");
+      int a = item_w(id, &u), b = item_w(id, &v);
+      w2 = a > b ? a : b;
+    }
     if (w2 > w) w = w2;
   }
   return w;
@@ -1626,6 +1718,21 @@ static void draw_world_view(void) {
   struct tm g = *gmtime(&ct);
   box_bg(BIG_H - 1);
   draw_time_box_tm(BIG_H - 1, &g);
+  int loc_off = (int)(localtime(&now)->tm_gmtoff / 60);
+  if (s_world_utc || off != loc_off) {
+    // stepped away from your own zone: the date row names the place and its day, as "Tokyo  Mon 21"
+    int y = BIG_H - 1;
+    gfx_fill(1, y + BOX_LINE_Y + 1, W - 2, y + BOX_H - 3, C_WHITE);
+    static const char *DAYS[7] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+    char dr[12], nm[24];
+    snprintf(dr, sizeof dr, "%s %d", DAYS[g.tm_wday], g.tm_mday);
+    int wr = gfx_text_width_q(FONT_DATE, dr);
+    snprintf(nm, sizeof nm, "%s", c->name);
+    for (int k = strlen(nm); k > 0 && gfx_text_width_q(FONT_DATE, nm) > (195 - 4 - 8) * 4 - wr; k--) nm[k - 1] = 0;
+    gfx_text(FONT_DATE, 4 * 4, y + BOX_DATE_Y, nm, C_BLACK);
+    gfx_text(FONT_DATE, 195 * 4 - wr, y + BOX_DATE_Y, dr, C_BLACK);
+  }
+  box_paint(BIG_H - 1);
   struct tm *lt = localtime(&now);
   int local_min = lt->tm_hour * 60 + lt->tm_min, city_min = g.tm_hour * 60 + g.tm_min;
   int dd = g.tm_mday != lt->tm_mday ? (city_min < local_min ? 1 : -1) : 0;   // a day ahead or behind
@@ -2184,12 +2291,12 @@ static void draw_bigcompass_view(void) {
     gfx_line(x0, y0, x1, y1, i % 30 == 0 ? C_WHITE : C_LGREY);
   }
   if (!s_guide) {
-    for (int i = 0; i < 360; i += 30) {   // degree numbers; north's 0 in red
+    for (int i = 0; i < 360; i += 30) {   // degree numbers, with a red N for north
       char b[4]; snprintf(b, sizeof b, "%d", i);
+      if (i == 0) strcpy(b, "N");
       bc_pt(C2, C2, 70, i + a, &x0, &y0);
       gfx_text(FONT_SMALL, x0 * 4 - gfx_text_width_q(FONT_SMALL, b) / 2, y0 - 4, b, i == 0 ? C_RED : C_LGREY);
     }
-    for (int i = 0; i < 360; i += 10) { bc_pt(C2, C2, 57, i + a, &x0, &y0); bc_pt(C2, C2, 54, i + a, &x1, &y1); gfx_line(x0, y0, x1, y1, C_DGREY); }
     // north arrow, two-tone
     int32_t t = DEG_TO_TRIGANGLE((a % 360 + 360) % 360);
     int sn = sin_lookup(t), cs = cos_lookup(t);
@@ -2261,6 +2368,7 @@ static void canvas_update(Layer *layer, GContext *ctx) {
   if (s_set.big_map) { map_draw_big(s_block_y); draw_map_extras(0, s_block_y, W, block_height() - 2); if (big_mode() == 3) draw_top_left_in(BIG_H - 1, true); }
   else { map_draw(&s_astro, s_data.have_loc, s_data.lat_e4 / 1e4, s_data.lon_e4 / 1e4); draw_map_extras(MAP_X, g_map_y, MAP_W, MAP_H); draw_top_left(); }
   draw_time_box();
+  box_paint(s_box_y);
   const int *caps = s_row_cap;
   s_wx_dup = false;
   for (int i = 0; i < 4; i++) if (caps[i] >= 0 && row_shown(i) == ROW_WEATHER && !s_cal_on) s_wx_dup = true;
@@ -2390,6 +2498,10 @@ static void view_off(void *ctx) {
 static void close_all(void);
 // "Rotate through all views": each use opens the next view in this order; after the last, back to the face.
 static const uint8_t ROTATION[] = {A_WORLD, A_CAL, A_SUN, A_WEATHER, A_HEALTH, A_TIDES, A_BIGCOMPASS};
+static int rotation_index(void) {
+  for (int i = 0; i < (int)sizeof ROTATION; i++) if (s_view == ROTATION[i]) return i;
+  return -1;
+}
 static int rotate_next(void) {
   int n = sizeof ROTATION, k = -1;
   for (int i = 0; i < n; i++) if (s_view == ROTATION[i]) k = i;
@@ -2486,6 +2598,10 @@ static void touch_handler(const TouchEvent *e, void *ctx) {
     }
     if (dx < 0 ? x0 >= 200 - EDGE : x0 < EDGE) g = dx < 0 ? 4 : 5;
   }
+  if (g == 5 && s_view) {   // in a view, a swipe right from the left edge goes back one view (from the first, to the face)
+    int k = rotation_index();
+    if (k >= 0) { if (k == 0) close_all(); else open_view(ROTATION[k - 1]); return; }
+  }
   if (g >= 0) open_view(s_set.gest[g]);
 }
 
@@ -2551,6 +2667,7 @@ static void sanitise_settings(void) {
   s_set.big_map = clampi(s_set.big_map, 0, 3, 0);
   for (int i = 0; i < 8; i++) if (s_set.map_items[i] >= IT_N) s_set.map_items[i] = IT_NONE;
   s_set.pop_order = clampi(s_set.pop_order, 0, 5, 4); s_set.pop_style = clampi(s_set.pop_style, 0, 2, 1); s_set.pop_join = clampi(s_set.pop_join, 0, 1, 0); s_set.pop_box = clampi(s_set.pop_box, 0, 2, 0); if (s_set.pop_join) { s_set.pop_box = 2; s_set.pop_join = 0; }   // the old Join switch (saved on the watch) is now Box size: Joined s_set.pop_corner = clampi(s_set.pop_corner, 0, 1, 0); s_set.icon_style = clampi(s_set.icon_style, 0, 1, 0);
+  s_set.grey_labels = clampi(s_set.grey_labels, 0, 1, 0); s_set.box_col = clampi(s_set.box_col, 0, 7, 0); s_set.box_sun = clampi(s_set.box_sun, 0, 1, 0);
   for (int i = 0; i < 4; i++) if (s_set.corner[i] >= IT_N) s_set.corner[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (s_set.ocean[i] >= IT_N) s_set.ocean[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (!(s_set.wrows[i] < ROW_N || (s_set.wrows[i] >= WROW_CITY && s_set.wrows[i] <= WROW_DST))) s_set.wrows[i] = i == 1 ? WROW_DST : WROW_CITIES1;
@@ -2597,7 +2714,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   SET(WROW1, wrows[0]) SET(WROW2, wrows[1]) SET(WROW3, wrows[2])
   SET(FLICK1, flick[0]) SET(FLICK2, flick[1]) SET(FLICK3, flick[2]) SET(FLICK4, flick[3])
   SET(FEELS, feels) SET(CLOCK24, clock24) SET(VIBE_BT, vibe_bt) SET(SECOND_OFF, second_off) SET(SECOND_OFF2, second_off2) SET(SECOND_NEXT, second_next)
-  SET(DATE_L, date_l) SET(DATE_R, date_r) SET(BIG_STATUS, big_status) SET(POP_ORDER, pop_order) SET(POP_STYLE, pop_style) SET(POP_JOIN, pop_join) SET(POP_BOX, pop_box) SET(POP_CORNER, pop_corner) SET(ICON_STYLE, icon_style)
+  SET(DATE_L, date_l) SET(DATE_R, date_r) SET(BIG_STATUS, big_status) SET(POP_ORDER, pop_order) SET(POP_STYLE, pop_style) SET(POP_JOIN, pop_join) SET(POP_BOX, pop_box) SET(POP_CORNER, pop_corner) SET(ICON_STYLE, icon_style) SET(BOX_COL, box_col) SET(BOX_SUN, box_sun) SET(GREY_LBL, grey_labels)
   SET(STEP_GOAL, step_goal) SET(SLEEP_GOAL, sleep_goal)
 #undef SET
 #define SETM(key, field) if ((t = dict_find(it, MESSAGE_KEY_##key))) { s_set.field = tint(t); settings = map_changed = true; }

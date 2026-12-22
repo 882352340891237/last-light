@@ -59,6 +59,8 @@ var CONFIG = [
       { type: 'select', messageKey: 'ICON_STYLE', label: 'Icon style', defaultValue: '0',
         description: '3D icons are lit from where the sun is on the map.',
         options: [{ label: '3D', value: '0' }, { label: 'Flat', value: '1' }] },
+      { type: 'toggle', messageKey: 'GREY_LBL', label: 'Grey labels', defaultValue: false,
+        description: 'HI, LO, UV, the units and the small row icons in grey, so the numbers stand out.' },
     ]
   },
   {
@@ -139,6 +141,11 @@ var CONFIG = [
     items: [
       { type: 'heading', defaultValue: 'Time, date and units' },
       { type: 'toggle', messageKey: 'CLOCK24', label: '24-hour time', defaultValue: true },
+      { type: 'select', messageKey: 'BOX_COL', label: 'Time box colour', defaultValue: '0',
+        options: [{ label: 'White', value: '0' }, { label: 'Pale yellow', value: '1' }, { label: 'Peach', value: '2' }, { label: 'Pale green', value: '3' },
+                  { label: 'LCD olive', value: '4' }, { label: 'Pale blue', value: '5' }, { label: 'Grey', value: '6' }, { label: 'Black (white digits)', value: '7' }] },
+      { type: 'toggle', messageKey: 'BOX_SUN', label: 'Time box follows the sun', defaultValue: false,
+        description: 'Your colour by day, pale yellow in golden hour, black with white digits at night.' },
       { type: 'select', messageKey: 'DATE_L', label: 'Date row: left', defaultValue: '1', options: DATE_PIECES },
       { type: 'select', messageKey: 'DATE_R', label: 'Date row: right', defaultValue: '3', options: DATE_PIECES,
         description: 'Black on white under the time. If both don\'t fit, a full weekday shortens, then the left side is dropped.' },

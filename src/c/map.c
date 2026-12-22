@@ -164,7 +164,7 @@ void map_update(time_t now, const AstroState *a) {
   uint8_t fl[MAP_W];
   int8_t ge[MAP_W], gn[MAP_W];
   static uint8_t above[MAP_W];   // side of the twilight line in the previous row: 0 day, 1 night, 2 none
-  uint8_t line_c = s_opt.style ? C_WHITE : C_LGREY;
+  uint8_t line_c = s_opt.style == 1 ? C_WHITE : C_LYELLOW;   // the day/night line: pale yellow on the colour maps
   for (int y = 0; y < MAP_H; y++) {
     resource_load_byte_range(h, HDR + y * MAP_W, fl, MAP_W);
     resource_load_byte_range(h, HDR + NPIX + y * MAP_W, (uint8_t *)ge, MAP_W);
@@ -347,6 +347,15 @@ static void map_frame(int x0, int y0, int w, int h) {
   }
 }
 
+// The crosshair's colour under each pixel: faded light blue over day sea, a dim blue over the sea at night,
+// dark grey over dark land at night and white over land by day, so it marks your place without shouting.
+static uint8_t cross_col(int i) {
+  uint8_t c = s_cache[i];
+  int r = (c >> 4) & 3, g = (c >> 2) & 3, b = c & 3;
+  if (r == 0 && b > g) return b >= 2 ? 0xDB : 0xC6;
+  return r + g + b <= 2 ? C_DGREY : C_WHITE;
+}
+
 void map_draw(const AstroState *a, bool have_loc, double lat, double lon) {
   gfx_clip(MAP_X, g_map_y, MAP_X + MAP_W - 1, g_map_y + MAP_H - 1);
   for (int y = 0; y < MAP_H; y++)
@@ -357,13 +366,13 @@ void map_draw(const AstroState *a, bool have_loc, double lat, double lon) {
     int cx, cy;
     map_fwd(lon, lat, &cx, &cy);
     for (int x = 0; x < MAP_W; x++)
-      if (keep(abs(x - cx)) && inside(x, cy)) gfx_pixel(MAP_X + x, g_map_y + cy, C_WHITE);
+      if (keep(abs(x - cx)) && inside(x, cy)) gfx_pixel(MAP_X + x, g_map_y + cy, cross_col(cy * MAP_W + x));
     for (int y = 0; y < MAP_H; y++) {
       int x = s_opt.proj && s_opt.cross == 1 ? rob_x(y, lon) : cx;
       int r = abs(y - cy);
       int dx = abs(x - cx);
       if (dx > r) r = dx;
-      if (keep(r) && inside(x, y)) gfx_pixel(MAP_X + x, g_map_y + y, C_WHITE);
+      if (keep(r) && inside(x, y)) gfx_pixel(MAP_X + x, g_map_y + y, cross_col(y * MAP_W + x));
     }
     if (cy < 0 || cy >= MAP_H) {   // north or south of the map's edge: an arrow on that edge points your way
       int ex = s_opt.proj && s_opt.cross == 1 ? rob_x(cy < 0 ? 0 : MAP_H - 1, lon) : cx;
@@ -448,14 +457,14 @@ void map_draw_scaled_crop(int x0, int y0, int w, int h, int sx0, int sw, const A
     cx = x0 + (2 * (cx - sx0) + 1) * w / (2 * s_sw); cy = y0 + (2 * cy + 1) * h / (2 * MAP_H);
     if (mcy >= 0 && mcy < MAP_H)
       for (int x = x0; x < x0 + w; x++)
-        if (keep(abs(x - cx)) && inside(sx0 + (x - x0) * s_sw / w, mcy)) gfx_pixel(x, cy, C_WHITE);
+        if (keep(abs(x - cx)) && inside(sx0 + (x - x0) * s_sw / w, mcy)) gfx_pixel(x, cy, cross_col(mcy * MAP_W + sx0 + (x - x0) * s_sw / w));
     for (int y = y0; y < y0 + h; y++) {
       int sy = (y - y0) * MAP_H / h;
       int sx = s_opt.proj && s_opt.cross == 1 ? rob_x(sy, lon) : mcx;
       int x = x0 + (2 * (sx - sx0) + 1) * w / (2 * s_sw);
       int r = abs(y - cy), dx = abs(x - cx);
       if (dx > r) r = dx;
-      if (keep(r) && inside(sx, sy)) gfx_pixel(x, y, C_WHITE);
+      if (keep(r) && inside(sx, sy)) gfx_pixel(x, y, cross_col(sy * MAP_W + sx));
     }
   }
   map_frame(x0, y0, w, h);

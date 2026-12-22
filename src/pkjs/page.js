@@ -99,7 +99,7 @@ module.exports = function () {
       rr: [[0, 70, 85], [86, 70, 114], [0, 53, 80], [0, 36, 71], [180, 36, 20], [0, 19, 59], [172, 19, 28], [0, 2, 54], [176, 2, 24]],
       hu: [[0, 87, 200], [0, 70, 56], [0, 53, 49], [176, 53, 24], [0, 36, 37], [164, 36, 36], [0, 19, 31], [167, 19, 33], [0, 2, 25], [172, 2, 28]]
     };
-    var WIDER = { 1: 9, 3: 9, 6: 9, 9: 6, 10: 9, 11: 9, 12: 9 };   // room for a longer value than the one in the picture (item_widest in main.c)
+    var WIDER = { 1: 9, 3: 9, 9: 6, 10: 9, 11: 9, 12: 9 };   // room for a longer value than the one in the picture (item_widest in main.c)
     var TL_W = 46, noRoom = [];
     function popups() {
       var m = mapMode(), rob = N('MAP_PROJ'), w = m ? 200 : 166, x0 = m ? 0 : 34, order = N('POP_ORDER'), style = N('POP_STYLE'), size = N('POP_BOX');
@@ -145,6 +145,11 @@ module.exports = function () {
       if (m) return 'big';
       return st !== 2 ? 'm' + st : nt !== 4 ? 'n' + nt : 'm2';
     }
+    // The time box in its colour, as box_paint() in main.c does it: paper tints the white, and black swaps ink and paper.
+    var PAPER = ['', '#ffa', '#fa5', '#afa', '#aa5', '#aff', '#aaa'];
+    function box90(col, extra) {
+      return '<span class="bx' + (+col === 7 ? ' inv' : '') + '"><img alt="" src="' + pic(V('CLOCK24') ? 'box' : 'box12') + '" width="200" height="90">' + (extra || '') + (PAPER[col] ? '<i style="background:' + PAPER[col] + '"></i>' : '') + '</span>';
+    }
     function face() {
       var m = mapMode(), H = [70, 87, 104, 87][m], rs = rowState(), h = '';
       stack().forEach(function (x) {
@@ -159,8 +164,7 @@ module.exports = function () {
           h += '<span data-a="go" data-v="pops">' + popups() + '</span></div>';
         } else if (x === 'T') {
           var L = N('DATE_L'), R = N('DATE_R');
-          h += '<div data-a="go" data-v="time" style="height:90px"><img alt="" src="' + pic(V('CLOCK24') ? 'box' : 'box12') + '" width="200" height="90">' +
-            (L === 1 && R === 3 ? '' : '<span class="date"><span>' + dateText(L) + '</span><span>' + dateText(R) + '</span></span>') + '</div>';
+          h += '<div data-a="go" data-v="time" style="height:90px">' + box90(V('BOX_COL'), L === 1 && R === 3 ? '' : '<span class="date"><span>' + dateText(L) + '</span><span>' + dateText(R) + '</span></span>') + '</div>';
         } else if (!rs[x].off) h += '<div data-a="row" data-v="' + (x + 1) + '" style="height:' + (rs[x].tall ? 34 : 17) + 'px">' + rowPic(rs[x].r) + '</div>';
       });
       return h;
@@ -211,6 +215,7 @@ module.exports = function () {
       '.crow{display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;width:200px;height:17px;padding:0 3px 0 2px;box-sizing:border-box;background:#000;overflow:hidden}' +
       '.tx{color:#fff;font-weight:normal;font-size:15px;line-height:15px;white-space:nowrap}' +
       '.date{position:absolute;left:0;right:0;bottom:1px;height:22px;background:#fff;color:#000;border-top:1px solid #000;border-radius:0 0 4px 4px;display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;-webkit-align-items:center;align-items:center;padding:0 6px;font-size:18px}' +
+      '.bx{display:block;position:relative;width:200px;height:90px;border-radius:4px;overflow:hidden}.bx i{position:absolute;top:0;left:0;right:0;bottom:0;mix-blend-mode:multiply}.bx.inv{-webkit-filter:invert(1);filter:invert(1)}.pix .bx img{position:static;-webkit-transform:none;transform:none}.pix .im .bx{-webkit-transform:scale(.76);transform:scale(.76);-webkit-transform-origin:0 0;transform-origin:0 0}' +
       '.tl{position:absolute;left:0;width:34px;height:17px;padding:0 0 0 2px;overflow:hidden;background:#000;box-sizing:border-box}.tl0,.hit{position:absolute;left:0;top:0;width:34px;height:69px}.bd{position:absolute;top:0;right:0;border:1px solid;box-sizing:border-box}' +
       '.pp{position:absolute;height:16px;border-radius:4px;box-sizing:border-box;white-space:nowrap}.pp.s0{background:#000}.pp.sm{border-radius:1px}.pp.s0.b1{height:15px;margin-top:1px}.pp.s0.b2{height:17px;border-radius:0}' +
       '.pp.s1>*{-webkit-filter:drop-shadow(1px 0 #000) drop-shadow(-1px 0 #000) drop-shadow(0 1px #000) drop-shadow(0 -1px #000);filter:drop-shadow(1px 0 #000) drop-shadow(-1px 0 #000) drop-shadow(0 1px #000) drop-shadow(0 -1px #000)}' +
@@ -279,6 +284,7 @@ module.exports = function () {
       MAP_PROJ: function (v) { return thumb(v === '1' ? 'rob' : 'm2', true); },
       POP_STYLE: function (v) { return sample(+v, 0); },
       POP_BOX: function (v) { return sample(0, +v, N('POP_CORNER')); },
+      BOX_COL: function (v) { return '<span class="im" style="height:69px">' + box90(v) + '</span>'; },
       ICON_STYLE: function (v) { return '<span class="im whole" style="height:22px"><img alt="" src="data:image/png;base64,' + P.img[v === '1' ? 'r1f' : 'r1'] + '"></span>'; },
       SUN_MID: function (v) { return '<span class="im whole" style="height:22px"><img alt="" src="' + pic(v === '1' ? 'r1b' : 'r1') + '"></span>'; }
     };
@@ -465,7 +471,7 @@ module.exports = function () {
       n += others;
       put(top.querySelector('.f'), f); put(mini.querySelector('.f'), f);
       put(top.querySelector('.ll-tabs'), [1, 2, 3, 4].map(function (i) { return btn('preset', i, '', esc(presetName(i))).replace('<button', '<button aria-pressed="' + (String(i) === cur) + '"'); }).join(''));
-      put(top.querySelector('.ll-cap'), 'Tap any part of the watch to change it.' + (V('CLOUDS') || N('MAP_PROJ') || mapMode() ? ' Some map colours and clouds aren\'t drawn here.' : ''));
+      put(top.querySelector('.ll-cap'), 'Tap any part of the watch to change it.' + (V('GREY_LBL') ? ' Grey labels aren\'t drawn here.' : '') + (V('CLOUDS') || N('MAP_PROJ') || mapMode() ? ' Some map colours and clouds aren\'t drawn here.' : ''));
       Object.keys(SHOW).forEach(function (k) { if (box[k]) { var c = box[k].className.replace(/ ll-hide/g, ''); box[k].className = SHOW[k]() ? c : c + ' ll-hide'; } });
       ['swipes', 'grid'].forEach(function (id) { var e = secs[id].el; e.className = e.className.replace(/ ll-hide/g, '') + (U.isApp ? '' : ' ll-hide'); });   // touch and the app grid exist only in the app
       widgets.forEach(function (w) { w(); });

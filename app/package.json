@@ -1,7 +1,7 @@
 {
   "name": "last-light-app",
   "author": "Last Light",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "keywords": [
     "pebble-app"
   ],
@@ -220,7 +220,7 @@
       "APP9",
       "DATE_L",
       "DATE_R",
-      "BIG_STATUS", "MAP_ITEMS", "MAP_ITEM1", "MAP_ITEM2", "MAP_ITEM3", "MAP_ITEM4", "MAP_ITEM5", "MAP_ITEM6", "MAP_ITEM7", "MAP_ITEM8", "POP_ORDER", "POP_STYLE", "POP_JOIN", "POP_BOX", "POP_CORNER", "ICON_STYLE"
+      "BIG_STATUS", "MAP_ITEMS", "MAP_ITEM1", "MAP_ITEM2", "MAP_ITEM3", "MAP_ITEM4", "MAP_ITEM5", "MAP_ITEM6", "MAP_ITEM7", "MAP_ITEM8", "POP_ORDER", "POP_STYLE", "POP_JOIN", "POP_BOX", "POP_CORNER", "ICON_STYLE", "BOX_COL", "BOX_SUN", "GREY_LBL"
     ],
     "resources": {
       "media": [

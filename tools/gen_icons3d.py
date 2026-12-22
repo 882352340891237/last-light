@@ -3,8 +3,8 @@
 then clockwise in 22.5 degree steps). The watch picks the direction from the icon towards the sun on
 the map, so the shading follows the sun.
 
-Writes resources/data/icons3d.bin (same layout as icons.bin) and src/c/gen_icons3d.h. The watch keeps only
-the small header in memory and reads each icon from flash when it draws it.
+Writes resources/data/icons3d.bin (like icons.bin, but with a 2-byte count) and src/c/gen_icons3d.h. The watch
+reads each icon's 4-byte header and pixels from flash when it draws it, so none of it stays in memory.
 
     python3 tools/gen_icons3d.py
 """
@@ -127,6 +127,80 @@ def wave(deg, name):
     return o
 
 
+def half(deg, up):
+    """Sunrise and sunset: a lit half sun on the horizon line, with a white arrow above it."""
+    b = ball(11, deg, (lambda v, x, y: 'W' if v > .92 else 'Y' if v > 0 else 'O') if up else
+             (lambda v, x, y: 'W' if v > .95 else 'Y' if v > .72 else 'O' if v > -.12 else 'B'))
+    o = [['.'] * 12 for _ in range(12)]
+    arrow = ['.....#.....', '....###....', '...#####...'] if up else ['...#####...', '....###....', '.....#.....']
+    for j, r in enumerate(arrow):
+        for i, c in enumerate(r):
+            if c == '#': o[j][i] = 'W'
+    for j in range(6):
+        for i in range(11):
+            if b[j][i] != '.': o[j + 4][i] = b[j][i]
+    o[11] = ['W'] * 11 + ['.']
+    return [''.join(r) for r in o]
+
+
+# Weather icons, 12 x 12. Clouds are shaded like the heart: grey on the side away from the sun.
+CLOUD = '....####....|..#######...|.##########.|############|############|.##########.'.split('|')
+CLOUD_S = '...###....|.#######..|#########.|##########|.########.'.split('|')
+MOON = ['...####.', '.####...', '####....', '###.....', '###.....', '###.....', '####....', '.####..#', '...####.']
+MOON_S = ['..###.', '.##...', '##....', '##....', '.##..#', '..###.']
+FLAKE = ['....#....', '.#..#..#.', '..#.#.#..', '...###...', '#########', '...###...', '..#.#.#..', '.#..#..#.', '....#....']
+FLAKE_S = ['..#..', '#.#.#', '.###.', '#.#.#', '..#..']
+
+
+def cloud(M, deg, cols='GWW'):
+    N = normals(M); t = math.radians(deg); lx, ly = math.sin(t), -math.cos(t)
+    return [''.join('.' if M[y][x] != '#' else cols[0] if N[x, y][0] * lx + N[x, y][1] * ly < -.3 else cols[1]
+                    for x in range(len(M[0]))) for y in range(len(M))]
+
+
+def em(art, deg, lit='W', dark='G'):   # emboss() for art given as strings
+    t = math.radians(deg); dx, dy = round(math.sin(t) * 1.2), round(-math.cos(t) * 1.2); h, w = len(art), len(art[0])
+    return [''.join('.' if art[y][x] == '.' else dark if 0 <= x + dx < w and 0 <= y + dy < h and art[y + dy][x + dx] != '.' else lit
+                    for x in range(w)) for y in range(h)]
+
+
+def lay(o, a, x, y):
+    for j, r in enumerate(a):
+        for i, c in enumerate(r):
+            if c != '.' and 0 <= x + i < 12 and 0 <= y + j < 12: o[y + j][x + i] = c
+    return o
+
+
+DROPS = {'RAIN': ['............', '..U...U...U.', '..b...b...b.', '.b...b...b..'],
+         'HEAVY_RAIN': ['............', '.U..U..U..U.', '.b..b..b..b.', 'b..b..b..b..'],
+         'SLEET': ['............', '..U.......U.', '..b..WW...b.', '.b...WG..b..']}
+
+
+def wx(kind, deg):
+    if kind == 'SUN': return wsun(deg)
+    o = [['.'] * 12 for _ in range(12)]
+    if kind == 'NIGHT': lay(o, cloud(MOON, deg), 2, 1)
+    elif kind in ('PARTLY', 'PARTLY_NIGHT'):
+        if kind == 'PARTLY':
+            lay(o, ball(6, deg, lambda v, x, y: 'W' if v > .92 else 'Y' if v > .35 else 'O'), 5, 1)
+            for x, y in ((4, 1), (11, 1), (8, 0)): o[y][x] = 'Y'
+        else: lay(o, cloud(MOON_S, deg), 6, 0)
+        for j, r in enumerate(CLOUD_S):   # a black gap so the cloud stands clear of the sun or moon
+            for i, c in enumerate(r):
+                if c == '#':
+                    for a, b in ((0, -1), (1, 0), (1, -1)):
+                        X, Y = i + a, 6 + j + b
+                        if 0 <= X < 12 and 0 <= Y < 12: o[Y][X] = 'k'
+        lay(o, cloud(CLOUD_S, deg), 0, 6)
+    elif kind == 'CLOUDY': lay(o, cloud(CLOUD, deg), 0, 3)
+    elif kind == 'UNKNOWN': lay(o, cloud(CLOUD, deg, 'gGG'), 0, 3)
+    elif kind in DROPS: lay(o, cloud(CLOUD, deg), 0, 0); lay(o, DROPS[kind], 0, 7)
+    elif kind == 'SNOW': lay(o, em(FLAKE, deg), 1, 1)
+    elif kind == 'HEAVY_SNOW':
+        for x, y in ((0, 0), (7, 3), (2, 7)): lay(o, em(FLAKE_S, deg), x, y)
+    return [''.join(r) for r in o]
+
+
 def heart(deg): return shade(rows('heart'), deg, 'DRPW')
 
 
@@ -139,8 +213,8 @@ SETS = [   # (name for the header, art function)
     ('HEART', heart),
     ('UMBRELLA', lambda d: umbrella(d, False)),
     ('UMBRELLA_BLUE', lambda d: umbrella(d, True)),
-    ('SUN_UP', lambda d: orb(d, 'sun_up')),
-    ('SUN_DOWN', lambda d: orb(d, 'sun_down')),
+    ('SUN_UP', lambda d: half(d, True)),
+    ('SUN_DOWN', lambda d: half(d, False)),
     ('WX_SUN', wsun),
     ('GLOBE', lambda d: emboss('globe', d)),
     ('BT', lambda d: emboss('bt', d)),
@@ -148,7 +222,8 @@ SETS = [   # (name for the header, art function)
     ('SLEEP', lambda d: emboss('sleep', d)),
     ('TIDE_HI', lambda d: wave(d, 'tide_hi')),
     ('TIDE_LO', lambda d: wave(d, 'tide_lo')),
-]
+] + [('WX_' + k, (lambda k: lambda d: wx(k, d))(k)) for k in
+     ('NIGHT', 'PARTLY', 'PARTLY_NIGHT', 'CLOUDY', 'RAIN', 'HEAVY_RAIN', 'SLEET', 'SNOW', 'HEAVY_SNOW', 'UNKNOWN')]
 
 
 def main():
@@ -158,8 +233,7 @@ def main():
             art = fn(d * 22.5)
             w, h = len(art[0]), len(art)
             icons.append((w, h, bytes(0 if c == '.' else argb(K[c]) for r in art for c in r)))
-    assert len(icons) < 256
-    out = bytearray([len(icons)]); data = bytearray()
+    out = bytearray(struct.pack('<H', len(icons))); data = bytearray()
     for w, h, px in icons:
         out += struct.pack('<BBH', w, h, len(data)); data += px
     open(BIN, 'wb').write(bytes(out) + bytes(data))
