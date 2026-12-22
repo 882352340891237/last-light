@@ -73,6 +73,8 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 
 ## v0.7.2 (22 December 2026)
 
+- New settings page: a live picture of the watch at the top (tap a part to change it), presets as tabs you can edit in one go, pictures to choose from, and settings that don't apply are hidden. Saved settings are unchanged.
+- A preset you open for the first time starts from preset 1, not from whichever preset was in use.
 - Time box colour: white (default), pale yellow, peach, pale green, LCD olive, pale blue, grey or black. "Time box follows the sun" (off by default): your colour by day, pale yellow in golden hour, black with white digits at night.
 - "Grey labels" (off by default): HI, LO, UV, the units and the small row icons in grey.
 - The day/night line is pale yellow on the colour maps, and the crosshair is fainter: light blue over the sea by day, dimmer at night.
@@ -83,6 +85,8 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - World time: once you step to another zone, the date row shows the place and its day.
 - Full-screen compass: a red N for north and no inner ring of ticks.
 - Map pop-ups: heart rate keeps its place in the stack when it reaches 100.
+- Travel preset: the time sits right under the map, with the sun row below it.
+- The map's sun stays flat (the 3D sun ball is gone).
 - Updating keeps your look: the new settings start off, and installs from before 0.6 keep flat icons.
 
 ## v0.7.1 (22 December 2026)

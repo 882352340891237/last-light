@@ -11,7 +11,7 @@ var NAMES = ['Main', 'Work', 'Travel', 'Beach'];
 var STARTS = {
   2: { BIG_MAP: '1', BIG_STATUS: false, POS_TIME: '1', ROW1: '5', ROW2: '6', ROW3: '7',                     // Work: weeks, pop-ups up the left
        MAP_ITEM1: '9', MAP_ITEM2: '1', MAP_ITEM3: '6', MAP_ITEM4: '5' },
-  3: { BIG_MAP: '2', MAP_PROJ: '1', BIG_STATUS: false, POS_TIME: '1', ROW2: '2',                                             // Travel: huge Robinson
+  3: { BIG_MAP: '2', MAP_PROJ: '1', BIG_STATUS: false, POS_TIME: '1', ROW2: '2',                                           // Travel: huge Robinson
        MAP_ITEM1: '1', MAP_ITEM2: '3', MAP_ITEM3: '6', MAP_ITEM4: '5' },
   4: { ROW1: '3', ROW2: '2', ROW3: '9', ROW4: '1', SUN_MID: '1' }                                              // Beach: tides first
 };
