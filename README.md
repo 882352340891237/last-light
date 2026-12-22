@@ -99,6 +99,7 @@ On the watchface a wrist flick opens the view you choose. In the app, taps and s
 | <img src="docs/screenshots/view-world-clocks.png" width="150"><br>World clocks | <img src="docs/screenshots/view-sun-moon.png" width="150"><br>Sun and moon | <img src="docs/screenshots/view-tides.png" width="150"><br>Tides | <img src="docs/screenshots/view-health.png" width="150"><br>Health |
 |---|---|---|---|
 | <img src="docs/screenshots/view-calendar.png" width="150"><br>Calendar | <img src="docs/screenshots/view-compass.png" width="150"><br>Full-screen compass | <img src="docs/features/app-compass.png" width="150"><br>App: pop-up compass | <img src="docs/features/app-olive-height.png" width="150"><br>App: another look |
+| <img src="docs/features/view-sky.png" width="150"><br>Sky | | | |
 
 ### And more
 
