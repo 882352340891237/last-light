@@ -10,6 +10,12 @@ var IS_APP = require('./app_mode');   // true in the companion app build
 // a time). Location is snapped to a fixed ~1 km grid before any web request; see snapToGrid.
 var Clay = require('@rebble/clay');
 var clayConfig = require('./config');
+if (IS_APP) (function appDefaults(items) {   // in the app, tapping the time opens the app grid unless you pick otherwise
+  items.forEach(function (it) {
+    if (it.messageKey === 'G_TAPTIME') it.defaultValue = '9';
+    if (it.items) appDefaults(it.items);
+  });
+})(clayConfig);
 var clay = new Clay(clayConfig, require('./page'), { autoHandleEvents: false });   // page.js: the page's own look, preview and pickers
 var clayLists = packLists(clay.config);
 

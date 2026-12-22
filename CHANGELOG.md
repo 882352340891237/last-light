@@ -71,9 +71,9 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - The world time screen opens on a city in your own time zone.
 - In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
 
-## v0.7.8 (23 December 2026)
+## v0.7.9 (23 December 2026)
 
-Store release of everything since 0.5.4 (see the 0.6.0 to 0.7.7 entries for the details), for both the watchface and the app version.
+Store release of everything since 0.5.4 (see the 0.6.0 to 0.7.8 entries for the details), for both the watchface and the app version.
 
 - New settings page with a live watch preview that stays on screen, and a Reset to defaults button.
 - Presets (Main, Work, Travel, Beach) that can switch by time of day or by place.
@@ -83,7 +83,19 @@ Store release of everything since 0.5.4 (see the 0.6.0 to 0.7.7 entries for the 
 - App version: made for a Quick Launch button. It opens on the compass, goes back to the face after 30 seconds, and has an app grid for nine watch apps.
 - Updating keeps your current look.
 - The compasses keep turning for as long as they are open.
-- New since 0.7.7: "Time box text colour" (automatic, black, white, grey, red, blue, green or orange). A text colour that matches the box switches to black or white.
+- App version: swipes work anywhere on the screen, tapping the time opens the app grid, and the app grid is part of "rotate through all views".
+
+New since 0.7.8 (app version):
+
+- Swipes work anywhere on the screen instead of only from an edge. Inside a screen, swipe right goes back one screen; on world time, left and right step through the time zones.
+- Tapping the time opens the app grid by default (the "Tap the time" setting).
+- The app grid is the last stop in "rotate through all views", and its tiles are black with a thin grey outline.
+- While the small compass shows, taps on the rest of the face work as usual (a tap on the compass still opens the full-screen one).
+
+## v0.7.8 (23 December 2026)
+
+- Release candidate, replaced by 0.7.9 before it reached the store. The store summary moved to 0.7.9.
+- "Time box text colour" (automatic, black, white, grey, red, blue, green or orange). A text colour that matches the box switches to black or white.
 
 ## v0.7.7 (23 December 2026)
 

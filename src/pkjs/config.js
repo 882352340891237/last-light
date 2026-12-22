@@ -186,7 +186,7 @@ var CONFIG = [
     type: 'section', id: 'swipes',
     items: [
       { type: 'heading', defaultValue: 'Taps and swipes' },
-      { type: 'text', defaultValue: 'These work in the Last Light app. Watch faces can\'t use touch yet; if a watch update allows it, they start working on the face too. The app works just like the face, with these taps and swipes working too. Swipes start at the screen edge (for example, swipe up from the bottom edge). Back closes an open screen, then exits. On the world time screen, Up and Down step west and east through the cities (it opens on your own time zone) and Select jumps to UTC.' },
+      { type: 'text', defaultValue: 'These work in the Last Light app. Watch faces can\'t use touch yet; if a watch update allows it, they start working on the face too. The app works just like the face, with these taps and swipes working too. Swipes work anywhere on the screen. Inside a screen, swipe right goes back one screen, and on world time left and right step through the time zones. Back closes an open screen, then exits. On the world time screen, Up and Down step west and east through the cities (it opens on your own time zone) and Select jumps to UTC.' },
       { type: 'text', defaultValue: 'Tip: make the app a Quick Launch shortcut (on the watch: Settings > Quick Launch, then pick a button). One press opens the compass, then taps and swipes work from there, and the app closes back to the face on its own.' },
       { type: 'select', messageKey: 'APP_START', label: 'The app opens on', defaultValue: '2', description: 'The app keeps its own settings: set it up from its own page in the Pebble app.',
         options: [{ label: 'The face', value: '0' }].concat(ACTIONS.filter(function (a) { return a.value !== '0'; })) },
@@ -194,12 +194,12 @@ var CONFIG = [
         options: [{ label: '15 seconds', value: '15' }, { label: '30 seconds', value: '30' }, { label: '1 minute', value: '60' }, { label: '2 minutes', value: '120' }, { label: '4 minutes', value: '240' }, { label: 'Never', value: '0' }],
         description: 'Counted from your last touch, flick or button press.' },
       { type: 'select', messageKey: 'G_TAPMAP', label: 'Tap the map', defaultValue: '3', options: ACTIONS },
-      { type: 'select', messageKey: 'G_TAPTIME', label: 'Tap the time', defaultValue: '0', options: ACTIONS },
+      { type: 'select', messageKey: 'G_TAPTIME', label: 'Tap the time', defaultValue: '0', description: 'In the app this opens the app grid unless you pick something else.', options: ACTIONS },
       { type: 'toggle', messageKey: 'TAP_ROWS', label: 'Tap a row to open its full view', defaultValue: true },
-      { type: 'select', messageKey: 'G_UP', label: 'Swipe up from the bottom edge', defaultValue: '1', options: ACTIONS },
-      { type: 'select', messageKey: 'G_DOWN', label: 'Swipe down from the top edge', defaultValue: '4', options: ACTIONS },
-      { type: 'select', messageKey: 'G_LEFT', label: 'Swipe left from the right edge', defaultValue: '11', options: ACTIONS },
-      { type: 'select', messageKey: 'G_RIGHT', label: 'Swipe right from the left edge', defaultValue: '6', options: ACTIONS }
+      { type: 'select', messageKey: 'G_UP', label: 'Swipe up', defaultValue: '1', options: ACTIONS },
+      { type: 'select', messageKey: 'G_DOWN', label: 'Swipe down', defaultValue: '4', options: ACTIONS },
+      { type: 'select', messageKey: 'G_LEFT', label: 'Swipe left', defaultValue: '11', options: ACTIONS },
+      { type: 'select', messageKey: 'G_RIGHT', label: 'Swipe right', defaultValue: '6', options: ACTIONS }
     ]
   },
   {

@@ -133,7 +133,7 @@ enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_W
 
 static const Settings DEFAULT_SETTINGS = {
   .cross = 1, .tla = 0, .tlb = 1, .sun_mid = 0, .hour_buzz = 0, .status_x = 0, .compass = 0, .compass_secs = 10, .map_style = 2, .map_proj = 0, .map_border = 0, .map_round = 1,
-  .relief = 2, .snow = 1, .twilight_line = 1, .rows = {1, 3, 2, 4}, .gest = {3, 0, 1, 4, 11 /* A_ROTATE */, 6}, .tap_rows = 1, .view_secs = 60, .view_light = 1, .flick = {0}, .night = 4, .clouds = 0, .cloud_style = 0, .big_map = 0, .wrows = {20, 23, 8 /* ROW_STATUS */}, .pos_map = 0, .pos_time = 2, .tl1 = 0, .tl2 = 0, .tide_graph = 1, .feels = 0, .clock24 = 1, .vibe_bt = 1,
+  .relief = 2, .snow = 1, .twilight_line = 1, .rows = {1, 3, 2, 4}, .gest = {3, LL_APP ? 9 /* A_APPS */ : 0, 1, 4, 11 /* A_ROTATE */, 6}, .tap_rows = 1, .view_secs = 60, .view_light = 1, .flick = {0}, .night = 4, .clouds = 0, .cloud_style = 0, .big_map = 0, .wrows = {20, 23, 8 /* ROW_STATUS */}, .pos_map = 0, .pos_time = 2, .tl1 = 0, .tl2 = 0, .tide_graph = 1, .feels = 0, .clock24 = 1, .vibe_bt = 1,
   .second_off = 0, .second_off2 = 0, .second_next = 0, .step_goal = 8000, .sleep_goal = 480,
   .app_start = 2 /* A_COMPASS */, .app_quit = 30, .date_l = 1 /* DP_WDAY */, .date_r = 3 /* DP_ISO */, .big_status = 1, .pop_order = 4 /* smart */, .pop_style = 1 /* outlined text */,
   .custom = {{1, 5, 7, 6}, {9, 10, 11, 12}, {13, 17, 14, 0}, {18, 8, 16, 0}},   // see IT_* in the custom rows section
@@ -1153,9 +1153,9 @@ static void view_title(const char *left, const char *right) {
   char t[8];
   fmt_clock(t, sizeof t, time(NULL), false);
   gfx_text(FONT_ROW, R * 4 - gfx_text_width_q(FONT_ROW, t), 3, t, C_LGREY);
-  int k = rotation_index();
-  for (int i = 0; i < 7; i++) {
-    int x0 = i * (W + 2) / 7, x1 = (i + 1) * (W + 2) / 7 - 3;
+  int k = rotation_index(), n = LL_APP ? 8 : 7;   // one part per view in the rotation
+  for (int i = 0; i < n; i++) {
+    int x0 = i * (W + 2) / n, x1 = (i + 1) * (W + 2) / n - 3;
     gfx_hline(x0, x1, 20, i == k ? C_WHITE : C_DGREY);
   }
 }
@@ -2126,7 +2126,9 @@ static void draw_apps_view(void) {
     if (i < 0) break;
     int col = k % 3, row = k / 3, x0 = 2 + col * 66, y0 = 2 + row * 75;
     any = true;
-    gfx_fill(x0, y0, x0 + 63, y0 + 72, C_DGREY);
+    gfx_fill(x0, y0, x0 + 63, y0 + 72, C_BLACK);
+    gfx_hline(x0, x0 + 63, y0, C_DGREY); gfx_hline(x0, x0 + 63, y0 + 72, C_DGREY);   // black tiles with a thin grey outline
+    gfx_vline(x0, y0, y0 + 72, C_DGREY); gfx_vline(x0 + 63, y0, y0 + 72, C_DGREY);
     char first[2] = {s_launch[i][0], 0};
     gfx_text(FONT_ROW, (x0 + 32) * 4 - gfx_text_width_q(FONT_ROW, first) / 2, y0 + 16, first, C_WHITE);
     // the name on up to two lines that fit the tile: break at a space when there is one
@@ -2500,13 +2502,14 @@ static void view_off(void *ctx) {
 }
 static void close_all(void);
 // "Rotate through all views": each use opens the next view in this order; after the last, back to the face.
-static const uint8_t ROTATION[] = {A_WORLD, A_CAL, A_SUN, A_WEATHER, A_HEALTH, A_TIDES, A_BIGCOMPASS};
+static const uint8_t ROTATION[] = {A_WORLD, A_CAL, A_SUN, A_WEATHER, A_HEALTH, A_TIDES, A_BIGCOMPASS, A_APPS};
+#define ROT_N ((int)sizeof ROTATION - (LL_APP ? 0 : 1))   // the app grid is last, and only in the app
 static int rotation_index(void) {
-  for (int i = 0; i < (int)sizeof ROTATION; i++) if (s_view == ROTATION[i]) return i;
+  for (int i = 0; i < ROT_N; i++) if (s_view == ROTATION[i]) return i;
   return -1;
 }
 static int rotate_next(void) {
-  int n = sizeof ROTATION, k = -1;
+  int n = ROT_N, k = -1;
   for (int i = 0; i < n; i++) if (s_view == ROTATION[i]) k = i;
   return k + 1 < n ? ROTATION[k + 1] : A_NONE;
 }
@@ -2561,7 +2564,6 @@ static int row_at(int y) {   // which row (0-3) a point is on, or -1
 static const uint8_t ROW_VIEW[ROW_N] = {A_NONE, A_SUN, A_WEATHER, A_TIDES, A_HEALTH, A_CAL, A_CAL, A_CAL, A_HEALTH, A_WEATHER, A_WEATHER, A_NONE, A_NONE, A_NONE, A_NONE};
 // Taps and swipes open views (see the settings). In a view a tap closes it, and in the world clocks
 // swiping left or right moves to the next city.
-#define EDGE 30
 static void touch_handler(const TouchEvent *e, void *ctx) {
   static int16_t x0, y0;
   static bool down;
@@ -2580,26 +2582,23 @@ static void touch_handler(const TouchEvent *e, void *ctx) {
     if (s_view) { if (s_view_timer) app_timer_cancel(s_view_timer); view_off(NULL); return; }
     if (s_compass_on) {   // the small compass: a tap on it opens the full-screen compass, anywhere else closes it
       int size = PLATE_SIZE;
-      if (x0 < size && y0 >= s_block_y && y0 < s_block_y + size) open_view(A_BIGCOMPASS);
-      else { if (s_compass_timer) app_timer_cancel(s_compass_timer); compass_off(NULL); }
-      return;
+      if (x0 < size && y0 >= s_block_y && y0 < s_block_y + size) { open_view(A_BIGCOMPASS); return; }
+      // a tap anywhere else does what it does on the face; the compass closes on its own after its time
     }
     if (y0 >= g_map_y && y0 < g_map_y + MAP_H && x0 >= MAP_X) g = 0;
     else if (y0 > s_box_y && y0 < s_box_y + BOX_H) g = 1;
     else if (s_set.tap_rows) { int r = row_at(y0); if (r >= 0) { open_view(ROW_VIEW[row_shown(r) % ROW_N]); return; } }
   } else if (abs(dy) >= 30 && abs(dx) < abs(dy)) {
-    // swipes that open views start at the edge they move away from (within EDGE px, to be forgiving)
-    if (dy < 0 ? y0 >= 228 - EDGE : y0 < EDGE) g = dy < 0 ? 2 : 3;
+    g = dy < 0 ? 2 : 3;   // swipes work anywhere on the screen
   } else if (abs(dx) >= 30 && abs(dy) < abs(dx)) {
-    bool edge = dx < 0 ? x0 >= 200 - EDGE : x0 < EDGE;
-    if (s_view == A_WORLD && world_count() && !(edge && s_set.gest[dx < 0 ? 4 : 5])) {   // stepping between cities works from anywhere but a set edge swipe
+    if (s_view == A_WORLD && world_count()) {   // on world time, left and right step between time zones
       world_step(dx < 0 ? 1 : -1);   // same west-to-east order as the app's Up and Down
       open_view(A_WORLD);
       return;
     }
-    if (dx < 0 ? x0 >= 200 - EDGE : x0 < EDGE) g = dx < 0 ? 4 : 5;
+    g = dx < 0 ? 4 : 5;
   }
-  if (g == 5 && s_view) {   // in a view, a swipe right from the left edge goes back one view (from the first, to the face)
+  if (g == 5 && s_view) {   // in a view, a swipe right goes back one view (from the first, to the face)
     int k = rotation_index();
     if (k >= 0) { if (k == 0) close_all(); else open_view(ROTATION[k - 1]); return; }
   }
@@ -2654,7 +2653,7 @@ static void sanitise_settings(void) {
   s_set.twilight_line = clampi(s_set.twilight_line, 0, 2, 2);   // 2 = auto: on for the no-colour map
   static const uint8_t def_rows[4] = {ROW_TIDE, ROW_WEATHER, ROW_SUN, ROW_HEALTH};
   for (int i = 0; i < 4; i++) s_set.rows[i] = clampi(s_set.rows[i], 0, ROW_N - 1, def_rows[i]);
-  static const uint8_t def_g[6] = {A_WORLD, A_NONE, A_WEEKS, A_SUN, A_ROTATE, A_HEALTH};
+  static const uint8_t def_g[6] = {A_WORLD, LL_APP ? A_APPS : A_NONE, A_WEEKS, A_SUN, A_ROTATE, A_HEALTH};
   for (int i = 0; i < 6; i++) s_set.gest[i] = clampi(s_set.gest[i], 0, A_N - 1, def_g[i]);
   s_set.tap_rows = clampi(s_set.tap_rows, 0, 1, 1);
   s_set.view_secs = clampi(s_set.view_secs, 5, 120, 60);
