@@ -105,7 +105,7 @@ On the watchface a wrist flick opens the view you choose. In the app, taps and s
 - **Presets:** Main, Work, Travel and Beach looks, switched by hand, by time and day, when you're at work or home (saved spots, within about 1 km), or near the coast.
 - **Tides worldwide:** official stations in New Zealand, the US, Canada, Ireland and Norway, Open-Meteo Marine everywhere else.
 - **Weather** from the Pebble app's own weather service.
-- **World time:** step one time zone at a time, one city each, with dashed lines marking the zone on the map and daylight saving shown.
+- **World time:** the real time zone borders on the map, as a dotted outline or lit up; in the app, Up and Down step one time zone at a time (one city for every offset in use), with daylight saving shown.
 - °C or °F, 12 or 24 hour, an hourly buzz, and a buzz when Bluetooth drops.
 - **Privacy:** location rounded to about 1 km, no tracking (see Privacy below).
 
