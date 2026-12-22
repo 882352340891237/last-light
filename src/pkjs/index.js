@@ -362,7 +362,10 @@ function nearestRows(rows, lat, lon) {   // [[name, lat*1000, lon*1000], ...]
 
 function getText(url, ok, fail) {
   var xhr = new XMLHttpRequest();
-  xhr.onload = function () { if (xhr.status === 200) ok(xhr.responseText); else fail('HTTP ' + xhr.status); };
+  xhr.onload = function () {
+    if (xhr.status !== 200) { fail('HTTP ' + xhr.status); return; }
+    try { ok(xhr.responseText); } catch (e) { fail('bad reply: ' + e); }   // e.g. an error page instead of JSON
+  };
   xhr.onerror = function () { fail('network'); };
   xhr.timeout = 30000;
   xhr.ontimeout = function () { fail('timeout'); };
@@ -627,10 +630,18 @@ function sendPhoneBattery(force) {
   sendPhoneBattery.last = v; sendPhoneBattery.left = left;
   send({ PHONE_BAT: v, PHONE_LEFT: left });
 }
+// Whether anything picked in settings can show the phone's battery: the top-left lines, an item (3 level,
+// 4 time left) in a custom row or map pop-up, or the battery row's third place.
+function showsPhoneBattery(s) {
+  if (!(parseInt(s.TLA, 10) < 2 && parseInt(s.TLB, 10) < 2)) return true;
+  if (s.STATUS_X === undefined || String(s.STATUS_X) === '0') return true;   // 'the other battery'
+  return Object.keys(s).some(function (k) {
+    return /^(CR[1-4][1-4]|MAP_ITEM[1-8])$/.test(k) && (String(s[k]) === '3' || String(s[k]) === '4');
+  });
+}
 var phoneSub = null;
 function watchPhoneBattery() {
-  var s = settings();
-  if (parseInt(s.TLA, 10) < 2 && parseInt(s.TLB, 10) < 2) return;   // only when a line shows the phone
+  if (!showsPhoneBattery(settings())) return;
   if (phoneBat) { sendPhoneBattery(true); return; }
   // The Pebble app's phone plugin works on iPhone and Android (iPhone in 5% steps)
   if (!phoneSub && typeof Pebble.subscribeToSource === 'function') {

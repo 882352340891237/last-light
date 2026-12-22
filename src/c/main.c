@@ -2054,8 +2054,11 @@ static void draw_tides_view(void) {
   }
   int nx = gx0 + (int)((int64_t)(now - t0) * w / (t1 - t0));
   gfx_vline(nx, gt - 6, gb + 2, C_WHITE);
-  for (int hgt = 0; hgt <= 26; hgt += 3) {
-    time_t t = t0 + hgt * 3600 - (t0 % 3600);
+  // a tick every 3 hours by the local clock (0, 3, 6 ...), so the 6-hourly labels always land on one
+  struct tm *l0 = localtime(&t0);
+  time_t tick0 = t0 - (l0->tm_hour % 3) * 3600 - l0->tm_min * 60 - l0->tm_sec;
+  for (int hgt = 0; hgt <= 30; hgt += 3) {
+    time_t t = tick0 + hgt * 3600;
     int x = gx0 + (int)((int64_t)(t - t0) * w / (t1 - t0));
     if (x < gx0 || x > gx1) continue;
     struct tm *tm = localtime(&t);
@@ -2075,7 +2078,8 @@ static void draw_tides_view(void) {
     bool h = (s_data.tide_hi >> i) & 1;
     char t[8]; fmt_clock(t, sizeof t, s_data.tide_t[i], false);
     date_str(d, sizeof d, s_data.tide_t[i]);
-    if (s_tide_cm[i] != INT16_MIN) snprintf(b, sizeof b, "%s %s %d.%dm", h ? "HI" : "LO", t, s_tide_cm[i] / 100, abs(s_tide_cm[i]) % 100 / 10);
+    int cm = s_tide_cm[i];   // the sign is written by hand: -40 cm is "-0.4", but -40 / 100 is just 0
+    if (cm != INT16_MIN) snprintf(b, sizeof b, "%s %s %s%d.%dm", h ? "HI" : "LO", t, cm <= -10 ? "-" : "", abs(cm) / 100, abs(cm) % 100 / 10);
     else snprintf(b, sizeof b, "%s %s", h ? "HI" : "LO", t);
     int cap = 160 + shown * 17;
     gfx_text(FONT_ROW, P * 4, cap, b, h ? C_WHITE : C_LGREY);
@@ -2521,8 +2525,11 @@ static int rotate_next(void) {
 }
 static void open_view(int a) {
   if (a == A_ROTATE) { a = rotate_next(); if (a == A_NONE) { close_all(); return; } }
-  if (a == A_WEEKS) { show_calendar(); return; }
-  if (a == A_COMPASS) { show_compass(); return; }
+  if (a == A_WEEKS || a == A_COMPASS) {   // these two draw on the face, so leave any full-screen view first
+    if (s_view) { if (s_view_timer) app_timer_cancel(s_view_timer); view_off(NULL); }
+    if (a == A_WEEKS) show_calendar(); else show_compass();
+    return;
+  }
   if (a <= A_NONE || a >= A_N) return;
   if (a == A_APPS && !LL_APP) return;   // the face can't take the tap that opens an app
   if (a == A_WORLD && s_view != A_WORLD) world_to_local();   // opens on your own time zone
@@ -2667,7 +2674,8 @@ static void sanitise_settings(void) {
   if (!(s_set.date_r < DP_N || (s_set.date_r > DATE_ITEM && s_set.date_r < DATE_ITEM + IT_N))) s_set.date_r = DP_ISO;
   s_set.big_map = clampi(s_set.big_map, 0, 3, 0);
   for (int i = 0; i < 8; i++) if (s_set.map_items[i] >= IT_N) s_set.map_items[i] = IT_NONE;
-  s_set.pop_order = clampi(s_set.pop_order, 0, 5, 4); s_set.pop_style = clampi(s_set.pop_style, 0, 2, 1); s_set.pop_join = clampi(s_set.pop_join, 0, 1, 0); s_set.pop_box = clampi(s_set.pop_box, 0, 2, 0); if (s_set.pop_join) { s_set.pop_box = 2; s_set.pop_join = 0; }   // the old Join switch (saved on the watch) is now Box size: Joined s_set.pop_corner = clampi(s_set.pop_corner, 0, 1, 0); s_set.icon_style = clampi(s_set.icon_style, 0, 1, 0);
+  s_set.pop_order = clampi(s_set.pop_order, 0, 5, 4); s_set.pop_style = clampi(s_set.pop_style, 0, 2, 1); s_set.pop_join = clampi(s_set.pop_join, 0, 1, 0); s_set.pop_box = clampi(s_set.pop_box, 0, 2, 0); if (s_set.pop_join) { s_set.pop_box = 2; s_set.pop_join = 0; }   // the old Join switch (saved on the watch) is now Box size: Joined
+  s_set.pop_corner = clampi(s_set.pop_corner, 0, 1, 0); s_set.icon_style = clampi(s_set.icon_style, 0, 1, 0);
   s_set.grey_labels = clampi(s_set.grey_labels, 0, 1, 0); s_set.box_col = clampi(s_set.box_col, 0, 7, 0); s_set.box_sun = clampi(s_set.box_sun, 0, 1, 0); s_set.box_ink = clampi(s_set.box_ink, 0, 7, 0);
   for (int i = 0; i < 4; i++) if (s_set.corner[i] >= IT_N) s_set.corner[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (s_set.ocean[i] >= IT_N) s_set.ocean[i] = IT_NONE;
@@ -2874,9 +2882,7 @@ static void restart_hello(void) { s_hello_ok = false; s_hello_tries = 0; app_tim
 
 // ---------------------------------------------------------------- events
 static void tick(struct tm *t, TimeUnits u) {
-#ifndef LL_APP
-  if (s_set.hour_buzz && t->tm_min == 0 && !quiet_time_is_active()) vibes_short_pulse();
-#endif
+  if (!LL_APP && s_set.hour_buzz && t->tm_min == 0 && !quiet_time_is_active()) vibes_short_pulse();   // the face only, so the app never buzzes twice
   refresh_map(false);
   layer_mark_dirty(s_canvas);
 }
