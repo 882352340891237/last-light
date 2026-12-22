@@ -54,20 +54,62 @@ The views are world clocks on a big map, sun and moon with golden hour, an hourl
 
 Right now Pebble only gives touch to watch apps, not watchfaces. That is why the watchface uses a wrist flick and the app exists. The watchface already asks for touch whenever the watch offers it. If a future Pebble firmware allows touch on watchfaces, the face's tap and swipe settings ("Taps and swipes" on the settings page) start working without any code change. Most of the app's extras could then move into the face. See `apply_inputs()` in `src/c/main.c`.
 
-## Screens
+## Features
 
-| Map looks | | | |
+Almost everything can be changed on the settings page, which shows a live preview of your watch as you go, and has a Reset to defaults button.
+
+### The map
+
+- **Four looks:** atlas (forests, deserts, sea depth and city lights; the default), colour, height colours, or no colour.
+- **Flat or Robinson projection, in four sizes:** normal, big, huge, or a big Robinson on the right.
+- Snow by season, mountain relief, graded twilight with six darkness levels, a day/night line and optional live cloud cover.
+- The sun, the moon in its real phase, and a crosshair on where you are.
+- **Pop-ups:** up to eight items over the oceans (battery, heart rate, temperature, steps, next tide and more), placed so nothing jumps around when a number grows.
+
+| <img src="docs/screenshots/face.png" width="150"><br>Atlas, Robinson | <img src="docs/screenshots/map-colour.png" width="150"><br>Colour | <img src="docs/screenshots/map-height.png" width="150"><br>Height colours | <img src="docs/screenshots/map-no-colour.png" width="150"><br>No colour |
 |---|---|---|---|
-| <img src="docs/screenshots/face.png" width="160"><br>Atlas (default) | <img src="docs/screenshots/map-colour.png" width="160"><br>Colour | <img src="docs/screenshots/map-height.png" width="160"><br>Height colours | <img src="docs/screenshots/map-no-colour.png" width="160"><br>No colour |
+| <img src="docs/features/map-flat.png" width="150"><br>Flat map | <img src="docs/features/map-big.png" width="150"><br>Big map | <img src="docs/features/map-huge.png" width="150"><br>Huge Robinson | <img src="docs/features/map-bigright.png" width="150"><br>Big Robinson on the right |
+| <img src="docs/features/popups.png" width="150"><br>Pop-ups over the map | | | |
 
-| Views (wrist flick on the face; flick, taps and swipes in the app) | | | |
+### The time box
+
+Eight box colours and eight text colours, or let the box follow the sun: your colour by day, pale yellow in golden hour, black with white digits at night.
+
+| <img src="docs/features/box-0.png" width="110"> | <img src="docs/features/box-1.png" width="110"> | <img src="docs/features/box-2.png" width="110"> | <img src="docs/features/box-3.png" width="110"> | <img src="docs/features/box-4.png" width="110"> | <img src="docs/features/box-5.png" width="110"> | <img src="docs/features/box-6.png" width="110"> | <img src="docs/features/box-7.png" width="110"> |
+|---|---|---|---|---|---|---|---|
+| White | Pale yellow | Peach | Mint | LCD olive | Sky blue | Grey | Black |
+| <img src="docs/features/ink-1.png" width="110"> | <img src="docs/features/ink-2.png" width="110"> | | | | | | |
+| Orange on black | Red on white | | | | | | |
+
+### Rows and icons
+
+- **Four rows** to choose from: sunrise and sunset with a second time zone or daylight left in the middle, tides with the next high and low and an arrow pointing to the sea, weather, an hourly weather graph, health with step and sleep goals, last, this or next week, a battery row, or **four custom rows** you build from over 20 items.
+- **Date row:** weekday, eight date formats, week number, day of the year, or any small item, left and right.
+- **Top left:** watch and phone battery with time left, Bluetooth and heart rate.
+- **Icons:** 3D, lit from where the sun is on the map (the default), or flat. Optional grey labels.
+
+| <img src="docs/features/rows-weeks.png" width="150"><br>A week row | <img src="docs/features/custom-rows.png" width="150"><br>Custom rows | <img src="docs/features/date-row.png" width="150"><br>Week number and date | <img src="docs/features/icons-flat.png" width="150"><br>Flat icons |
 |---|---|---|---|
-| <img src="docs/screenshots/view-world-clocks.png" width="160"><br>World clocks | <img src="docs/screenshots/view-sun-moon.png" width="160"><br>Sun and moon | <img src="docs/screenshots/view-tides.png" width="160"><br>Tides | <img src="docs/screenshots/view-health.png" width="160"><br>Health |
+| <img src="docs/features/grey-labels.png" width="150"><br>Grey labels | <img src="docs/screenshots/other-rows-no-colour.png" width="150"><br>Other rows, no colour | | |
 
-| <img src="docs/screenshots/view-calendar.png" width="160"><br>Calendar | <img src="docs/screenshots/view-compass.png" width="160"><br>Compass | <img src="docs/screenshots/other-rows-no-colour.png" width="160"><br>Other rows, no colour | |
+### Full-screen views
+
+On the watchface a wrist flick opens the view you choose. In the app, taps and swipes open them too, and swiping left rotates through them all: world clocks on a big map, sun and moon with golden hour, hourly weather, a tide chart, health, a month calendar, and a compass with true north and a calibration guide. The app adds an app grid: nine of your watch apps as tiles, one tap to open.
+
+| <img src="docs/screenshots/view-world-clocks.png" width="150"><br>World clocks | <img src="docs/screenshots/view-sun-moon.png" width="150"><br>Sun and moon | <img src="docs/screenshots/view-tides.png" width="150"><br>Tides | <img src="docs/screenshots/view-health.png" width="150"><br>Health |
 |---|---|---|---|
+| <img src="docs/screenshots/view-calendar.png" width="150"><br>Calendar | <img src="docs/screenshots/view-compass.png" width="150"><br>Full-screen compass | <img src="docs/features/app-compass.png" width="150"><br>App: pop-up compass | <img src="docs/features/app-olive-height.png" width="150"><br>App: another look |
 
-Screenshots are from the Pebble emulator (v0.7.2) with a test location in the Falkland Islands (the crosshair, on the Robinson map), made-up tide times, and the clock set to the December solstice with the sun over the middle of the South Atlantic.
+### And more
+
+- **Presets:** Main, Work, Travel and Beach looks, switched by hand, by time and day, when you're at work or home (saved spots, within about 1 km), or near the coast.
+- **Tides worldwide:** official stations in New Zealand, the US, Canada, Ireland and Norway, Open-Meteo Marine everywhere else.
+- **Weather** from the Pebble app's own weather service.
+- **World time:** step one time zone at a time, one city each, with daylight saving shown.
+- °C or °F, 12 or 24 hour, an hourly buzz, and a buzz when Bluetooth drops.
+- **Privacy:** location rounded to about 1 km, no tracking (see Privacy below).
+
+Pictures are from the Pebble emulator with a test location in the Falkland Islands (the crosshair, on the Robinson map), made-up tide times, and the clock set to the December solstice with the sun over the middle of the South Atlantic.
 
 ## Install
 
