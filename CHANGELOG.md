@@ -71,6 +71,10 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - The world time screen opens on a city in your own time zone.
 - In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
 
+## v0.6.6 (22 December 2026)
+
+- **App grid:** with no apps picked, it fills with the first nine watch apps in the order the Pebble app lists them (no longer sorted by name), and the settings page now shows those nine so they can be changed. The order is logged so it can be checked against the watch's app menu.
+
 ## v0.6.5 (22 December 2026)
 
 - **Full-screen compass:** in the app, tap the small compass to open it (it's also a choice for the flick, taps, swipes and the screen the app opens on). It shows true north with a turning dial, the heading and its direction (like WSW), and the declination it corrects for.

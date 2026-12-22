@@ -758,14 +758,16 @@ function loadMagneticModel() {
 // (watch/app, needs ReadApps) and opens one (launch_app, needs LaunchApps).
 var WATCH_STATE = '00000000-0000-0000-0001-000000000007';
 function lockerApps() { try { return JSON.parse(localStorage.getItem('ll-apps')) || []; } catch (e) { return []; } }
-function gridApps() {   // the nine picked on the settings page, or the first watchapps by name
+// With nothing picked, the grid takes the first nine watch apps in the order the Pebble app lists them
+// (meant to match the watch's app menu; untested on a real phone, see the logged order).
+function defaultGrid(apps) {
+  return apps.filter(function (a) { return a.type === 'watchapp' && !/^Last Light/.test(a.name); }).slice(0, 9);
+}
+function gridApps() {   // the nine picked on the settings page, or the default nine
   var s = settings(), apps = lockerApps(), byId = {}, out = [];
   apps.forEach(function (a) { byId[a.id] = a; });
   for (var i = 1; i <= 9; i++) { var id = s['APP' + i]; out.push(id && byId[id] ? byId[id] : null); }
-  if (!out.some(function (a) { return a; })) {
-    out = apps.filter(function (a) { return a.type === 'watchapp' && !/^Last Light/.test(a.name); })
-      .sort(function (a, b) { return a.name.localeCompare(b.name); }).slice(0, 9);
-  }
+  if (!out.some(function (a) { return a; })) out = defaultGrid(apps);
   return out;
 }
 function sendGrid() {
@@ -785,6 +787,7 @@ function watchLocker() {
           return { id: i.instanceId, name: (p.name && p.name.shortText && p.name.shortText.text) || '?', type: (p.type && p.type.shortText && p.type.shortText.text) || '' };
         });
         localStorage.setItem('ll-apps', JSON.stringify(list));
+        log('app list order: ' + list.map(function (a) { return a.name + ' (' + a.type + ')'; }).join(', '));
         sendGrid();
       },
       onError: function (err) { log('app list: ' + (err && err.code)); }
@@ -845,6 +848,13 @@ Pebble.addEventListener('showConfiguration', function () {
   clayConfig.APP_OPTIONS.length = 0;
   clayConfig.APP_OPTIONS.push({ label: 'Empty', value: '' });
   apps.forEach(function (a) { clayConfig.APP_OPTIONS.push({ label: a.name + (a.type === 'watchface' ? ' (face)' : ''), value: a.id }); });
+  // Nothing picked for the app grid yet: fill the page with the nine it shows by default, so they can be changed.
+  var picked = false;
+  for (var g = 1; g <= 9; g++) if (s['APP' + g]) picked = true;
+  if (!picked && IS_APP) {
+    defaultGrid(lockerApps()).forEach(function (a, k) { s['APP' + (k + 1)] = a.id; });
+    localStorage.setItem('clay-settings', JSON.stringify(s));
+  }
   clayConfig.PRESETS.forEach(function (o, i) {
     var nm = s['PRESET_NAME' + (i + 1)];
     o.label = (i + 1) + ': ' + (typeof nm === 'string' && nm.trim() ? nm.trim().slice(0, 20) : presets.names[i]);
