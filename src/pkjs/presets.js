@@ -4,7 +4,7 @@
 //
 // Stored in localStorage 'll-presets': { active: 1-4, snaps: { '1': {...page values...}, ... }, places: { work: [lat, lon], home: [lat, lon] }, lastRule: '...' }
 
-var GLOBAL = /^(PRESET_|SCHED_|R[1-4]_|SAVE_WORK|SAVE_HOME|RESET$)/;   // page items that belong to all presets
+var GLOBAL = /^(PRESET_|SCHED_|R[1-4]_|SAVE_WORK|SAVE_HOME|RESET$|PAGE_MINI$)/;   // page items that belong to all presets
 var NAMES = ['Main', 'Work', 'Travel', 'Beach'];
 // Starting looks for the other presets: the first time one is opened (and after a reset) it starts as a
 // copy of preset 1 with these changes. A preset you've already saved keeps your values.

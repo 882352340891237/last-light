@@ -71,6 +71,13 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - The world time screen opens on a city in your own time zone.
 - In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
 
+## v0.7.4 (23 December 2026)
+
+- Settings page: a half-size watch and the preset tabs stay at the top while you scroll. Turn this off under "This page, privacy and reset".
+- Settings page: much more compact. Each section is one line, choices sit beside their names, and pictures share rows.
+- Step and sleep targets use less and more buttons. The sliders could change when you only meant to scroll.
+- Time box and map pictures fill their tiles and are no longer cut off.
+
 ## v0.7.3 (22 December 2026)
 
 - Settings page: everything now stays within the phone screen. In the real Pebble app the page ran off to the right, hiding preset tabs, Save and parts of Layout.
