@@ -165,3 +165,7 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - **World time:** the first row always shows the city, its offset and the difference from you (shortened for long city names); a new row shows daylight saving (on or off, and the next change).
 - **App:** opens on the compass by default (made for a Quick Launch button), closes back to the face after 30 seconds without use (setting), and has a new app grid: nine apps as tiles with no gaps, tap to open (uses the Pebble app's app list and launcher).
 - A switch at the top of the settings page resets everything to defaults.
+
+## v0.7.3 (22 December 2026)
+
+- Settings page: fits the phone screen. In the real Pebble app the buttons were too wide, so the preset tabs, Save and parts of Layout ran off to the right.
