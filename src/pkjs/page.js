@@ -250,7 +250,7 @@ module.exports = function () {
     // Clay's extra iPhone rules (button padding) are stronger than the ones here: leave them out.
     [document.documentElement, document.body].forEach(function (e) { e.className = e.className.replace(/platform-ios/, ''); });
     var css = document.createElement('style');
-    css.textContent = 'html body{background:#0b0d10;padding:0 10px 64px;overflow-x:hidden;font-size:15px;line-height:1.35}form.inputs{max-width:560px;margin:0 auto}' +
+    css.textContent = 'html body{background:#0b0d10;padding:0 10px;overflow-x:hidden;font-size:15px;line-height:1.35}form.inputs{max-width:560px;margin:0 auto}' +
       // Clay's own buttons are at least 12rem wide, in capitals and with a margin. In the real Pebble app its style
       // sheet comes after this one, so these must win whatever the order (else the page is wider than the phone).
       'button[data-a]{min-width:0!important;max-width:100%;margin:0!important;text-transform:none!important;font-family:inherit!important;letter-spacing:normal!important;box-shadow:none}' +
@@ -296,6 +296,9 @@ module.exports = function () {
       '.ll-mini{position:fixed;top:0;left:0;right:0;z-index:15;background:#0b0d10;border-bottom:1px solid #343b44;padding:6px 10px;display:none;-webkit-align-items:stretch;align-items:stretch;-webkit-justify-content:center;justify-content:center;gap:10px}.ll-mini.on{display:-webkit-flex;display:flex}.ll-mini .v{width:110px;height:125px;padding:0;border:0;background:#000;overflow:hidden;border-radius:5px;-webkit-flex:none;flex:none}.ll-mini .f{-webkit-transform:scale(.55);transform:scale(.55);pointer-events:none}' +
       '.ll-mini div.t{-webkit-flex:1;flex:1;min-width:0;max-width:430px;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-justify-content:space-between;justify-content:space-between}.ll-mini .h{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:8px;min-height:36px;font-size:15px;line-height:1.2}.ll-mini .h span{-webkit-flex:1;flex:1;min-width:0;max-height:36px;overflow:hidden}.ll-mini .ll-tabs{margin:0;-webkit-flex-wrap:wrap;flex-wrap:wrap}.ll-mini .ll-tabs button{-webkit-flex:1 1 40%;flex:1 1 40%;font-size:14px}' +
       '@media(max-height:600px){.ll-mini .v{width:80px;height:91px}.ll-mini .f{-webkit-transform:scale(.4);transform:scale(.4)}.ll-mini .ll-tabs{-webkit-flex-wrap:nowrap;flex-wrap:nowrap}.ll-mini .ll-tabs button{-webkit-flex:1 1 0;flex:1 1 0;font-size:13px}}@media(max-height:380px){.ll-mini.on{display:none}}' +
+      // Clay makes the page exactly one screen high, so space at its end was lost and the Save bar covered the last button.
+      'html,body{height:auto!important;min-height:0!important}' +
+      '#main-form{padding-bottom:84px!important;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}' +
       '.ll-reset{margin:14px 0 0;text-align:center}.ll-reset h5{font-size:15px;margin:0 0 6px}.ll-reset p{color:#b4bcc6;font-size:13px;line-height:1.35;margin:6px 0 0}.ll-reset .plain{width:100%;min-height:42px;margin:0 0 5px!important;border:1px solid #ff4700;background:#1a1e23}' +
       '.shade{position:fixed;top:0;left:0;right:0;bottom:0;z-index:30;background:rgba(0,0,0,.65)}.sheet{position:absolute;left:0;right:0;bottom:0;max-height:86%;max-width:560px;margin:0 auto;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;background:#1a1e23;border-radius:12px 12px 0 0}.sheet header{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:7px 12px;border-bottom:1px solid #343b44;font-size:16px}.sheet header span{-webkit-flex:1;flex:1}' +
       '.sheet .ls{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 6px 16px}.sheet .o{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:10px;width:100%;min-height:42px;padding:4px 10px;border:0;border-radius:6px;background:none;text-align:left;font-size:15px;line-height:1.25}.sheet .o.col{display:block}.sheet .o[aria-pressed=true]{background:#fff;color:#000}.sheet .ic{width:72px;height:19px;background:#000;border-radius:3px;-webkit-flex:none;flex:none;padding:2px 0 0 3px;box-sizing:border-box;overflow:hidden}.sheet .vw{width:52px;height:59px;border-radius:4px;-webkit-flex:none;flex:none;background:#000;overflow:hidden}.sheet .vw img{width:100%;height:auto;image-rendering:auto}';
@@ -424,7 +427,7 @@ module.exports = function () {
     // Swipes and taps: laid out like the watch
     widget(after(secs.swipes.el.firstElementChild, el('w')), function () {
       function c(k, name) { return btn('pick', k, '', '<small>' + name + '</small>' + esc(short(labelIn(k, V(k))))); }
-      return '<h5>Tap or swipe</h5><div class="cross"><span></span>' + c('G_DOWN', '&#8595; Swipe down') + '<span></span>' + c('G_RIGHT', '&#8594; Swipe right') + '<div class="mid">' + c('G_TAPMAP', 'Tap the map') + c('G_TAPTIME', 'Tap the time') + '</div>' + c('G_LEFT', '&#8592; Swipe left') + '<span></span>' + c('G_UP', '&#8593; Swipe up') + '<span></span></div><p>Start each swipe at the edge of the screen.</p>';
+      return '<h5>Tap or swipe</h5><div class="cross"><span></span>' + c('G_DOWN', '&#8595; Swipe down') + '<span></span>' + c('G_RIGHT', '&#8594; Swipe right') + '<div class="mid">' + c('G_TAPMAP', 'Tap the map') + c('G_TAPTIME', 'Tap the time') + '</div>' + c('G_LEFT', '&#8592; Swipe left') + '<span></span>' + c('G_UP', '&#8593; Swipe up') + '<span></span></div><p>Swipe anywhere on the screen.</p>';
     });
     ['G_TAPMAP', 'G_TAPTIME', 'G_UP', 'G_DOWN', 'G_LEFT', 'G_RIGHT'].forEach(hideItem);
 
@@ -434,15 +437,19 @@ module.exports = function () {
     });
     range(1, 9).forEach(function (i) { hideItem('APP' + i); });
 
-    // Reset: a button at the very end of the page that asks what to reset.
-    var resetAsk = false, resetBox = el('ll-reset');
-    form.appendChild(resetBox);
-    widget(resetBox, function () {
-      var me = esc(presetName(V('PRESET_ACTIVE')));
-      return !resetAsk ? btn('reset', 'ask', 'plain', 'Reset to defaults') :
-        '<h5>Reset what?</h5>' + btn('reset', 'preset', 'plain', 'Only the ' + me + ' preset') + btn('reset', 'all', 'plain', 'Everything: all four presets, their names and the schedule') + btn('reset', 'no', 'plain', 'Cancel') +
-        '<p>Resetting one preset changes it on this page; press Save to keep it. Resetting everything happens straight away and closes this page.</p>';
-    });
+    // Reset: a button under the watch and one at the very end of the page. Either asks what to reset.
+    var resetAsk = '';   // which of the two is asking
+    function resetButton(where, e) {
+      widget(e, function () {
+        var me = esc(presetName(V('PRESET_ACTIVE')));
+        return resetAsk !== where ? btn('reset', 'ask-' + where, 'plain', 'Reset to defaults') :
+          '<h5>Reset what?</h5>' + btn('reset', 'preset', 'plain', 'Only the ' + me + ' preset') + btn('reset', 'all', 'plain', 'Everything: all four presets, their names and the schedule') + btn('reset', 'no', 'plain', 'Cancel') +
+          '<p>Resetting one preset changes it on this page; press Save to keep it. Resetting everything happens straight away and closes this page.</p>';
+      });
+      return e;
+    }
+    top.appendChild(resetButton('top', el('ll-reset')));
+    form.appendChild(resetButton('end', el('ll-reset')));
 
     // Every other select: buttons when there are few short choices, a sheet for longer ones (with pictures for views and pieces)
     Object.keys(conf).forEach(function (k) {
@@ -549,7 +556,7 @@ module.exports = function () {
       close: closeSheet,
       choose: function (v) { var f = onPick; closeSheet(); f(v); },
       reset: function (v) {
-        resetAsk = v === 'ask';
+        resetAsk = v.indexOf('ask-') ? '' : v.slice(4);
         if (v === 'all') { S('RESET', true); submit(); }
         if (v === 'preset') {
           var st = (U.starts || {})[V('PRESET_ACTIVE')] || {};
@@ -557,6 +564,9 @@ module.exports = function () {
           window.scrollTo(0, 0);
         }
         refresh();
+        if (resetAsk === 'end') setTimeout(function () {   // the choices open below the button: bring them into view above the Save bar
+          window.scrollBy(0, form.lastChild.getBoundingClientRect().bottom - bar.getBoundingClientRect().top + 12);
+        }, 60);
       },
       save: submit
     };
