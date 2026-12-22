@@ -31,6 +31,7 @@ void map_draw(const AstroState *a, bool have_loc, double lat, double lon);
 // Draw the map scaled into another rectangle (big map view), with the sun, moon and an optional marker.
 void map_draw_scaled(int x0, int y0, int w, int h, const AstroState *a, bool mark, double lat, double lon);
 void map_draw_scaled_crop(int x0, int y0, int w, int h, int sx0, int sw, const AstroState *a, bool mark, double lat, double lon);
+void map_zone_lines(int x0, int y0, int w, int h, double lon_w, double lon_e, uint8_t col);   // dashed time zone edges on the scaled full map
 int map_row_span(int y, int *x0);   // Robinson: first inside column and width of a row of the small map
 // Extra places dotted on the next map_draw_scaled (lat_e2, lon_e2 pairs); the caller clears it afterwards.
 extern const int16_t *g_map_pts;

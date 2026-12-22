@@ -1717,6 +1717,12 @@ static void draw_world_view(void) {
   g_map_npts = 0;
   if (!c) { gfx_text(FONT_ROW, P * 4, 100, "Waiting for phone", C_WHITE); return; }
   int off = (c->next && now >= c->next) ? c->off2 : c->off;
+  int loc_off0 = (int)(localtime(&now)->tm_gmtoff / 60);
+  if (s_world_utc || off != loc_off0) {   // once you step away from your own zone: its slice of the world (15 degrees per hour)
+    int std = (c->next && c->off2 != c->off) ? (c->off < c->off2 ? c->off : c->off2) : off;   // daylight saving moves the clock, not the zone
+    double mid = std / 4.0;
+    map_zone_lines(0, 0, W, BIG_H - 2, mid - 7.5, mid + 7.5, C_WHITE);
+  }
   time_t ct = now + off * 60;
   struct tm g = *gmtime(&ct);
   box_bg(BIG_H - 1);
@@ -2591,12 +2597,7 @@ static void touch_handler(const TouchEvent *e, void *ctx) {
   } else if (abs(dy) >= 30 && abs(dx) < abs(dy)) {
     g = dy < 0 ? 2 : 3;   // swipes work anywhere on the screen
   } else if (abs(dx) >= 30 && abs(dy) < abs(dx)) {
-    if (s_view == A_WORLD && world_count()) {   // on world time, left and right step between time zones
-      world_step(dx < 0 ? 1 : -1);   // same west-to-east order as the app's Up and Down
-      open_view(A_WORLD);
-      return;
-    }
-    g = dx < 0 ? 4 : 5;
+    g = dx < 0 ? 4 : 5;   // on world time too: Up and Down step between time zones, swipes move between screens
   }
   if (g == 5 && s_view) {   // in a view, a swipe right goes back one view (from the first, to the face)
     int k = rotation_index();
