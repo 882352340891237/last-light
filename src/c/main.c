@@ -16,6 +16,7 @@
 #include "astro.h"
 #include "map.h"
 #include "gen_layout.h"
+#include "gen_tzmap.h"
 // The companion app is this same code built as a watch app (its project adds app_mode.h):
 // screens stay open, touch works, and the buttons step through the screens.
 #if __has_include("app_mode.h")
@@ -87,6 +88,7 @@ typedef struct {
   uint8_t box_col;        // time box colour: 0 white, 1 pale yellow, 2 peach, 3 mint, 4 LCD olive, 5 sky blue, 6 grey, 7 black
   uint8_t box_sun;        // 1: the box follows the sun (your colour by day, pale yellow in golden hour, black at night)
   uint8_t box_ink;        // time box text: 0 auto (black, white on a black box), 1 black, 2 white, 3 grey, 4 red, 5 blue, 6 green, 7 orange
+  uint8_t wzone;          // world time, after stepping to another zone: 0 dotted outline of the real zone, 1 zone lit up, 2 nothing
 } Settings;
 
 typedef struct {
@@ -128,7 +130,7 @@ typedef struct {
 
 enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_WX = 6, K_TIDE_CM = 7, K_SETLEN = 8, K_CASIO_N = 19, K_CASIO0 = 20, K_LAUNCH = 30 };
 // bytes of Settings that hold settings (the last field's end, not the padded size); update with each new field
-#define SETTINGS_LEN ((int)(offsetof(Settings, box_ink) + 1))
+#define SETTINGS_LEN ((int)(offsetof(Settings, wzone) + 1))
 #define DATA_VERSION 1
 
 static const Settings DEFAULT_SETTINGS = {
@@ -1125,9 +1127,10 @@ static uint8_t s_view;             // A_WORLD .. A_CAL while a view is open
 static AppTimer *s_view_timer;
 static int s_world_sel;
 static Casio s_casio;
+#define WORLD_MAX (6 + CASIO_MAX + TZ_NPAT)   // your six, the Casio cities, one per time zone pattern
 static uint8_t s_cx[CASIO_MAX];   // Casio cities that aren't already one of the six chosen cities
 static int s_ncx;
-static int16_t s_pts[2 * (6 + CASIO_MAX)];
+static int16_t s_pts[2 * WORLD_MAX];
 static void casio_index(void) {
   s_ncx = 0;
   for (int i = 0; i < s_casio.n; i++) {
@@ -1136,12 +1139,84 @@ static void casio_index(void) {
     if (!dup) s_cx[s_ncx++] = i;
   }
 }
-// The world screen steps through the six chosen cities first, then the rest of the Casio cities.
-static int world_count(void) { return s_world.n + s_ncx; }
+// Time zone patterns (resources/data/tzmap.bin, made by tools/gen_tzmap.py): every distinct set of UTC
+// offsets and daylight-saving changes in the real time zone map, with the best-known city in each. They give
+// the world time screen a city for every offset in use and the zone's real outline on the map.
+static int16_t s_tz_off[TZ_NPAT];   // offset now (minutes) of each pattern
+static WorldCity s_gen[TZ_NPAT];    // its city, with this year's offsets
+static time_t s_tz_at;
+static void tz_refresh(time_t now) {
+  if (s_tz_at && now >= s_tz_at && now - s_tz_at < 60) return;
+  s_tz_at = now;
+  ResHandle h = resource_get_handle(RESOURCE_ID_TZMAP);
+  for (int p = 0; p < TZ_NPAT; p++) {
+    uint8_t b[3 + 6 * 16], at[2], cb[16];
+    resource_load_byte_range(h, TZ_PAT_AT + 2 * p, at, 2);
+    int pos = at[0] | at[1] << 8;
+    resource_load_byte_range(h, pos, b, 3);
+    int n = b[2] < 16 ? b[2] : 16, cur = (int16_t)(b[0] | b[1] << 8), nxt = 0, off2 = cur;
+    if (n) resource_load_byte_range(h, pos + 3, b + 3, 6 * n);
+    for (int i = 0; i < n; i++) {
+      const uint8_t *q = b + 3 + 6 * i;
+      int32_t t = (int32_t)(q[0] | q[1] << 8 | q[2] << 16 | (uint32_t)q[3] << 24);
+      int o = (int16_t)(q[4] | q[5] << 8);
+      if (t <= now) cur = o; else { nxt = t; off2 = o; break; }
+    }
+    s_tz_off[p] = cur;
+    resource_load_byte_range(h, TZ_CITY_AT + 16 * p, cb, 16);
+    WorldCity *k = &s_gen[p];
+    memset(k, 0, sizeof *k);
+    k->code[0] = '~'; k->code[1] = 'a' + p / 26; k->code[2] = 'a' + p % 26;   // never a real code, so never famous
+    memcpy(k->name, cb, 11);
+    if (!k->name[0]) {   // open ocean: named by its offset
+      int a = cur < 0 ? -cur : cur;
+      if (a % 60) snprintf(k->name, sizeof k->name, "UTC%c%d:%02d", cur < 0 ? '-' : '+', a / 60, a % 60);
+      else snprintf(k->name, sizeof k->name, "UTC%c%d", cur < 0 ? '-' : '+', a / 60);
+    }
+    k->lat_e2 = (int16_t)(cb[12] | cb[13] << 8); k->lon_e2 = (int16_t)(cb[14] | cb[15] << 8);
+    k->off = cur; k->off2 = off2; k->next = nxt;
+  }
+}
+// The world screen steps through the six chosen cities first, then the rest of the Casio cities, then the
+// time zone patterns' cities (only used for offsets that none of the others cover).
+// Marks every place on the map whose clocks show UTC + off right now: a dotted outline, or the area lit up
+// (setting WZONE). Uses the real time zone borders, so the shape changes as daylight saving starts and ends.
+static void tz_zone_draw(int x0, int y0, int w, int h, int off) {
+  if (s_set.wzone == 2) return;
+  tz_refresh(time(NULL));
+  static uint8_t mask[(MAP_W * MAP_H + 7) / 8];
+  ResHandle hd = resource_get_handle(RESOURCE_ID_TZMAP);
+  uint8_t row[MAP_W];
+  for (int sy = 0; sy < MAP_H; sy++) {
+    resource_load_byte_range(hd, (s_set.map_proj ? TZ_ROB : TZ_FLAT) + sy * MAP_W, row, MAP_W);
+    for (int sx = 0; sx < MAP_W; sx++) {
+      int i = sy * MAP_W + sx;
+      bool in = row[sx] < TZ_NPAT && s_tz_off[row[sx]] == off;
+      if (in) mask[i >> 3] |= 1 << (i & 7); else mask[i >> 3] &= ~(1 << (i & 7));
+    }
+  }
+  #define TZM(x, y) ((mask[((y) * MAP_H / h * MAP_W + (x) * MAP_W / w) >> 3] >> (((y) * MAP_H / h * MAP_W + (x) * MAP_W / w) & 7)) & 1)
+  for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+    if (!TZM(x, y)) continue;
+    if (s_set.wzone == 1) {   // highlight: each colour channel one step lighter
+      uint8_t c = gfx_get(x0 + x, y0 + y), o = 0xC0;
+      for (int sh = 0; sh <= 4; sh += 2) { int v = (c >> sh) & 3; o |= (v < 3 ? v + 1 : 3) << sh; }
+      gfx_pixel(x0 + x, y0 + y, o);
+    } else {   // dotted outline just inside the zone's edge
+      bool edge = (x > 0 && !TZM(x - 1, y)) || (x < w - 1 && !TZM(x + 1, y)) || (y > 0 && !TZM(x, y - 1)) || (y < h - 1 && !TZM(x, y + 1));
+      if (edge && !((x + y) & 1)) gfx_pixel(x0 + x, y0 + y, C_WHITE);
+    }
+  }
+  #undef TZM
+}
+static int world_count(void) { return s_world.n + s_ncx + TZ_NPAT; }
 static const WorldCity *world_city(int i) {
   if (i < s_world.n) return &s_world.c[i];
   i -= s_world.n;
-  return i < s_ncx ? &s_casio.c[s_cx[i]] : NULL;
+  if (i < s_ncx) return &s_casio.c[s_cx[i]];
+  i -= s_ncx;
+  if (i < TZ_NPAT) { tz_refresh(time(NULL)); return &s_gen[i]; }
+  return NULL;
 }
 
 static int rotation_index(void);
@@ -1650,13 +1725,14 @@ static int city_off_now(const WorldCity *k, time_t now) { return (k->next && now
 static const char FAME[] = "LONNYCPARTYOLAXHKGSYDDXBSINMOWBJSCHIDELBKKRIOCAIMEXROMBERMADSELLISATHHNLJRSYVRTPESTOKHITHRDENSCLWLGADLANCYHZKBLKTMDACRGNJEDGUMNOUYYTYEAFENRAIPPG";
 static int fame(const WorldCity *k) {
   for (int i = 0; FAME[i]; i += 3) if (strncmp(FAME + i, k->code, 3) == 0) return i / 3;
+  if (k->code[0] == '~') return k->name[0] == 'U' && k->name[1] == 'T' && k->name[2] == 'C' ? 300 : 200;   // a zone's own city, then open ocean last
   return 99;
 }
 static bool s_world_utc;   // showing UTC (Select) rather than a city
 static const WorldCity UTC_CITY = {"UTC", "UTC", 5148, 0, 0, 0, 0};
 static int world_zones(int *rep) {   // one city per current offset, sorted west to east; returns how many
   time_t now = time(NULL);
-  int n = world_count(), nz = 0, zo[6 + CASIO_MAX];
+  int n = world_count(), nz = 0, zo[WORLD_MAX];
   for (int i = 0; i < n; i++) {
     const WorldCity *k = world_city(i);
     if (strncmp(k->code, "UTC", 3) == 0) continue;
@@ -1679,7 +1755,7 @@ static const WorldCity *world_shown(void) {
 }
 // d = 1 one zone east, -1 one zone west (wrapping round); always to a different offset.
 static void world_step(int d) {
-  int rep[6 + CASIO_MAX], nz = world_zones(rep);
+  int rep[WORLD_MAX], nz = world_zones(rep);
   if (!nz) return;
   time_t now = time(NULL);
   const WorldCity *c = world_shown();
@@ -1695,7 +1771,7 @@ static void world_step(int d) {
 // Start on your own time zone's city.
 static void world_to_local(void) {
   time_t now = time(NULL);
-  int loc = localtime(&now)->tm_gmtoff / 60, rep[6 + CASIO_MAX], nz = world_zones(rep);
+  int loc = localtime(&now)->tm_gmtoff / 60, rep[WORLD_MAX], nz = world_zones(rep);
   s_world_utc = false;
   for (int j = 0; j < nz; j++) if (city_off_now(world_city(rep[j]), now) == loc) { s_world_sel = rep[j]; return; }
 }
@@ -1707,9 +1783,10 @@ static void draw_world_view(void) {
   if (s_world_sel >= n) s_world_sel = 0;
   const WorldCity *c = n ? world_shown() : NULL;
   g_map_npts = 0;
-  int rep[6 + CASIO_MAX], nz = world_zones(rep);
+  int rep[WORLD_MAX], nz = world_zones(rep);
   for (int j = 0; j < nz; j++) {   // one dot per time zone's city, so you can see where the next ones are
     const WorldCity *k = world_city(rep[j]);
+    if (!k->lat_e2 && !k->lon_e2) continue;   // open ocean: no place to dot
     s_pts[2 * g_map_npts] = k->lat_e2; s_pts[2 * g_map_npts + 1] = k->lon_e2; g_map_npts++;
   }
   g_map_pts = s_pts;
@@ -1718,11 +1795,7 @@ static void draw_world_view(void) {
   if (!c) { gfx_text(FONT_ROW, P * 4, 100, "Waiting for phone", C_WHITE); return; }
   int off = (c->next && now >= c->next) ? c->off2 : c->off;
   int loc_off0 = (int)(localtime(&now)->tm_gmtoff / 60);
-  if (s_world_utc || off != loc_off0) {   // once you step away from your own zone: its slice of the world (15 degrees per hour)
-    int std = (c->next && c->off2 != c->off) ? (c->off < c->off2 ? c->off : c->off2) : off;   // daylight saving moves the clock, not the zone
-    double mid = std / 4.0;
-    map_zone_lines(0, 0, W, BIG_H - 2, mid - 7.5, mid + 7.5, C_WHITE);
-  }
+  if (s_world_utc || off != loc_off0) tz_zone_draw(0, 0, W, BIG_H - 2, off);   // once you step away from your own zone
   time_t ct = now + off * 60;
   struct tm g = *gmtime(&ct);
   box_bg(BIG_H - 1);
@@ -2676,7 +2749,7 @@ static void sanitise_settings(void) {
   for (int i = 0; i < 8; i++) if (s_set.map_items[i] >= IT_N) s_set.map_items[i] = IT_NONE;
   s_set.pop_order = clampi(s_set.pop_order, 0, 5, 4); s_set.pop_style = clampi(s_set.pop_style, 0, 2, 1); s_set.pop_join = clampi(s_set.pop_join, 0, 1, 0); s_set.pop_box = clampi(s_set.pop_box, 0, 2, 0); if (s_set.pop_join) { s_set.pop_box = 2; s_set.pop_join = 0; }   // the old Join switch (saved on the watch) is now Box size: Joined
   s_set.pop_corner = clampi(s_set.pop_corner, 0, 1, 0); s_set.icon_style = clampi(s_set.icon_style, 0, 1, 0);
-  s_set.grey_labels = clampi(s_set.grey_labels, 0, 1, 0); s_set.box_col = clampi(s_set.box_col, 0, 7, 0); s_set.box_sun = clampi(s_set.box_sun, 0, 1, 0); s_set.box_ink = clampi(s_set.box_ink, 0, 7, 0);
+  s_set.grey_labels = clampi(s_set.grey_labels, 0, 1, 0); s_set.box_col = clampi(s_set.box_col, 0, 7, 0); s_set.box_sun = clampi(s_set.box_sun, 0, 1, 0); s_set.box_ink = clampi(s_set.box_ink, 0, 7, 0); s_set.wzone = clampi(s_set.wzone, 0, 2, 0);
   for (int i = 0; i < 4; i++) if (s_set.corner[i] >= IT_N) s_set.corner[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (s_set.ocean[i] >= IT_N) s_set.ocean[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (!(s_set.wrows[i] < ROW_N || (s_set.wrows[i] >= WROW_CITY && s_set.wrows[i] <= WROW_DST))) s_set.wrows[i] = i == 1 ? WROW_DST : WROW_CITIES1;
@@ -2723,7 +2796,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   SET(WROW1, wrows[0]) SET(WROW2, wrows[1]) SET(WROW3, wrows[2])
   SET(FLICK1, flick[0]) SET(FLICK2, flick[1]) SET(FLICK3, flick[2]) SET(FLICK4, flick[3])
   SET(FEELS, feels) SET(CLOCK24, clock24) SET(VIBE_BT, vibe_bt) SET(SECOND_OFF, second_off) SET(SECOND_OFF2, second_off2) SET(SECOND_NEXT, second_next)
-  SET(DATE_L, date_l) SET(DATE_R, date_r) SET(BIG_STATUS, big_status) SET(POP_ORDER, pop_order) SET(POP_STYLE, pop_style) SET(POP_JOIN, pop_join) SET(POP_BOX, pop_box) SET(POP_CORNER, pop_corner) SET(ICON_STYLE, icon_style) SET(BOX_COL, box_col) SET(BOX_SUN, box_sun) SET(BOX_INK, box_ink) SET(GREY_LBL, grey_labels)
+  SET(DATE_L, date_l) SET(DATE_R, date_r) SET(BIG_STATUS, big_status) SET(POP_ORDER, pop_order) SET(POP_STYLE, pop_style) SET(POP_JOIN, pop_join) SET(POP_BOX, pop_box) SET(POP_CORNER, pop_corner) SET(ICON_STYLE, icon_style) SET(BOX_COL, box_col) SET(BOX_SUN, box_sun) SET(BOX_INK, box_ink) SET(WZONE, wzone) SET(GREY_LBL, grey_labels)
   SET(STEP_GOAL, step_goal) SET(SLEEP_GOAL, sleep_goal)
 #undef SET
 #define SETM(key, field) if ((t = dict_find(it, MESSAGE_KEY_##key))) { s_set.field = tint(t); settings = map_changed = true; }
