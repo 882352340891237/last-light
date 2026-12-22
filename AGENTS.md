@@ -20,7 +20,8 @@ This file explains how Last Light is put together, so that a person or an AI cod
 | `src/pkjs/index.js` | phone | Location (snapped to a ~1 km grid), the weather plugin, tides (official services via `tide_stations.js`, else Open-Meteo Marine), cloud cover, monthly WMM.COF check, settings handling, sending queue |
 | `src/pkjs/config.js` | phone | The settings themselves (Clay items, grouped in sections with ids) |
 | `src/pkjs/page.js` | phone (inside the settings page) | How the settings page looks and works: watch preview, preset tabs, pictures, pickers, hiding settings that don't apply. Reads and sets Clay's items, never stores anything itself |
-| `src/pkjs/pics.js` | phone | Pictures for the settings page, cut from emulator screenshots |
+| `src/pkjs/pics.js` | phone (inside the settings page) | Small pictures of the full screens for the settings page's lists |
+| `src/pkjs/preview.js` | phone (inside the settings page) | Generated: `src/c` as WebAssembly, which draws the settings page's watch preview and pictures. Rebuild with `tools/preview/build.py` after changing `src/c` or `resources/data` |
 | `src/pkjs/presets.js` | phone | Four setting presets and the schedule that switches them (time of day, at work or home, near the coast). Presets live on the phone; the page always edits the active one |
 | `src/pkjs/app_mode.js` | phone | `false` here; the app build swaps in `true` |
 | `src/pkjs/tz.js` | phone | World clock cities and daylight-saving rules |
@@ -48,7 +49,7 @@ This file explains how Last Light is put together, so that a person or an AI cod
 4. Give it a default in `s_set`, clamp it where the others are clamped, and read it in the inbox handler with `SET` or `SETM`.
 5. If an old setting is replaced, migrate it in both `migrateSettings()` in `index.js` and the load code in `main.c`. See `tl1`/`tl2` becoming `tla`/`tlb` for an example.
 
-**Settings page.** A new item in `config.js` shows up by itself: selects with a few short choices become buttons, the rest stay Clay controls. Sliders become less/more buttons, because Clay's slider changed when a finger scrolled past it. `PAGE_MINI` belongs to the page and never goes to the watch. In the real Pebble app Clay's style sheet comes after `page.js`'s, so test new styles both ways. In `page.js`, add it to `SHOW` if it only matters with another setting, or to `PICTURES` for picture choices. The preview copies some watch code (`stack`, `rowState`, `popups` with the `SLOTS` tables), so change both when you change the layout or the map pop-up spaces in `main.c`. All settings must survive a save untouched: never rename a `messageKey` or an option `value`.
+**Settings page.** A new item in `config.js` shows up by itself: selects with a few short choices become buttons, the rest stay Clay controls. Sliders become less/more buttons, because Clay's slider changed when a finger scrolled past it. `PAGE_MINI` belongs to the page and never goes to the watch. In the real Pebble app Clay's style sheet comes after `page.js`'s, so test new styles both ways. In `page.js`, add it to `SHOW` if it only matters with another setting, or to `PICTURES` for picture choices. The preview runs the watch's C code (`preview.js`): run `python3 tools/preview/build.py` after any change to `src/c` or `resources/data`, and `--check` before a release. `stack` and `rowState` in `page.js` still copy the row rules of `compute_layout()` and `row_shown()` for the Layout list and the places to tap. All settings must survive a save untouched: never rename a `messageKey` or an option `value`.
 
 **Add a row type**: add a `ROW_*` value in `main.c`, draw it in the row drawing switch, and add it to `ROWS` in `config.js`.
 

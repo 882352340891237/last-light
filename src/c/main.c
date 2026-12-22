@@ -448,7 +448,7 @@ static void draw_status_row(int cap) {
       if (s_hc.sleep > 0) snprintf(b, sizeof b, "%dh%02d", (int)(s_hc.sleep / 3600), (int)((s_hc.sleep % 3600) / 60)); else strcpy(b, "-h--");
     } else if (x == 11) { char l4[4]; sun_countdown(now, false, l4, b); icon = strcmp(l4, "DAY") ? IC_SUN_UP : IC_SUN_DOWN; }
     else if (x == 1) {
-      icon = IC_WALK;
+      icon = IC_WALK; health_refresh();
       if (s_hc.steps < 10000) snprintf(b, sizeof b, "%d", (int)s_hc.steps);
       else snprintf(b, sizeof b, "%d.%dk", (int)(s_hc.steps / 1000), (int)(s_hc.steps % 1000 / 100));
     } else if (x == 2) {

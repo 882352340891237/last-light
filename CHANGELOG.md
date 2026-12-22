@@ -71,6 +71,14 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - The world time screen opens on a city in your own time zone.
 - In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
 
+## v0.7.5 (23 December 2026)
+
+- Settings page: the watch preview and all the small pictures are now drawn by the watch's own code, so they follow every setting, including map colours on the big and Robinson maps, units, 12-hour time, goals and the second time's city.
+- Settings page: a "Reset to defaults" button at the bottom, for one preset or for everything.
+- Time box: mint green and sky blue replace pale green and pale blue, which looked white on the watch.
+- Switching to another preset and saving no longer loses Main's settings when Main had never been saved as a preset (for example right after updating from 0.5.4).
+- Battery row: with steps as the third item, the steps now load even when no health row is showing.
+
 ## v0.7.4 (23 December 2026)
 
 - Settings page: a half-size watch and the preset tabs stay at the top while you scroll. Turn this off under "This page, privacy and reset".

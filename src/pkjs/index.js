@@ -891,7 +891,9 @@ Pebble.addEventListener('showConfiguration', function () {
     var nm = s['PRESET_NAME' + (i + 1)];
     o.label = (i + 1) + ': ' + (typeof nm === 'string' && nm.trim() ? nm.trim().slice(0, 20) : presets.names[i]);
   });
-  clay.meta.userData = { lists: clayLists, pics: require('./pics'), snaps: presets.load().snaps, starts: presets.starts, names: presets.names, isApp: IS_APP };
+  clay.meta.userData = { lists: clayLists, watch: require('./preview'), pics: require('./pics'),
+    offs: tz.options.map(function (o) { return tz.zoneInfo(o.value, 1797900720000).off; }),   // at the preview's sample moment
+    snaps: presets.load().snaps, starts: presets.starts, names: presets.names, isApp: IS_APP };
   Pebble.openURL(clay.generateUrl());
 });
 

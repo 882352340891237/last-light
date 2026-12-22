@@ -285,7 +285,7 @@ var CONFIG = [
   {
     type: 'section', id: 'about',
     items: [
-      { type: 'heading', defaultValue: 'This page, privacy and reset' },
+      { type: 'heading', defaultValue: 'This page, privacy and sources' },
       { type: 'toggle', messageKey: 'PAGE_MINI', label: 'Keep a small watch at the top while scrolling', defaultValue: true },   // used by page.js only, never sent to the watch
       { type: 'text', defaultValue: 'Privacy: once a day your approximate location is sent to Open-Meteo for tide times, snapped to the centre of a fixed grid square about 1 km across (no random noise, so repeated requests reveal nothing more). Cloud cover asks for a world grid, not your location. The compass correction and your elevation (from the phone\'s GPS) are worked out on your phone. Nothing else leaves your phone, and there are no accounts or analytics.' },
       { type: 'text', defaultValue: 'Weather comes from the Pebble app\'s weather settings. Tides: LINZ, NOAA, Canadian Hydrographic Service, Marine Institute and Kartverket where they cover you, otherwise Open-Meteo. Clouds: Open-Meteo. Compass: World Magnetic Model 2025 (NOAA/BGS). Atlas colours: Copernicus ERA5 land cover; city lights: Natural Earth. Snow and elevation: Copernicus ERA5. Land: Natural Earth.' },
