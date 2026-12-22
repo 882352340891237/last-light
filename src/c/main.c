@@ -2469,10 +2469,10 @@ static void compass_off(void *ctx) {
 static void show_compass(void) {
   if (!s_compass_on) {
     s_compass_on = true; s_have_heading = false;
-    compass_service_set_heading_filter(DEG_TO_TRIGANGLE(2));
+    // No compass_service_peek() here: in PebbleOS a peek starts an 11 s timer that unsubscribes the
+    // compass, which stopped the dial a few seconds after it opened. The first reading arrives on its own.
     compass_service_subscribe(compass_handler);
-    CompassHeadingData h;
-    if (compass_service_peek(&h) == 0) { s_heading = h; s_have_heading = true; }
+    compass_service_set_heading_filter(DEG_TO_TRIGANGLE(2));   // after subscribing, which resets the filter
   }
   uint32_t ms = (s_set.compass_secs ? s_set.compass_secs : 10) * 1000;
   if (s_compass_timer) app_timer_reschedule(s_compass_timer, ms);
@@ -2518,10 +2518,8 @@ static void open_view(int a) {
     if (s_compass_on) { if (s_compass_timer) app_timer_cancel(s_compass_timer); s_compass_timer = NULL; s_compass_on = false; }   // keep the subscription
     else {
       s_have_heading = false;
+      compass_service_subscribe(compass_handler);   // no peek: see show_compass()
       compass_service_set_heading_filter(DEG_TO_TRIGANGLE(1));
-      compass_service_subscribe(compass_handler);
-      CompassHeadingData h;
-      if (compass_service_peek(&h) == 0) { s_heading = h; s_have_heading = true; }
     }
   }
   if (s_view == A_BIGCOMPASS && a != A_BIGCOMPASS) { if (s_view_timer) app_timer_cancel(s_view_timer); view_off(NULL); }
