@@ -41,6 +41,10 @@ static uint8_t *load(uint32_t id) {
   return p;
 }
 
+// 3D icons stay in flash: only their headers are in memory, and each is read when drawn.
+static ResHandle s_ic3_res;
+static uint8_t s_ic3_n;
+static IconHdr *s_ic3;
 void gfx_init(void) {
   s_font_blob = load(RESOURCE_ID_FONTS);
   int nf = s_font_blob[0];
@@ -54,11 +58,16 @@ void gfx_init(void) {
   s_icon_blob = load(RESOURCE_ID_ICONS);
   s_icons = (const IconHdr *)(s_icon_blob + 1);
   s_icon_data = s_icon_blob + 1 + s_icon_blob[0] * sizeof(IconHdr);
+  s_ic3_res = resource_get_handle(RESOURCE_ID_ICONS3D);
+  resource_load_byte_range(s_ic3_res, 0, &s_ic3_n, 1);
+  s_ic3 = malloc(s_ic3_n * sizeof(IconHdr));
+  if (s_ic3) resource_load_byte_range(s_ic3_res, 1, (uint8_t *)s_ic3, s_ic3_n * sizeof(IconHdr));
 }
 
 void gfx_deinit(void) {
   free(s_font_blob);
   free(s_icon_blob);
+  free(s_ic3);
 }
 
 // ---------------------------------------------------------------- framebuffer
@@ -194,8 +203,31 @@ static void icon_draw(int id, int x, int y, bool tint, uint8_t t) {
   }
 }
 
-void gfx_icon(int id, int x, int y) { icon_draw(id, x, y, false, 0); }
-void gfx_icon_tinted(int id, int x, int y, uint8_t tint) { icon_draw(id, x, y, true, tint); }
+static bool icon3_draw(int v, int x, int y, bool tint, uint8_t t) {
+  if (!s_ic3 || v < 0 || v >= s_ic3_n) return false;
+  const IconHdr *ic = &s_ic3[v];
+  uint8_t px[256];
+  int n = ic->w * ic->h;
+  if (n > (int)sizeof px) return false;
+  resource_load_byte_range(s_ic3_res, 1 + s_ic3_n * sizeof(IconHdr) + ic->off, px, n);
+  for (int j = 0; j < ic->h; j++)
+    for (int i = 0; i < ic->w; i++) {
+      uint8_t c = px[j * ic->w + i];
+      if (c & 0xC0) gfx_pixel(x + i, y + j, tint ? t : c);
+    }
+  return true;
+}
+int (*g_icon_hook)(int id, int x, int y, uint8_t tint);
+void gfx_icon(int id, int x, int y) {
+  int v = g_icon_hook ? g_icon_hook(id, x, y, 0) : -1;
+  if (!icon3_draw(v, x, y, false, 0)) icon_draw(id, x, y, false, 0);
+}
+void gfx_icon_tinted(int id, int x, int y, uint8_t tint) {
+  int v = g_icon_hook ? g_icon_hook(id, x, y, g_gfx_force >= 0 ? 0 : tint) : -1;   // outlines follow the shaded shape
+  if (v >= 0 && g_gfx_force < 0) { if (icon3_draw(v, x, y, false, 0)) return; }   // a tint the shaded icon already has (blue umbrella)
+  else if (icon3_draw(v, x, y, true, tint)) return;
+  icon_draw(id, x, y, true, tint);
+}
 
 int gfx_text_ink_left(int font, const char *s) {   // first inked column, px from the pen start
   const Font *f = &s_fonts[font];

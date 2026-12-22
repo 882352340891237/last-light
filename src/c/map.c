@@ -57,6 +57,17 @@ void map_set_clouds(const uint8_t *grid, int n) {
 void map_clear_clouds(void) { s_have_cloud = false; }
 
 int g_sun_sx = -1000, g_sun_sy;
+// The sun marker; in the 3D style a ball: white highlight up and to the right, pale yellow, orange rim.
+static void sun_mark(int x, int y) {
+  gfx_icon(IC_SUNMARK, x, y);
+  if (!s_opt.sun3d) return;
+  int r = gfx_icon_w(IC_SUNMARK) / 2;
+  for (int j = -r; j <= r; j++) for (int i = -r; i <= r; i++) {
+    if (4 * (i * i + j * j) > (2 * r + 1) * (2 * r + 1) - 2) continue;
+    int qx = 10 * i - 10, qy = 10 * j + 12, q2 = qx * qx + qy * qy;   // distance from the highlight, x10
+    gfx_pixel(x + r + i, y + r + j, q2 < 256 ? 0xFF : q2 < 1156 ? 0xFE : 0xF8);
+  }
+}
 void map_init(void) { load_colours(); }
 
 void map_deinit(void) {}
@@ -379,9 +390,9 @@ void map_draw(const AstroState *a, bool have_loc, double lat, double lon) {
   map_fwd(a->sun_lon, a->sun_dec, &sx, &sy);
   int sw = gfx_icon_w(IC_SUNMARK) / 2;
   if (!s_opt.proj) {
-    for (int o = -MAP_W; o <= MAP_W; o += MAP_W) gfx_icon(IC_SUNMARK, MAP_X + sx + o - sw, g_map_y + sy - sw);
+    for (int o = -MAP_W; o <= MAP_W; o += MAP_W) sun_mark(MAP_X + sx + o - sw, g_map_y + sy - sw);
   } else {
-    gfx_icon(IC_SUNMARK, MAP_X + sx - sw, g_map_y + sy - sw);
+    sun_mark(MAP_X + sx - sw, g_map_y + sy - sw);
   }
   g_sun_sx = MAP_X + sx; g_sun_sy = g_map_y + sy;
   int mx, my;
@@ -414,7 +425,7 @@ void map_draw_scaled_crop(int x0, int y0, int w, int h, int sx0, int sw, const A
   int sx, sy;
   map_fwd(a->sun_lon, a->sun_dec, &sx, &sy);
   int sun_r = gfx_icon_w(IC_SUNMARK) / 2;
-  gfx_icon(IC_SUNMARK, x0 + (sx - sx0) * w / s_sw - sun_r, y0 + sy * h / MAP_H - sun_r);
+  sun_mark(x0 + (sx - sx0) * w / s_sw - sun_r, y0 + sy * h / MAP_H - sun_r);
   g_sun_sx = x0 + (sx - sx0) * w / s_sw; g_sun_sy = y0 + sy * h / MAP_H;
   int mx, my;   // the moon too, as on the small map
   map_fwd(a->moon_lon, a->moon_dec, &mx, &my);

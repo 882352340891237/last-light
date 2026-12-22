@@ -29,7 +29,7 @@ module.exports = function () {
     function labelIn(k, v) { var o = options(k).filter(function (x) { return x.value === String(v); })[0]; return o ? o.label : ''; }
     function short(s) { return s.replace(/ \(.*$/, '').replace(/:.*$/, ''); }
     function range(a, b) { var r = []; while (a <= b) r.push(a++); return r; }
-    function pic(k) { return 'data:image/png;base64,' + P.img[k]; }
+    function pic(k) { return 'data:image/png;base64,' + ((N('ICON_STYLE') && P.img[k + 'f']) || P.img[k]); }   // flat icons have their own pictures
     function el(cls, html) { var d = document.createElement('div'); d.className = cls; d.innerHTML = html || ''; return d; }
     // Replace a widget's contents only when they changed, keeping the keyboard focus where it was.
     function put(e, html) {
@@ -48,7 +48,7 @@ module.exports = function () {
     });
 
     // ------------------------------------------------------------ pictures of rows and items
-    var ITEM_TEXT = ['', '80%', '9d', '87%', '1d', 'BT', '64', '8432', '7h32', '18°', 'UV7', '12', '40%', '05:57', '20:40', '20:40', '6:43', '00:52', '18:26', 'HI 18:26', 'LO 00:39', '42 m'];
+    var ITEM_TEXT = ['', '80%', '9d', '87%', '1d', 'BT', '64', '8432', '7h32', '18°', 'UV7', '12', '40%', '05:57', '20:40', '20:40', '6:43', '00:52', '18:17', '18:17', '00:29', '42m'];
     function itemPic(i) {
       i = +i;
       return P.img['i' + i] ? '<img alt="" src="' + pic('i' + i) + '" width="' + P.iw[i] + '" height="15">' : '<b class="tx">' + (ITEM_TEXT[i] || '') + '</b>';
@@ -92,16 +92,17 @@ module.exports = function () {
     }
     // Map pop-up spaces and filling: a copy of the PopSlot tables and draw_map_extras() in main.c. Change both together.
     var SLOTS = {
-      sf: [[0, 54, 40], [50, 54, 30], [93, 54, 29], [0, 37, 37], [0, 20, 20], [133, 20, 22]],
-      sr: [[0, 54, 49], [52, 54, 103], [0, 37, 40], [129, 37, 26], [0, 20, 31], [121, 20, 34], [0, 3, 26], [125, 3, 30]],
+      sf: [[0, 54, 44], [56, 54, 30], [91, 54, 40], [0, 37, 28], [0, 20, 22], [143, 20, 23]],
+      sr: [[0, 54, 55], [57, 54, 109], [0, 37, 49], [140, 37, 26], [0, 20, 37], [126, 20, 40], [0, 3, 31], [132, 3, 34]],
       bf: [[0, 70, 53], [62, 70, 62], [126, 70, 46], [0, 53, 51], [0, 36, 37], [168, 36, 32], [0, 19, 25], [176, 19, 24]],
       br: [[0, 70, 66], [77, 70, 123], [0, 53, 56], [175, 53, 25], [0, 36, 48], [168, 36, 32], [0, 19, 39], [159, 19, 41], [0, 2, 34], [163, 2, 37]],
       rr: [[0, 70, 85], [86, 70, 114], [0, 53, 80], [0, 36, 71], [180, 36, 20], [0, 19, 59], [172, 19, 28], [0, 2, 54], [176, 2, 24]],
       hu: [[0, 87, 200], [0, 70, 56], [0, 53, 49], [176, 53, 24], [0, 36, 37], [164, 36, 36], [0, 19, 31], [167, 19, 33], [0, 2, 25], [172, 2, 28]]
     };
+    var WIDER = { 1: 9, 3: 9, 6: 9, 9: 6, 10: 9, 11: 9, 12: 9 };   // room for a longer value than the one in the picture (item_widest in main.c)
     var TL_W = 46, noRoom = [];
     function popups() {
-      var m = mapMode(), rob = N('MAP_PROJ'), w = m ? 200 : 155, x0 = m ? 0 : 45, order = N('POP_ORDER'), style = N('POP_STYLE'), size = N('POP_BOX');
+      var m = mapMode(), rob = N('MAP_PROJ'), w = m ? 200 : 166, x0 = m ? 0 : 34, order = N('POP_ORDER'), style = N('POP_STYLE'), size = N('POP_BOX');
       var pad = style === 0 && size !== 1 ? 5 : 3, over = order >= 4 ? 4 : 0, out = [];
       var t = SLOTS[m === 2 ? 'hu' : m === 3 ? 'rr' : m ? (rob ? 'br' : 'bf') : rob ? 'sr' : 'sf'];
       if (m === 3) t = t.filter(function (q) { return q[0] || q[2] > TL_W + 20; }).map(function (q) { return q[0] ? q : [TL_W, q[1], q[2] - TL_W]; });
@@ -111,20 +112,21 @@ module.exports = function () {
         if (key === undefined) key = (L ? 0 : R ? 2 : 1) * 65536 + b + q[0];
         return { y: q[1], lo: x0 + q[0], hi: x0 + q[0] + q[2] - 1, key: key, used: 0, right: R && !L, side: L ? 0 : R ? 1 : 2 };
       }).sort(function (a, b) { return a.key - b.key; });
-      var ids = popItems().map(function (id) { return { id: id, w: (P.iw[id] || 26) + 2 * pad }; });
+      var ids = popItems().map(function (id) { return { id: id, now: (P.iw[id] || 26) + 2 * pad, w: (P.iw[id] || 26) + 2 * pad + (WIDER[id] || 0) }; });
       if (order >= 4) ids.sort(function (a, b) { return b.w - a.w; });
       var half = Math.ceil(ids.length / 2);
       noRoom = [];
       ids.forEach(function (it, k) {
         var seq = sl;
         if (order === 5) { var want = k < half ? 0 : 1; seq = [want, 1 - want, 2].reduce(function (r, s) { return r.concat(sl.filter(function (q) { return q.side === s; })); }, []); }
-        for (var pass = order >= 2 ? 0 : 1; pass < 2; pass++) for (var i = 0; i < seq.length; i++) {
-          var q = seq[i];
-          if ((!pass && q.used) || q.hi - q.lo + 1 + (q.used ? 0 : over) < it.w) continue;
-          var l = q.right ? q.hi - it.w + 1 : q.lo;
-          if (q.right) q.hi = l - 3; else q.lo = l + it.w + 2;
+        for (var pass = order >= 2 ? 0 : 2; pass < 4; pass++) for (var i = 0; i < seq.length; i++) {
+          var q = seq[i], need = pass % 2 ? it.now : it.w;
+          if ((pass < 2 && q.used) || q.hi - q.lo + 1 + (q.used ? 0 : over) < need) continue;
+          var l = q.right ? q.hi - need + 1 : q.lo;
+          if (q.right) q.hi = l - 3; else q.lo = l + need + 2;
+          if (q.right) l += need - it.now;
           q.used++;
-          out.push('<span class="pp s' + style + ' b' + size + (N('POP_CORNER') ? ' sm' : '') + '" style="left:' + l + 'px;top:' + q.y + 'px;width:' + it.w + 'px;padding-left:' + pad + 'px">' + itemPic(it.id) + '</span>');
+          out.push('<span class="pp s' + style + ' b' + size + (N('POP_CORNER') ? ' sm' : '') + '" style="left:' + l + 'px;top:' + q.y + 'px;width:' + it.now + 'px;padding-left:' + pad + 'px">' + itemPic(it.id) + '</span>');
           return;
         }
         noRoom.push(it.id);
@@ -148,10 +150,10 @@ module.exports = function () {
       stack().forEach(function (x) {
         if (x === 'M') {
           h += '<div data-a="go" data-v="map" style="height:' + H + 'px"><img alt="" src="' + pic(mapImg()) + '" width="200" height="' + H + '">';
-          if (N('MAP_BORDER') && !N('MAP_PROJ')) h += '<i class="bd" style="left:' + (m ? 0 : 45) + 'px;height:' + (H - 1) + 'px;border-color:' + (N('MAP_BORDER') === 1 ? '#fff' : '#aaa') + (V('MAP_ROUND') ? ';border-radius:4px' : '') + '"></i>';
+          if (N('MAP_BORDER') && !N('MAP_PROJ')) h += '<i class="bd" style="left:' + (m ? 0 : 34) + 'px;height:' + (H - 1) + 'px;border-color:' + (N('MAP_BORDER') === 1 ? '#fff' : '#aaa') + (V('MAP_ROUND') ? ';border-radius:4px' : '') + '"></i>';
           if (!m || m === 3) {
-            if (m === 3) h += '<i class="tl0" style="background-image:url(' + pic('m2') + ')"></i>';
-            ['TLA', 'TLB'].forEach(function (k, i) { if (N(k) !== i) h += '<span class="tl" style="top:' + (8 + 20 * i) + 'px">' + itemPic([1, 2, 3, 4][N(k)]) + '</span>'; });
+            if (!m && N('ICON_STYLE')) h += '<i class="tl0" style="background-image:url(' + pic('tl') + ')"></i>';
+            ['TLA', 'TLB'].forEach(function (k, i) { if (N(k) !== i) h += '<span class="tl" style="top:' + (m ? 11 + 25 * i : 8 + 20 * i) + 'px">' + itemPic([1, 2, 3, 4][N(k)]) + '</span>'; });
             h += '<i class="hit" data-a="go" data-v="layout:TLA"></i>';
           }
           h += '<span data-a="go" data-v="pops">' + popups() + '</span></div>';
@@ -209,7 +211,7 @@ module.exports = function () {
       '.crow{display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;width:200px;height:17px;padding:0 3px 0 2px;box-sizing:border-box;background:#000;overflow:hidden}' +
       '.tx{color:#fff;font-weight:normal;font-size:15px;line-height:15px;white-space:nowrap}' +
       '.date{position:absolute;left:0;right:0;bottom:1px;height:22px;background:#fff;color:#000;border-top:1px solid #000;border-radius:0 0 4px 4px;display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;-webkit-align-items:center;align-items:center;padding:0 6px;font-size:18px}' +
-      '.tl{position:absolute;left:4px;width:38px;height:17px;padding:1px 0 0 3px;background:#000;box-sizing:border-box}.tl0,.hit{position:absolute;left:0;top:0;width:44px;height:70px}.bd{position:absolute;top:0;right:0;border:1px solid;box-sizing:border-box}' +
+      '.tl{position:absolute;left:0;width:34px;height:17px;padding:0 0 0 2px;overflow:hidden;background:#000;box-sizing:border-box}.tl0,.hit{position:absolute;left:0;top:0;width:34px;height:69px}.bd{position:absolute;top:0;right:0;border:1px solid;box-sizing:border-box}' +
       '.pp{position:absolute;height:16px;border-radius:4px;box-sizing:border-box;white-space:nowrap}.pp.s0{background:#000}.pp.sm{border-radius:1px}.pp.s0.b1{height:15px;margin-top:1px}.pp.s0.b2{height:17px;border-radius:0}' +
       '.pp.s1>*{-webkit-filter:drop-shadow(1px 0 #000) drop-shadow(-1px 0 #000) drop-shadow(0 1px #000) drop-shadow(0 -1px #000);filter:drop-shadow(1px 0 #000) drop-shadow(-1px 0 #000) drop-shadow(0 1px #000) drop-shadow(0 -1px #000)}' +
       '.pp.s2>*{-webkit-filter:brightness(0) drop-shadow(1px 0 #fff) drop-shadow(-1px 0 #fff) drop-shadow(0 1px #fff) drop-shadow(0 -1px #fff);filter:brightness(0) drop-shadow(1px 0 #fff) drop-shadow(-1px 0 #fff) drop-shadow(0 1px #fff) drop-shadow(0 -1px #fff)}' +
@@ -277,6 +279,7 @@ module.exports = function () {
       MAP_PROJ: function (v) { return thumb(v === '1' ? 'rob' : 'm2', true); },
       POP_STYLE: function (v) { return sample(+v, 0); },
       POP_BOX: function (v) { return sample(0, +v, N('POP_CORNER')); },
+      ICON_STYLE: function (v) { return '<span class="im whole" style="height:22px"><img alt="" src="data:image/png;base64,' + P.img[v === '1' ? 'r1f' : 'r1'] + '"></span>'; },
       SUN_MID: function (v) { return '<span class="im whole" style="height:22px"><img alt="" src="' + pic(v === '1' ? 'r1b' : 'r1') + '"></span>'; }
     };
 
@@ -407,7 +410,7 @@ module.exports = function () {
     var shade = null, onPick = null, back = null;
     function openSheet(title, k, cur, cb) {
       var kind = /^ROW|^WROW/.test(k) ? 'row' : /^(CR|MAP_ITEM)/.test(k) ? 'item' : /^(G_|FLICK|APP_START)/.test(k) ? 'view' : '';
-      var VIEW = { 3: 'vworld-clocks', 8: 'vcalendar', 4: 'vsun-moon', 6: 'vhealth', 7: 'vtides', 2: 'vcompass' };
+      var VIEW = { 3: 'vworld-clocks', 8: 'vcalendar', 4: 'vsun-moon', 6: 'vhealth', 7: 'vtides', 2: 'vcompass', 10: 'vcompass-full' };
       back = document.activeElement; onPick = cb;
       shade = el('shade', '<div class="sheet" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><header><span>' + esc(title) + '</span>' + btn('close', '', 'plain', 'Cancel') + '</header><div class="ls">' + options(k).map(function (o) {
         var p = '';

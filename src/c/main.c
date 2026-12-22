@@ -82,6 +82,7 @@ typedef struct {
   uint8_t pop_join;       // 1 = fill the 2 px gaps between neighbouring pop-ups with black
   uint8_t pop_box;        // black boxes: 0 roomy (5 px sides, 2 px above, 1 below), 1 compact (3 px sides, 1 and 1), 2 joined (no gaps)
   uint8_t pop_corner;     // 0 round corners (3, 1, 1 px cut), 1 small (1 px); the map's rounded corners match
+  uint8_t icon_style;     // 0 3D (lit from the sun), 1 flat
 } Settings;
 
 typedef struct {
@@ -123,7 +124,7 @@ typedef struct {
 
 enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_WX = 6, K_TIDE_CM = 7, K_SETLEN = 8, K_CASIO_N = 19, K_CASIO0 = 20, K_LAUNCH = 30 };
 // bytes of Settings that hold settings (the last field's end, not the padded size); update with each new field
-#define SETTINGS_LEN ((int)(offsetof(Settings, pop_corner) + 1))
+#define SETTINGS_LEN ((int)(offsetof(Settings, icon_style) + 1))
 #define DATA_VERSION 1
 
 static const Settings DEFAULT_SETTINGS = {
@@ -154,7 +155,7 @@ static bool s_have_heading;
 // ---------------------------------------------------------------- helpers
 static void apply_map_options(void) {
   MapOptions o = {.proj = s_set.map_proj, .style = s_set.map_style, .border = s_set.map_border,
-                  .rounded = s_set.map_round, .small_corners = s_set.pop_corner, .relief = s_set.relief, .snow = s_set.snow, .line = s_set.twilight_line == 1 || (s_set.twilight_line == 2 && s_set.map_style == 1),
+                  .rounded = s_set.map_round, .small_corners = s_set.pop_corner, .sun3d = !s_set.icon_style && s_set.map_style != 1, .relief = s_set.relief, .snow = s_set.snow, .line = s_set.twilight_line == 1 || (s_set.twilight_line == 2 && s_set.map_style == 1),
                   .dark = s_set.night, .clouds = s_set.clouds, .cross = s_set.cross};
   extern int g_cloud_style; g_cloud_style = s_set.cloud_style;
   map_set_options(&o);
@@ -235,7 +236,26 @@ static void draw_row(int cap, Item *items, int n) {
 #define SPACEQ(q) ((Part){.icon = -1, .font = 0, .text = NULL, .colour = 0, .space = (q) ? (q) : 1})   // quarter px, may be negative
 
 // ---------------------------------------------------------------- pieces
+static int light_dir(int x, int y);
+static bool icons_3d(void) { return !s_set.icon_style && g_gfx_force < 0; }
 static void draw_battery_icon(int x, int y, int pct, bool charging) {
+  if (icons_3d()) {   // the casing's sunny sides white, the far sides grey; the level shaded across
+    int32_t a = light_dir(x + 3, y + 6) * TRIG_MAX_ANGLE / 16;
+    int sn = sin_lookup(a) * 100 / TRIG_MAX_RATIO, cs = cos_lookup(a) * 100 / TRIG_MAX_RATIO;
+    uint8_t l = sn > 38 ? C_LGREY : C_WHITE, rt = sn < -38 ? C_LGREY : C_WHITE, tp = cs < -38 ? C_LGREY : C_WHITE, bt = cs > 38 ? C_LGREY : C_WHITE;
+    gfx_hline(x + 2, x + 4, y, tp);
+    gfx_hline(x + 1, x + 5, y + 1, tp); gfx_hline(x + 1, x + 5, y + 11, bt);
+    gfx_vline(x, y + 1, y + 11, l); gfx_vline(x + 6, y + 1, y + 11, rt);
+    int h = (8 * pct + 50) / 100;
+    if (h < 1) h = 1;
+    static const uint8_t tone[3][3] = {{0xC8, C_GREEN, 0xEE}, {0xE8, C_YELLOW, 0xFE}, {0xE0, C_RED, 0xFA}};   // dark, base, light
+    const uint8_t *t = tone[pct > 30 ? 0 : pct > 15 ? 1 : 2];
+    uint8_t c0 = sn > 38 ? t[0] : sn < -38 ? t[2] : t[1], c2 = sn > 38 ? t[2] : sn < -38 ? t[0] : t[1];
+    gfx_vline(x + 2, y + 10 - h, y + 9, c0); gfx_vline(x + 3, y + 10 - h, y + 9, t[1]); gfx_vline(x + 4, y + 10 - h, y + 9, c2);
+    if (charging) gfx_line(x + 4, y + 3, x + 2, y + 6, C_YELLOW), gfx_line(x + 2, y + 6, x + 4, y + 6, C_YELLOW),
+                  gfx_line(x + 4, y + 6, x + 2, y + 9, C_YELLOW);
+    return;
+  }
   gfx_hline(x + 2, x + 4, y, C_WHITE);
   gfx_hline(x, x + 6, y + 1, C_WHITE); gfx_hline(x, x + 6, y + 11, C_WHITE);
   gfx_vline(x, y + 1, y + 11, C_WHITE); gfx_vline(x + 6, y + 1, y + 11, C_WHITE);
@@ -314,6 +334,14 @@ static void compute_layout(void) {
 static void pop_bg(int x0, int y0, int x1, int y1);
 // The top-left items: battery, line 2 and heart rate, spread down a block bh tall. boxes: on black
 // pop-ups, for the true-shape Robinson whose ocean reaches under them.
+// The column is narrow, so a time left is cut to 2 characters: 9h, <d (under a day), 1d-9d, 1w-9w
+// (whole weeks from 10 days), ch (charging).
+static void tl_short(char *b, size_t n) {
+  int v = atoi(b), len = strlen(b);
+  if (!strcmp(b, "chg")) snprintf(b, n, "ch");
+  else if (len && b[len - 1] == 'h' && v >= 10) snprintf(b, n, "<d");
+  else if (len && b[len - 1] == 'd' && v >= 10) snprintf(b, n, "%dw", v / 7 > 9 ? 9 : v / 7);
+}
 static void draw_top_left_at(int bh, bool boxes, int ox, int oy) {
   int step = TL_ROWS == 3 ? (bh - 10) / 3 : (bh - 10) / 2;
   int c0 = s_block_y + (bh - (TL_ROWS - 1) * step - 12) / 2 + 1 + oy;
@@ -321,28 +349,33 @@ static void draw_top_left_at(int bh, bool boxes, int ox, int oy) {
   static char b0[12], b1[12], b2[12];
   tl_text(s_set.tla, b0, sizeof b0);
   tl_text(s_set.tlb, b1, sizeof b1);
+  if (s_set.tla == 1 || s_set.tla == 3) tl_short(b0, sizeof b0);
+  if (s_set.tlb == 1 || s_set.tlb == 3) tl_short(b1, sizeof b1);
   HealthValue hr = health_service_peek_current_value(HealthMetricHeartRateBPM);
   if (hr > 0) snprintf(b2, sizeof b2, "%d", (int)hr); else snprintf(b2, sizeof b2, "--");
-  // centre the icons-and-numbers group in the space left of the map; a 2-character number is the
-  // usual width, so the group only moves when a number needs 3 characters
-  int tw = gfx_text_width_q(FONT_ROW, "88");
+  // In line with the rows below, from the left edge. A 3-character number (battery 100, heart rate
+  // 100+) drops its icon and starts at the edge; a heart rate then shows in red instead.
   const char *bs[3] = {b0, b1, b2};
-  for (int i = 0; i < TL_ROWS; i++) { int w = gfx_text_width_q(FONT_ROW, bs[i]); if (w > tw) tw = w; }
-  int x0 = ((MAP_X - 1) * 4 - (10 * 4 + tw)) / 8;   // left edge of the icons, whole pixels
-  if (x0 < 1) x0 = 1;
-  int dx = x0 - 3 + ox;
-  if (boxes) for (int i = 0; i < TL_ROWS; i++) pop_bg(dx, caps[i] - 2, 13 + dx + gfx_text_width_q(FONT_ROW, bs[i]) / 4 + 2, caps[i] + 12);
-  if (s_set.tla >= 2) draw_phone_icon(3 + dx, caps[0], s_phone_pct, s_phone_chg);
-  else draw_battery_icon(3 + dx, caps[0], s_batt.charge_percent, s_batt.is_charging);
-  gfx_text(FONT_ROW, (13 + dx) * 4, caps[0], b0, C_WHITE);
+  bool wide[3];
+  for (int i = 0; i < 3; i++) wide[i] = strlen(bs[i]) >= 3;
+  int dx = ox, tx[3];
+  for (int i = 0; i < 3; i++) tx[i] = wide[i] ? 2 + dx : 13 + dx;
+  if (boxes) for (int i = 0; i < TL_ROWS; i++) pop_bg(dx, caps[i] - 2, tx[i] + gfx_text_width_q(FONT_ROW, bs[i]) / 4 + 2, caps[i] + 12);
+  if (!wide[0]) {
+    if (s_set.tla >= 2) draw_phone_icon(3 + dx, caps[0], s_phone_pct, s_phone_chg);
+    else draw_battery_icon(3 + dx, caps[0], s_batt.charge_percent, s_batt.is_charging);
+  }
+  gfx_text(FONT_ROW, tx[0] * 4, caps[0], b0, C_WHITE);
   // line 2: a battery level gets the battery icon; a time left keeps the Bluetooth icon (hidden while disconnected)
-  if (s_set.tlb == 0) draw_battery_icon(3 + dx, caps[1], s_batt.charge_percent, s_batt.is_charging);
-  else if (s_set.tlb == 2) draw_phone_icon(3 + dx, caps[1], s_phone_pct, s_phone_chg);
-  else if (s_bt) gfx_icon(IC_BT, 3 + dx, caps[1]);
-  gfx_text(FONT_ROW, (13 + dx) * 4, caps[1], b1, C_WHITE);
+  if (!wide[1]) {
+    if (s_set.tlb == 0) draw_battery_icon(3 + dx, caps[1], s_batt.charge_percent, s_batt.is_charging);
+    else if (s_set.tlb == 2) draw_phone_icon(3 + dx, caps[1], s_phone_pct, s_phone_chg);
+    else if (s_bt) gfx_icon(IC_BT, 3 + dx, caps[1]);
+  }
+  gfx_text(FONT_ROW, tx[1] * 4, caps[1], b1, C_WHITE);
   if (TL_ROWS < 3) return;
-  gfx_icon(IC_HEART, 2 + dx, caps[2] + 1);
-  gfx_text(FONT_ROW, (13 + dx) * 4, caps[2], b2, C_WHITE);
+  if (!wide[2]) gfx_icon(IC_HEART, 2 + dx, caps[2] + 1);
+  gfx_text(FONT_ROW, tx[2] * 4, caps[2], b2, wide[2] ? C_RED : C_WHITE);
 }
 // Over the map (true-shape Robinson) they follow the pop-up look: black boxes, or text with an outline.
 static void draw_top_left_in(int bh, bool over_map) {
@@ -814,7 +847,14 @@ static void bar(int x, int y, int w, int h, int frac_1000, int typ_1000, uint8_t
   if (typ_1000 > 1000) typ_1000 = 1000;
   gfx_hline(x, x + w, y, fg); gfx_hline(x, x + w, y + h, fg);
   gfx_vline(x, y, y + h, fg); gfx_vline(x + w, y, y + h, fg);
-  gfx_fill(x, y, x + w * frac_1000 / 1000, y + h, fg);
+  int fx = x + w * frac_1000 / 1000;
+  if (icons_3d() && (fg == C_WHITE || fg == C_GREEN) && h >= 3) {   // a round tube, lit from the sun's side
+    int32_t a = light_dir(x + w / 2, y + h / 2) * TRIG_MAX_ANGLE / 16;
+    bool up = cos_lookup(a) >= 0;
+    static const uint8_t wt[4] = {C_WHITE, C_WHITE, C_LGREY, C_DGREY}, gr[4] = {0xEE, C_GREEN, C_GREEN, 0xC8};
+    const uint8_t *t = fg == C_WHITE ? wt : gr;
+    for (int k = 0; k <= h; k++) { int i = k * 4 / (h + 1); gfx_hline(x, fx, y + k, t[up ? i : 3 - i]); }
+  } else gfx_fill(x, y, fx, y + h, fg);
   if (typ_1000 < 0) return;
   int tx = x + w * typ_1000 / 1000;
   if (typ_1000 > frac_1000) {
@@ -905,6 +945,13 @@ static int true_heading(void) {
 // sun on screen the light comes from the top left. 16 directions; it keeps the last one while the sun
 // is right behind the middle of the plate, so it doesn't flicker.
 static int s_plate_dir = 14;   // 0..15 clockwise from up; 14 = top left
+// Direction (0..15, clockwise from up) from a point to the sun marker; top left with no sun on screen.
+static int light_dir(int x, int y) {
+  if (g_sun_sx <= -1000) return 14;
+  int dx = g_sun_sx - x, dy = g_sun_sy - y;
+  if (!dx && !dy) return 0;
+  return (int)((atan2_lookup(dx, -dy) + TRIG_MAX_ANGLE / 32) * 16 / TRIG_MAX_ANGLE) % 16;
+}
 static void plate_light(int x0, int y0, int size, int cx, int cy, int r) {
   if (g_sun_sx > -1000) {
     int dx = g_sun_sx - cx, dy = g_sun_sy - cy;
@@ -941,6 +988,28 @@ static void plate_light(int x0, int y0, int size, int cx, int cy, int r) {
       gfx_pixel(rx + i, ry + j, c);
     }
   }
+}
+// ---- icon style: 3D icons are lit from the sun on the map (16 directions), flat ones are today's.
+#include "gen_icons3d.h"
+static int icon3d_hook(int id, int x, int y, uint8_t tint) {
+  if (s_set.icon_style) return -1;
+  int set;
+  switch (id) {
+    case IC_HEART: set = IC3D_HEART; break;
+    case IC_UMBRELLA: set = tint == 0xDB ? IC3D_UMBRELLA_BLUE : IC3D_UMBRELLA; break;
+    case IC_SUN_UP: set = IC3D_SUN_UP; break;
+    case IC_SUN_DOWN: set = IC3D_SUN_DOWN; break;
+    case IC_WX_SUN: set = IC3D_WX_SUN; break;
+    case IC_GLOBE: set = IC3D_GLOBE; break;
+    case IC_BT: set = IC3D_BT; break;
+    case IC_WALK: set = IC3D_WALK; break;
+    case IC_SLEEP: set = IC3D_SLEEP; break;
+    case IC_TIDE_HI: set = IC3D_TIDE_HI; break;
+    case IC_TIDE_LO: set = IC3D_TIDE_LO; break;
+    default: return -1;
+  }
+  if (tint && !(id == IC_UMBRELLA && tint == 0xDB)) return -1;   // greyed, black or other tinted icons stay flat
+  return set + light_dir(x + gfx_icon_w(id) / 2, y + gfx_icon_h(id) / 2);
 }
 static void draw_compass(void) {
   // The plate covers the map block and the row under it (87 px). If the time box sits right under
@@ -1097,7 +1166,8 @@ static void draw_wx_graph_row(int cap, bool tall) {
 enum { IT_NONE, IT_BATT, IT_BATT_LEFT, IT_PHONE, IT_PHONE_LEFT, IT_BT, IT_HEART, IT_STEPS, IT_SLEEP, IT_TEMP, IT_UV,
        IT_WIND, IT_RAIN, IT_SUNRISE, IT_SUNSET, IT_SUN_NEXT, IT_DAYLIGHT, IT_SECOND, IT_TIDE_NEXT, IT_TIDE_HI, IT_TIDE_LO,
        IT_ELEV, IT_N };
-typedef struct { int8_t icon; uint8_t kind; uint8_t icol; char txt[12]; } RowItem;   // kind: 0 icon, 1 UV label, 2 battery, 3 phone, 4 icon only
+typedef struct { int8_t icon; uint8_t kind; uint8_t icol; char txt[12]; } RowItem;   // kind: 0 icon, 1 UV label, 2 battery, 3 phone, 4 icon only, 5 red text only
+static bool s_pop_ctx;   // true while map pop-ups are laid out and drawn (they shorten some values)
 static void sun_event(time_t now, int which, int *icon, char *b, size_t n) {   // which: 0 sunrise, 1 sunset, 2 next of either
   strcpy(b, "--:--"); *icon = which == 1 ? IC_SUN_DOWN : IC_SUN_UP;
   if (!s_data.have_loc) return;
@@ -1142,11 +1212,14 @@ static bool item_get(int id, RowItem *it) {
     case IT_HEART: {
       HealthValue hr = health_service_peek_current_value(HealthMetricHeartRateBPM);
       if (hr > 0) snprintf(b, n, "%d", (int)hr); else strcpy(b, "--");
-      icon = IC_HEART; break;
+      icon = IC_HEART;
+      if (s_pop_ctx && hr >= 100) it->kind = 5;   // on the map: 100+ in red, without the heart
+      break;
     }
     case IT_STEPS:
       icon = IC_WALK; health_refresh();
       if (s_hc.steps < 10000) snprintf(b, n, "%d", (int)s_hc.steps);
+      else if (s_pop_ctx) snprintf(b, n, "%dk", (int)(s_hc.steps / 1000));   // on the map: whole thousands
       else snprintf(b, n, "%d.%dk", (int)(s_hc.steps / 1000), (int)(s_hc.steps % 1000 / 100));
       break;
     case IT_SLEEP:
@@ -1195,7 +1268,7 @@ static bool item_get(int id, RowItem *it) {
 }
 static const char *item_label(int id) { return id == IT_UV ? "UV" : id == IT_ELEV ? "ALT" : NULL; }
 static int item_w(int id, const RowItem *it) {
-  int iw = it->kind == 2 || it->kind == 3 ? 10 : it->kind == 1 ? gfx_text_width_q(FONT_SMALL, item_label(id)) / 4 + 1 : gfx_icon_w(it->icon) + (it->kind == 4 ? 0 : 1);
+  int iw = it->kind == 5 ? 0 : it->kind == 2 || it->kind == 3 ? 10 : it->kind == 1 ? gfx_text_width_q(FONT_SMALL, item_label(id)) / 4 + 1 : gfx_icon_w(it->icon) + (it->kind == 4 ? 0 : 1);
   return iw + (it->kind == 4 ? 0 : gfx_text_width_q(FONT_ROW, it->txt) / 4);
 }
 // fg is the text colour: white on the black rows, black on the white date row (icons then turn black too,
@@ -1204,7 +1277,8 @@ static void item_draw_fg(int id, const RowItem *it, int x, int cap, uint8_t fg) 
   int iw;
   bool onw = fg == C_BLACK;
   uint8_t tc = onw && it->kind == 0 && it->icol == C_LGREY ? C_DGREY : fg;
-  if (it->kind == 2) { draw_battery_icon(x, cap, s_batt.charge_percent, s_batt.is_charging); iw = 10; }
+  if (it->kind == 5) { iw = 0; if (!onw) tc = C_RED; }
+  else if (it->kind == 2) { draw_battery_icon(x, cap, s_batt.charge_percent, s_batt.is_charging); iw = 10; }
   else if (it->kind == 3) { draw_phone_icon(x, cap, s_phone_pct, s_phone_chg); iw = 10; }
   else if (it->kind == 1) { gfx_text(FONT_SMALL, x * 4, cap + 3, item_label(id), fg); iw = gfx_text_width_q(FONT_SMALL, item_label(id)) / 4 + 1; }
   else {
@@ -1294,8 +1368,8 @@ static void pop_bg(int x0, int y0, int x1, int y1) {
 // Spaces for pop-ups over each map: one row tall, touching at least one map edge, over ocean or Antarctica,
 // stacked with the 2 px gap of the rows. Found offline from the land mask (x, y, width in map pixels).
 typedef struct { uint8_t x, y, w; } PopSlot;
-static const PopSlot SLOTS_SMALL_FLAT[] = {{0,54,40},{50,54,30},{93,54,29},{0,37,37},{0,20,20},{133,20,22}};
-static const PopSlot SLOTS_SMALL_ROB[] = {{0,54,49},{52,54,103},{0,37,40},{129,37,26},{0,20,31},{121,20,34},{0,3,26},{125,3,30}};
+static const PopSlot SLOTS_SMALL_FLAT[] = {{0,54,44},{56,54,30},{91,54,40},{0,37,28},{0,20,22},{143,20,23}};   // for the 166 px map
+static const PopSlot SLOTS_SMALL_ROB[] = {{0,54,55},{57,54,109},{0,37,49},{140,37,26},{0,20,37},{126,20,40},{0,3,31},{132,3,34}};
 static const PopSlot SLOTS_BIG_FLAT[] = {{0,70,53},{62,70,62},{126,70,46},{0,53,51},{0,36,37},{168,36,32},{0,19,25},{176,19,24}};
 static const PopSlot SLOTS_BIG_ROB[] = {{0,70,66},{77,70,123},{0,53,56},{175,53,25},{0,36,48},{168,36,32},{0,19,39},{159,19,41},{0,2,34},{163,2,37}};
 static const PopSlot SLOTS_RIGHT_ROB[] = {{0,70,85},{86,70,114},{0,53,80},{0,36,71},{180,36,20},{0,19,59},{172,19,28},{0,2,54},{176,2,24}};
@@ -1348,7 +1422,9 @@ static int item_w_fixed(int id, const RowItem *it) {
   return w;
 }
 #define POP_OVER 4   // Smart order: a pop-up may poke this far past its space (a few pixels of land)
-static void draw_map_extras(int x0, int y0, int w, int h) {
+static void draw_map_extras_in(int x0, int y0, int w, int h);
+static void draw_map_extras(int x0, int y0, int w, int h) { s_pop_ctx = true; draw_map_extras_in(x0, y0, w, h); s_pop_ctx = false; }
+static void draw_map_extras_in(int x0, int y0, int w, int h) {
   const PopSlot *t; int n;
   int m = big_mode();
   static PopSlot right_tl[9];   // true-shape Robinson with the top-left items on its left: the left spaces start after them
@@ -2474,7 +2550,7 @@ static void sanitise_settings(void) {
   if (!(s_set.date_r < DP_N || (s_set.date_r > DATE_ITEM && s_set.date_r < DATE_ITEM + IT_N))) s_set.date_r = DP_ISO;
   s_set.big_map = clampi(s_set.big_map, 0, 3, 0);
   for (int i = 0; i < 8; i++) if (s_set.map_items[i] >= IT_N) s_set.map_items[i] = IT_NONE;
-  s_set.pop_order = clampi(s_set.pop_order, 0, 5, 4); s_set.pop_style = clampi(s_set.pop_style, 0, 2, 1); s_set.pop_join = clampi(s_set.pop_join, 0, 1, 0); s_set.pop_box = clampi(s_set.pop_box, 0, 2, 0); if (s_set.pop_join) { s_set.pop_box = 2; s_set.pop_join = 0; }   // the old Join switch (saved on the watch) is now Box size: Joined s_set.pop_corner = clampi(s_set.pop_corner, 0, 1, 0);
+  s_set.pop_order = clampi(s_set.pop_order, 0, 5, 4); s_set.pop_style = clampi(s_set.pop_style, 0, 2, 1); s_set.pop_join = clampi(s_set.pop_join, 0, 1, 0); s_set.pop_box = clampi(s_set.pop_box, 0, 2, 0); if (s_set.pop_join) { s_set.pop_box = 2; s_set.pop_join = 0; }   // the old Join switch (saved on the watch) is now Box size: Joined s_set.pop_corner = clampi(s_set.pop_corner, 0, 1, 0); s_set.icon_style = clampi(s_set.icon_style, 0, 1, 0);
   for (int i = 0; i < 4; i++) if (s_set.corner[i] >= IT_N) s_set.corner[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (s_set.ocean[i] >= IT_N) s_set.ocean[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (!(s_set.wrows[i] < ROW_N || (s_set.wrows[i] >= WROW_CITY && s_set.wrows[i] <= WROW_DST))) s_set.wrows[i] = i == 1 ? WROW_DST : WROW_CITIES1;
@@ -2521,7 +2597,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   SET(WROW1, wrows[0]) SET(WROW2, wrows[1]) SET(WROW3, wrows[2])
   SET(FLICK1, flick[0]) SET(FLICK2, flick[1]) SET(FLICK3, flick[2]) SET(FLICK4, flick[3])
   SET(FEELS, feels) SET(CLOCK24, clock24) SET(VIBE_BT, vibe_bt) SET(SECOND_OFF, second_off) SET(SECOND_OFF2, second_off2) SET(SECOND_NEXT, second_next)
-  SET(DATE_L, date_l) SET(DATE_R, date_r) SET(BIG_STATUS, big_status) SET(POP_ORDER, pop_order) SET(POP_STYLE, pop_style) SET(POP_JOIN, pop_join) SET(POP_BOX, pop_box) SET(POP_CORNER, pop_corner)
+  SET(DATE_L, date_l) SET(DATE_R, date_r) SET(BIG_STATUS, big_status) SET(POP_ORDER, pop_order) SET(POP_STYLE, pop_style) SET(POP_JOIN, pop_join) SET(POP_BOX, pop_box) SET(POP_CORNER, pop_corner) SET(ICON_STYLE, icon_style)
   SET(STEP_GOAL, step_goal) SET(SLEEP_GOAL, sleep_goal)
 #undef SET
 #define SETM(key, field) if ((t = dict_find(it, MESSAGE_KEY_##key))) { s_set.field = tint(t); settings = map_changed = true; }
@@ -2759,6 +2835,7 @@ static void win_unload(Window *w) { layer_destroy(s_canvas); }
 static void init(void) {
   load_state();
   gfx_init();
+  g_icon_hook = icon3d_hook;
   map_init();
   apply_map_options();
   refresh_map(true);
