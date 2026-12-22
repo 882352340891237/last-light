@@ -512,9 +512,9 @@ def main():
         for p in polys: rings.append(p[0])
     clim = np.load(clim_path).astype(np.float32); elev = np.load(elev_path).astype(np.float32)
 
-    # fonts: 0 row text, 1 small labels, 2 date, 3 time digits
+    # fonts: 0 row text, 1 small labels, 2 date, 3 time digits, 4 small LCD digits
     fonts = [render_font(TERM, 18.5, CHARSET), render_font(TERM, 14.5, CHARSET), render_font(TERM, 22.5, CHARSET),
-             render_font(DSEG, 57, '0123456789: !', ref='8')]
+             render_font(DSEG, 57, '0123456789: !', ref='8'), render_font(DSEG, 16, '0123456789- ', ref='8')]   # 4: small LCD digits (compass)
     open(os.path.join(OUT, 'fonts.bin'), 'wb').write(pack_fonts([g for g, _ in fonts]))
 
     ic = {}

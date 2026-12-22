@@ -56,6 +56,7 @@ void map_set_clouds(const uint8_t *grid, int n) {
 }
 void map_clear_clouds(void) { s_have_cloud = false; }
 
+int g_sun_sx = -1000, g_sun_sy;
 void map_init(void) { load_colours(); }
 
 void map_deinit(void) {}
@@ -382,6 +383,7 @@ void map_draw(const AstroState *a, bool have_loc, double lat, double lon) {
   } else {
     gfx_icon(IC_SUNMARK, MAP_X + sx - sw, g_map_y + sy - sw);
   }
+  g_sun_sx = MAP_X + sx; g_sun_sy = g_map_y + sy;
   int mx, my;
   map_fwd(a->moon_lon, a->moon_dec, &mx, &my);
   moon_draw(mx, my, a);
@@ -413,6 +415,7 @@ void map_draw_scaled_crop(int x0, int y0, int w, int h, int sx0, int sw, const A
   map_fwd(a->sun_lon, a->sun_dec, &sx, &sy);
   int sun_r = gfx_icon_w(IC_SUNMARK) / 2;
   gfx_icon(IC_SUNMARK, x0 + (sx - sx0) * w / s_sw - sun_r, y0 + sy * h / MAP_H - sun_r);
+  g_sun_sx = x0 + (sx - sx0) * w / s_sw; g_sun_sy = y0 + sy * h / MAP_H;
   int mx, my;   // the moon too, as on the small map
   map_fwd(a->moon_lon, a->moon_dec, &mx, &my);
   if (my >= 0 && my < MAP_H) {

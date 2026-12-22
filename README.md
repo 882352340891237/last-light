@@ -8,28 +8,6 @@ A watchface for the Pebble Time 2 (emery, 200×228). Its look is heavily inspire
 <img src="docs/screenshots/view-world-clocks.png" width="200" alt="World clocks view">
 </p>
 
-## Download
-
-**The easy way:** install from the Pebble appstore in the Pebble app on your phone.
-
-<p>
-<a href="https://apps.repebble.com/dfbc05f2b2034286945d1d53"><img src="https://img.shields.io/badge/Pebble%20appstore-Get%20the%20watchface-2ea44f?style=for-the-badge" alt="Get the watchface on the Pebble appstore"></a>
-<a href="https://apps.repebble.com/11b9ed73c27f43b9b7a83ef7"><img src="https://img.shields.io/badge/Pebble%20appstore-Get%20the%20app%20version-0969da?style=for-the-badge" alt="Get the app version on the Pebble appstore"></a>
-</p>
-
-**Or download the file yourself** (the same version as the store, 0.5.4):
-
-<p>
-<a href="https://github.com/882352340891237/last-light/raw/main/download/last-light.pbw"><img src="https://img.shields.io/badge/Download-Watchface%20(.pbw)-2ea44f?style=for-the-badge" alt="Download the watchface .pbw"></a>
-<a href="https://github.com/882352340891237/last-light/raw/main/download/last-light-app-version.pbw"><img src="https://img.shields.io/badge/Download-App%20version%20(.pbw)-0969da?style=for-the-badge" alt="Download the app version .pbw"></a>
-</p>
-
-1. Tap a download button on your phone. The file saves to your Downloads.
-2. Open the file and choose the **Pebble** app. The Pebble app offers to install it on your watch.
-3. That's it. Open the settings from the Pebble app (the gear next to the face).
-
-The code on this page is often newer than the download. The download always matches what's in the store.
-
 ## Made with Claude
 
 Last Light was vibe coded: the whole thing, from the research and design drafts to the C code, the phone code, the map data pipeline and these docs, was written by Claude (Anthropic's AI model) in conversation with its owner, who described what they wanted, tested it on a real watch and gave feedback. No line was written by hand. Read the code with that in mind, and feel free to keep going the same way: [AGENTS.md](AGENTS.md) is written so that another AI coding tool can pick it up.
@@ -42,13 +20,13 @@ This repository holds two programs built from the same code. Take whichever you 
 |---|---|---|
 | What it is | The face you see all day | The same face as an app, plus full-screen views |
 | Where to get it | [The Pebble appstore](https://apps.repebble.com/dfbc05f2b2034286945d1d53) | [The Pebble appstore](https://apps.repebble.com/11b9ed73c27f43b9b7a83ef7) ("Last Light App Version"), or build it from this source |
-| Opening views | A wrist flick opens one view you choose | The same wrist flick, plus the taps and edge swipes you choose, including "rotate through all views" (Back closes a view, then exits; on world time, Up and Down step one time zone west or east, one city each, and Select jumps to UTC) |
+| Opening views | A wrist flick opens one view you choose | The same wrist flick, plus the taps and edge swipes you choose (Back closes a view, then exits; on world time, Up and Down step through the cities and Select jumps to London) |
 | Views stay open | For a set time | For the same set time (the screen the app opens on stays until you close it) |
 | Build | `pebble build` | `sh app/build.sh` |
 
 The views are world clocks on a big map, sun and moon with golden hour, an hourly weather graph, a tide chart, health, a calendar, a compass and a full-screen compass. Both programs share settings code, so the settings page looks the same.
 
-**Using the app with the face.** Put Last Light App on a Quick Launch button (on the watch: Settings > Quick Launch). A long press from the face then opens the app straight on the compass, or on the screen you pick, and the app goes back to the face by itself after 30 seconds (setting). In the app, tap the small compass for the full-screen compass. It shows true north and guides calibration: Pebble calibrates the compass by itself whenever it's in use, and the guide gets you to tilt the watch every way, which is what calibration needs. It appears on its own when the compass asks for calibration, and a tap on the middle brings it back.
+**Using the app with the face.** Put Last Light App on a Quick Launch button (on the watch: Settings > Quick Launch). A long press from the face then opens the app straight on the compass, or on the screen you pick, and the app goes back to the face by itself after 30 seconds (setting). In the app, tap the small compass for the full-screen compass. It shows true north and guides calibration. *True north* is the direction to the North Pole, the north on maps. A magnetic compass points to *magnetic north* instead, which can be 20 degrees or more away; the phone works out that difference (the declination) for where you are, and the compass adds it. The dial says TRUE NORTH when it does this, and MAG NORTH until the phone has sent a location. On calibration: Pebble calibrates the compass by itself whenever it's in use, and the guide gets you to tilt the watch every way, which is what calibration needs. It appears on its own when the compass asks for calibration, and a tap on the middle brings it back.
 
 ## Touch on the watchface
 

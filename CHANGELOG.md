@@ -71,6 +71,12 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - The world time screen opens on a city in your own time zone.
 - In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
 
+## v0.7.0 (22 December 2026)
+
+- Full-screen compass redesigned: a grey plate like the pop-up's with flat-head screws, a sunk dial behind a raised lip, degree numbers every 30, a two-tone north arrow, and an LCD window with the direction and the heading in 7-segment digits. The middle says TRUE NORTH, or MAG NORTH until a location is known. CALIBRATING and NO COMPASS show in the LCD.
+- The small pop-up compass is lit from the sun on the map: its ring, dial edge and rivets turn as the sun moves (top-left light when there's no sun on screen).
+- While the small compass is showing, the tide and wind arrows turn with the watch and point the real way.
+
 ## v0.6.9 (22 December 2026)
 
 - Updating from an older version keeps your look. Settings you never changed now stay at the old defaults instead of switching to the new ones when you first press Save: rows, rounded map corners, step goal, flick, swipes, world time rows, and the app opening on the face. The battery row isn't added to a big map you already had.

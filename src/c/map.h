@@ -18,6 +18,8 @@ typedef struct {
   uint8_t cross;     // your location: 0 none, 1 crosshair (on Robinson the up-down line follows the meridian), 2 straight up-down line
 } MapOptions;
 
+// Where the sun marker was last drawn on screen (its centre); g_sun_sx is -1000 when it wasn't.
+extern int g_sun_sx, g_sun_sy;
 void map_init(void);
 void map_deinit(void);
 void map_set_options(const MapOptions *o);

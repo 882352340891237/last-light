@@ -617,7 +617,11 @@ static int weather_icon(void) {
   }
 }
 
+static bool heading_ok(void);
+static int true_heading(void);
 static void wind_arrow(int x, int cap, int from_deg, uint8_t c) {
+  // While the small compass shows, the arrows turn with the watch and point the real way.
+  if (s_compass_on && heading_ok()) from_deg = (from_deg - true_heading() + 720) % 360;
   // points the way the wind blows (from + 180), snapped to 8 directions and drawn from mirror-symmetric
   // 9x9 sprites (a rotated line arrow rasterises lopsided)
   static const uint16_t up[9] = {0x010, 0x038, 0x054, 0x092, 0x010, 0x010, 0x010, 0x010, 0x010};
@@ -896,6 +900,48 @@ static int true_heading(void) {
   if (!heading_ok()) return 0;
   return ((int)TRIGANGLE_TO_DEG(TRIG_MAX_ANGLE - s_heading.magnetic_heading) + (s_data.decl_e1 + (s_data.decl_e1 >= 0 ? 5 : -5)) / 10 + 720) % 360;
 }
+// The plate is lit from the sun as it sits on the map: the outer ring's arcs are bright on the sun's
+// side and dark on the far side, the dial's edge the other way round, and the rivets face it. With no
+// sun on screen the light comes from the top left. 16 directions; it keeps the last one while the sun
+// is right behind the middle of the plate, so it doesn't flicker.
+static int s_plate_dir = 14;   // 0..15 clockwise from up; 14 = top left
+static void plate_light(int x0, int y0, int size, int cx, int cy, int r) {
+  if (g_sun_sx > -1000) {
+    int dx = g_sun_sx - cx, dy = g_sun_sy - cy;
+    if (dx * dx + dy * dy > 16) {
+      int32_t a = atan2_lookup(dx, -dy);   // clockwise from up
+      s_plate_dir = (int)((a + TRIG_MAX_ANGLE / 32) * 16 / TRIG_MAX_ANGLE) % 16;
+    }
+  } else s_plate_dir = 14;
+  int32_t ang = s_plate_dir * TRIG_MAX_ANGLE / 16;
+  int lx = sin_lookup(ang) >> 8, ly = -cos_lookup(ang) >> 8;   // light direction, 256 = 1
+  int ring2 = (2 * r + 3) * (2 * r + 3), e_in = (2 * r - 1) * (2 * r - 1), e_out = (2 * r + 1) * (2 * r + 1);   // radii doubled
+  for (int y = y0 + 2; y < y0 + size - 2; y++)
+    for (int x = x0 + 2; x < x0 + size - 2; x++) {
+      int px = x - x0, py = y - y0, ex = px < size - px ? px : size - 1 - px, ey = py < size - py ? py : size - 1 - py;
+      if (ex < 9 && ey < 9) continue;   // rivet corners
+      int dx = x - cx, dy = y - cy, d4 = 4 * (dx * dx + dy * dy);
+      uint8_t c = gfx_get(x, y);
+      int cr = (c >> 4) & 3, cg = (c >> 2) & 3, cb = c & 3;
+      bool lit = dx * lx + dy * ly > 0;
+      if (d4 > ring2 && cr <= 1 && cg <= 1 && cb <= 1) gfx_pixel(x, y, lit ? C_WHITE : C_DGREY);   // the ring's own pixels
+      else if (d4 >= e_in && d4 <= e_out && cr >= 2 && cr == cg && cg == cb) gfx_pixel(x, y, lit ? C_DGREY : C_WHITE);   // the dial's edge
+    }
+  int rv[2] = {5, size - 7};
+  for (int k = 0; k < 4; k++) {
+    int rx = x0 + rv[k & 1], ry = y0 + rv[k >> 1];
+    for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
+      int e2 = i * i + j * j;
+      if (e2 > 5) continue;
+      uint8_t c = C_LGREY;
+      if (e2) {   // q = (i, j) . light / |(i, j)|: bright above 0.45, dark below 0.1
+        int q = (i * lx + j * ly) * 100, e100 = e2 == 1 ? 256 : e2 == 2 ? 362 : e2 == 4 ? 512 : 572;
+        c = q > 45 * e100 ? C_WHITE : q < 10 * e100 ? C_DGREY : C_LGREY;
+      }
+      gfx_pixel(rx + i, ry + j, c);
+    }
+  }
+}
 static void draw_compass(void) {
   // The plate covers the map block and the row under it (87 px). If the time box sits right under
   // the map block instead, a smaller plate keeps most of the time showing.
@@ -905,6 +951,7 @@ static void draw_compass(void) {
   int py = s_block_y + size > 228 ? 228 - size : s_block_y;   // keep the whole plate on screen
   gfx_icon(small ? IC_PLATE_SMALL : IC_PLATE, 0, py);
   int cx = small ? PLATE_SMALL_CX : PLATE_CX, cy = py + cx, r = small ? PLATE_SMALL_R : PLATE_R;
+  plate_light(0, py, size, cx, cy, r);
   int heading = true_heading();
   for (int i = 0; i < 360; i += 30) {
     int32_t a = (int32_t)((i - heading + 360) % 360) * TRIG_MAX_ANGLE / 360;
@@ -1957,29 +2004,135 @@ static void ring_pixel(int cx, int cy, int r, int deg, uint8_t c) {
   int32_t a = (int32_t)deg * TRIG_MAX_ANGLE / 360;
   gfx_pixel(cx + r * sin_lookup(a) / TRIG_MAX_RATIO, cy - r * cos_lookup(a) / TRIG_MAX_RATIO, c);
 }
+static void rrect(int x0, int y0, int x1, int y1, int r, uint8_t c);
+// The LCD window under the dial: the direction on the left and the heading in LCD digits on the right,
+// or what the compass is doing across the whole window. Kept in one place so the layout is easy to change.
+static void draw_compass_lcd(bool ok, int heading) {
+  const int x0 = 34, y0 = 201, x1 = 165, y1 = 224;
+  rrect(x0 - 2, y0 - 1, x1 + 2, y1 + 1, 4, C_DGREY);   // sunk: dark top-left edge, white bottom-right
+  gfx_hline(x0, x1, y1 + 1, C_WHITE); gfx_vline(x1 + 2, y0 + 2, y1 - 2, C_WHITE);
+  rrect(x0, y0 + 1, x1, y1, 3, C_BLACK);
+  rrect(x0 + 1, y0 + 2, x1 - 1, y1 - 1, 2, C_WHITE);
+  const char *st = NULL;
+  if (!s_have_heading || s_heading.compass_status == CompassStatusUnavailable) st = "NO COMPASS";
+  else if (s_heading.compass_status == CompassStatusDataInvalid) st = "CALIBRATING";
+  else if (s_guide) st = s_heading.compass_status == CompassStatusCalibrated ? "CALIBRATED" : "STILL LEARNING";
+  if (st || !ok) {
+    if (!st) st = "--";
+    gfx_text(FONT_ROW, ((x0 + x1 + 1) / 2) * 4 - gfx_text_width_q(FONT_ROW, st) / 2, y0 + 6, st, C_BLACK);
+    return;
+  }
+  static const char *pts[16] = {"N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"};
+  gfx_text(FONT_ROW, (x0 + 7) * 4, y0 + 6, pts[((heading * 2 + 22) / 45) % 16], C_BLACK);
+  char b[6]; snprintf(b, sizeof b, "%d", heading);
+  gfx_text(FONT_LCD, (x1 - 16) * 4 - gfx_text_width_q(FONT_LCD, b), y0 + 5, b, C_BLACK);
+  for (int d = 0; d < 360; d += 20) ring_pixel(x1 - 10, y0 + 7, 2, d, C_BLACK);   // degree sign
+}
+// ---- full-screen compass: a grey plate like the pop-up's, screwed down at the corners, with a sunk
+// dial behind a raised lip and an LCD window at the bottom. Light comes from the top left.
+static int isqrt_i(int v) { int r = 0; while ((r + 1) * (r + 1) <= v) r++; return r; }
+// Filled rounded rectangle (corner radius r, 0..4).
+static void rrect(int x0, int y0, int x1, int y1, int r, uint8_t c) {
+  static const uint8_t in[5][4] = {{0}, {1}, {1, 0}, {2, 1, 0}, {2, 1, 0, 0}};
+  for (int y = y0; y <= y1; y++) {
+    int k = y - y0 < y1 - y ? y - y0 : y1 - y, d = k < r ? in[r][k] : 0;
+    gfx_hline(x0 + d, x1 - d, y, c);
+  }
+}
+// Filled triangle (small, so a plain bounding-box test is fine).
+static void tri(int ax, int ay, int bx, int by, int qx, int qy, uint8_t c) {
+  int x0 = ax < bx ? ax : bx, x1 = ax > bx ? ax : bx, y0 = ay < by ? ay : by, y1 = ay > by ? ay : by;
+  if (qx < x0) x0 = qx;
+  if (qx > x1) x1 = qx;
+  if (qy < y0) y0 = qy;
+  if (qy > y1) y1 = qy;
+  int area = (bx - ax) * (qy - ay) - (by - ay) * (qx - ax);
+  if (!area) return;
+  for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) {
+    int w0 = (bx - ax) * (y - ay) - (by - ay) * (x - ax), w1 = (qx - bx) * (y - by) - (qy - by) * (x - bx), w2 = (ax - qx) * (y - qy) - (ay - qy) * (x - qx);
+    if (area > 0 ? (w0 >= 0 && w1 >= 0 && w2 >= 0) : (w0 <= 0 && w1 <= 0 && w2 <= 0)) gfx_pixel(x, y, c);
+  }
+}
+// A flat-head screw sunk in the plate, its slot at angle slot (degrees), lit from the top left.
+static void screw(int cx, int cy, int slot) {
+  const int r = 7;
+  int32_t t = DEG_TO_TRIGANGLE(slot);
+  int sx = sin_lookup(t) >> 8, sy = -cos_lookup(t) >> 8;   // slot direction, 256 = 1
+  for (int y = -r - 1; y <= r + 1; y++) for (int x = -r - 1; x <= r + 1; x++) {
+    int e2 = x * x + y * y;   // compare squared radii, doubled to keep the half pixels
+    if (4 * e2 > (2 * r + 2) * (2 * r + 2) - 4) continue;   // e > r + 0.9
+    int e = isqrt_i(e2 * 100);   // e x 10
+    int v = (-x - y) * 1000 / ((e > 10 ? e : 10) * 14 / 10);   // light along the top-left diagonal, x 100
+    uint8_t c;
+    if (e > r * 10 - 1) c = v > -20 ? C_BLACK : C_DGREY;   // the hole it sits in
+    else if (e > r * 10 - 12) c = v > 25 ? C_WHITE : v < -45 ? C_DGREY : C_LGREY;
+    else c = C_LGREY;
+    int p = (x * sy - y * sx) * 100 / 256;   // distance across the slot, x 100
+    if (e < r * 10 - 6 && abs(p) <= 105) c = C_BLACK;
+    else if (e < r * 10 - 10 && (sy - sx > 0 ? -p : p) > 105 && (sy - sx > 0 ? -p : p) <= 205) c = C_WHITE;   // lit lower lip of the slot
+    gfx_pixel(cx + x, cy + y, c);
+  }
+}
+static void bc_pt(int cx2, int cy2, int r, int deg, int *x, int *y) {   // cx2, cy2: centre doubled
+  int32_t a = (int32_t)(((deg % 360) + 360) % 360) * TRIG_MAX_ANGLE / 360;
+  *x = (cx2 + 2 * r * sin_lookup(a) / TRIG_MAX_RATIO) / 2; *y = (cy2 - 2 * r * cos_lookup(a) / TRIG_MAX_RATIO) / 2;
+}
 static void draw_bigcompass_view(void) {
-  const int cx = 100, cy = 116, RAD = 92;
+  const int C2 = 199;   // the dial's centre is (99.5, 99.5): doubled to stay in whole numbers
+  const int cx = 100, cy = 100;
   bool ok = heading_ok();
-  int heading = true_heading();
+  int heading = true_heading(), a = -heading;
   if (s_have_heading && s_heading.compass_status == CompassStatusDataInvalid && !s_guide) guide_set(true, true);
-  for (int d = 0; d < 360; d++) ring_pixel(cx, cy, RAD, d, C_DGREY);
-  for (int i = 0; i < 360; i += 5) {   // ticks: 5 degrees short, 10 longer, 30 longest and white
-    int32_t a = (int32_t)((i - heading + 360) % 360) * TRIG_MAX_ANGLE / 360;
-    int s = sin_lookup(a), c = cos_lookup(a), len = i % 30 == 0 ? 9 : i % 10 == 0 ? 6 : 3;
-    gfx_line(cx + (RAD - 1) * s / TRIG_MAX_RATIO, cy - (RAD - 1) * c / TRIG_MAX_RATIO,
-             cx + (RAD - len) * s / TRIG_MAX_RATIO, cy - (RAD - len) * c / TRIG_MAX_RATIO, i % 30 == 0 ? C_WHITE : C_LGREY);
+  // plate with a bevelled edge
+  gfx_fill(0, 0, W - 1, 227, C_LGREY);
+  gfx_hline(0, W - 1, 0, C_WHITE); gfx_vline(0, 0, 227, C_WHITE);
+  gfx_vline(W - 1, 1, 227, C_DGREY); gfx_hline(1, W - 1, 227, C_DGREY);
+  // dial (black, radius 92.5) with a dark-then-white edge, and a raised lip at 96.4-97.5
+  for (int y = 0; y < 200; y++) {
+    int dy2 = 2 * y - C2;
+    for (int x = 0; x < W; x++) {
+      int dx2 = 2 * x - C2, d = dx2 * dx2 + dy2 * dy2;   // (2e)^2
+      if (d > 195 * 195) { if (dx2 > 0) break; continue; }
+      bool tl = -dx2 - dy2 > 0;
+      if (d <= 185 * 185) { int xe = (C2 + isqrt_i(185 * 185 - dy2 * dy2)) / 2; gfx_hline(x, xe, y, C_BLACK); x = xe; continue; }
+      if (d <= 187 * 187) gfx_pixel(x, y, tl ? C_DGREY : C_WHITE);
+      else if (d > 193 * 193) gfx_pixel(x, y, tl ? C_WHITE : C_DGREY);
+    }
   }
-  static const char *card[4] = {"N", "E", "S", "W"};
-  for (int i = 0; i < 360; i += 30) {   // N E S W in the big font, the other 30s as small numbers
-    int32_t a = (int32_t)((i - heading + 360) % 360) * TRIG_MAX_ANGLE / 360;
-    bool big = i % 90 == 0;
-    int rr = RAD - (big ? 24 : 20);
-    int x = cx + rr * sin_lookup(a) / TRIG_MAX_RATIO, y = cy - rr * cos_lookup(a) / TRIG_MAX_RATIO;
-    char b[4];
-    if (big) { strcpy(b, card[i / 90]); gfx_text(FONT_DATE, x * 4 - gfx_text_width_q(FONT_DATE, b) / 2, y - 7, b, i == 0 ? C_RED : C_WHITE); }
-    else if (!s_guide) { snprintf(b, sizeof b, "%d", i / 10); gfx_text(FONT_SMALL, x * 4 - gfx_text_width_q(FONT_SMALL, b) / 2, y - 4, b, C_LGREY); }
+  static const int16_t sp[4][3] = {{11, 11, 20}, {188, 11, 75}, {11, 216, 130}, {188, 216, 50}};
+  for (int k = 0; k < 4; k++) screw(sp[k][0], sp[k][1], sp[k][2]);
+  int x0, y0, x1, y1;
+  for (int i = 0; i < 360; i += 5) {   // ticks every 5 degrees, longer every 10, white every 30
+    int len = i % 30 == 0 ? 9 : i % 10 == 0 ? 6 : 3;
+    bc_pt(C2, C2, 91, i + a, &x0, &y0); bc_pt(C2, C2, 91 - len, i + a, &x1, &y1);
+    gfx_line(x0, y0, x1, y1, i % 30 == 0 ? C_WHITE : C_LGREY);
   }
-  for (int k = 0; k < 6; k++) gfx_hline(cx - 5 + k, cx + 5 - k, cy - RAD - 8 + k, C_RED);   // fixed mark: the way the watch points
+  if (!s_guide) {
+    for (int i = 0; i < 360; i += 30) {   // degree numbers; north's 0 in red
+      char b[4]; snprintf(b, sizeof b, "%d", i);
+      bc_pt(C2, C2, 70, i + a, &x0, &y0);
+      gfx_text(FONT_SMALL, x0 * 4 - gfx_text_width_q(FONT_SMALL, b) / 2, y0 - 4, b, i == 0 ? C_RED : C_LGREY);
+    }
+    for (int i = 0; i < 360; i += 10) { bc_pt(C2, C2, 57, i + a, &x0, &y0); bc_pt(C2, C2, 54, i + a, &x1, &y1); gfx_line(x0, y0, x1, y1, C_DGREY); }
+    // north arrow, two-tone
+    int32_t t = DEG_TO_TRIGANGLE((a % 360 + 360) % 360);
+    int sn = sin_lookup(t), cs = cos_lookup(t);
+    #define BCX(f, l) ((C2 + 2 * ((f) * sn + (l) * cs) / TRIG_MAX_RATIO) / 2)
+    #define BCY(f, l) ((C2 + 2 * (-(f) * cs + (l) * sn) / TRIG_MAX_RATIO) / 2)
+    tri(BCX(52, 0), BCY(52, 0), BCX(29, -11), BCY(29, -11), BCX(29, 0), BCY(29, 0), C_RED);
+    tri(BCX(52, 0), BCY(52, 0), BCX(29, 0), BCY(29, 0), BCX(29, 11), BCY(29, 11), 0xE0);   // dark red
+    #undef BCX
+    #undef BCY
+    static const char *card[3] = {"E", "S", "W"};
+    for (int k = 0; k < 3; k++) {
+      bc_pt(C2, C2, 40, 90 * (k + 1) + a, &x0, &y0);
+      gfx_text(FONT_DATE, x0 * 4 - gfx_text_width_q(FONT_DATE, card[k]) / 2, y0 - 7, card[k], C_WHITE);
+    }
+    const char *l1 = s_data.have_loc ? "TRUE" : "MAG";   // magnetic until the phone gives a location
+    gfx_text(FONT_SMALL, cx * 4 - gfx_text_width_q(FONT_SMALL, l1) / 2, cy - 10, l1, C_LGREY);
+    gfx_text(FONT_SMALL, cx * 4 - gfx_text_width_q(FONT_SMALL, "NORTH") / 2, cy + 2, "NORTH", C_LGREY);
+  }
+  for (int k = 0; k < 16; k++) gfx_hline(cx - 6 * (15 - k) / 15, cx + 6 * (15 - k) / 15, 7 + k, C_RED);   // fixed mark: the way the watch points
   if (s_guide) {
     gfx_text(FONT_ROW, cx * 4 - gfx_text_width_q(FONT_ROW, "TILT ALL") / 2, cy - 44, "TILT ALL", C_WHITE);
     gfx_text(FONT_ROW, cx * 4 - gfx_text_width_q(FONT_ROW, "THE WAY ROUND") / 2, cy - 29, "THE WAY ROUND", C_WHITE);
@@ -1992,22 +2145,8 @@ static void draw_bigcompass_view(void) {
     int m = dx * dx + dy * dy, lim = (gr - 6) * (gr - 6);
     if (m > lim) { int q = 1; while ((q + 1) * (q + 1) * lim <= m * 1) q++; dx /= q; dy /= q; }
     gfx_fill(cx + dx - 2, gy + dy - 2, cx + dx + 2, gy + dy + 2, C_WHITE);
-  } else {
-    char b[8];
-    if (ok) snprintf(b, sizeof b, "%d", heading); else strcpy(b, "--");
-    int w = gfx_text_width_q(FONT_DATE, b);
-    gfx_text(FONT_DATE, cx * 4 - w / 2, cy - 18, b, C_WHITE);
-    static const char *pts[16] = {"N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"};
-    const char *pt = ok ? pts[((heading * 2 + 22) / 45) % 16] : "";
-    gfx_text(FONT_ROW, cx * 4 - gfx_text_width_q(FONT_ROW, pt) / 2, cy + 6, pt, C_LGREY);
   }
-  // Status along the bottom: true north (with the correction), or what the compass is doing.
-  char st[28];
-  if (!s_have_heading || s_heading.compass_status == CompassStatusUnavailable) strcpy(st, "NO COMPASS");
-  else if (s_heading.compass_status == CompassStatusDataInvalid) strcpy(st, "CALIBRATING");
-  else if (s_guide) strcpy(st, s_heading.compass_status == CompassStatusCalibrated ? "CALIBRATED" : "STILL LEARNING");
-  else { int d = s_data.decl_e1; snprintf(st, sizeof st, "TRUE N %c%d.%d", d < 0 ? '-' : '+', abs(d) / 10, abs(d) % 10); }
-  gfx_text(FONT_SMALL, cx * 4 - gfx_text_width_q(FONT_SMALL, st) / 2, 216, st, C_LGREY);
+  draw_compass_lcd(ok, heading);
 }
 static void draw_view(void) {
   switch (s_view) {

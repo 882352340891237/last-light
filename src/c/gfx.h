@@ -2,7 +2,7 @@
 #include <pebble.h>
 
 // Fonts in fonts.bin
-enum { FONT_ROW = 0, FONT_SMALL = 1, FONT_DATE = 2, FONT_TIME = 3, NUM_FONTS = 4 };
+enum { FONT_ROW = 0, FONT_SMALL = 1, FONT_DATE = 2, FONT_TIME = 3, FONT_LCD = 4, NUM_FONTS = 5 };
 
 void gfx_init(void);
 void gfx_deinit(void);
