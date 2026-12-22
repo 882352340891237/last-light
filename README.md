@@ -48,17 +48,7 @@ This repository holds two programs built from the same code. Take whichever you 
 
 The views are world clocks on a big map, sun and moon with golden hour, an hourly weather graph, a tide chart, health, a calendar, a compass and a full-screen compass. Both programs share settings code, so the settings page looks the same.
 
-## Using the watchface and the app together
-
-This is how the two are meant to be used: the watchface all day, and the app one button-hold away for the compass or world clocks.
-
-1. Install both from the Pebble appstore: [Last Light](https://apps.repebble.com/dfbc05f2b2034286945d1d53) (the watchface) and [Last Light App Version](https://apps.repebble.com/11b9ed73c27f43b9b7a83ef7) (the app).
-2. Make Last Light your watchface.
-3. On the watch, open **Settings > Quick Launch**, highlight a button (Up or Down works well) and press Select, then pick **Last Light App**.
-4. From the watchface, hold that button for about 2 seconds. The app opens straight on the compass. To open it on world clocks or another screen instead, change **The app opens on** in the app's own settings (in the Pebble phone app, open Last Light App Version and tap Settings).
-5. Tap and swipe in the app to see more. Leave it, and it closes itself and goes back to your watchface after 30 seconds (change this with **The app closes back to the face after**).
-
-**More on the compass.** In the app, tap the small compass for the full-screen compass. It shows true north and guides calibration. *True north* is the direction to the North Pole, the north on maps. A magnetic compass points to *magnetic north* instead, which can be 20 degrees or more away; the phone works out that difference (the declination) for where you are, and the compass adds it. The dial says TRUE NORTH when it does this, and MAG NORTH until the phone has sent a location. On calibration: Pebble calibrates the compass by itself whenever it's in use, and the guide gets you to tilt the watch every way, which is what calibration needs. It appears on its own when the compass asks for calibration, and a tap on the middle brings it back.
+**Using the app with the face.** The two are meant to work together: wear the watchface, and put Last Light App on a Quick Launch button (on the watch: Settings > Quick Launch). Holding that button for a couple of seconds on the face then opens the app straight on the compass, or on whichever screen you pick under **The app opens on** in the app's own settings, and the app goes back to the face by itself after 30 seconds (setting). In the app, tap the small compass for the full-screen compass. It shows true north and guides calibration. *True north* is the direction to the North Pole, the north on maps. A magnetic compass points to *magnetic north* instead, which can be 20 degrees or more away; the phone works out that difference (the declination) for where you are, and the compass adds it. The dial says TRUE NORTH when it does this, and MAG NORTH until the phone has sent a location. On calibration: Pebble calibrates the compass by itself whenever it's in use, and the guide gets you to tilt the watch every way, which is what calibration needs. It appears on its own when the compass asks for calibration, and a tap on the middle brings it back.
 
 ## Touch on the watchface
 
