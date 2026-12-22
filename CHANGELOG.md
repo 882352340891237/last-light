@@ -83,6 +83,8 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - World time: once you step to another zone, the date row shows the place and its day.
 - Full-screen compass: a red N for north and no inner ring of ticks.
 - Map pop-ups: heart rate keeps its place in the stack when it reaches 100.
+- Travel preset: the time sits right under the map, with the sun row below it.
+- The map's sun stays flat (the 3D sun ball is gone).
 - Updating keeps your look: the new settings start off, and installs from before 0.6 keep flat icons.
 
 ## v0.7.1 (22 December 2026)

@@ -158,7 +158,7 @@ static bool s_have_heading;
 // ---------------------------------------------------------------- helpers
 static void apply_map_options(void) {
   MapOptions o = {.proj = s_set.map_proj, .style = s_set.map_style, .border = s_set.map_border,
-                  .rounded = s_set.map_round, .small_corners = s_set.pop_corner, .sun3d = !s_set.icon_style && s_set.map_style != 1, .relief = s_set.relief, .snow = s_set.snow, .line = s_set.twilight_line == 1 || (s_set.twilight_line == 2 && s_set.map_style == 1),
+                  .rounded = s_set.map_round, .small_corners = s_set.pop_corner, .sun3d = false /* the 3D sun ball was dropped: the map keeps its flat sun */, .relief = s_set.relief, .snow = s_set.snow, .line = s_set.twilight_line == 1 || (s_set.twilight_line == 2 && s_set.map_style == 1),
                   .dark = s_set.night, .clouds = s_set.clouds, .cross = s_set.cross};
   extern int g_cloud_style; g_cloud_style = s_set.cloud_style;
   map_set_options(&o);
