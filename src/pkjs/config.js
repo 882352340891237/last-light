@@ -11,7 +11,7 @@ var ROWS = [
   { label: 'Custom row 1', value: '11' }, { label: 'Custom row 2', value: '12' }, { label: 'Custom row 3', value: '13' }, { label: 'Custom row 4', value: '14' }, { label: 'Empty', value: '0' }];
 var WROWS = [{ label: 'Daylight saving: on or off, and the next change', value: '23' }, { label: 'Other cities 1 and 2', value: '21' },
   { label: 'Other cities 3 and 4', value: '22' }].concat(ROWS);
-var ITEMS = [{ label: 'Nothing', value: '0' }, { label: 'Watch battery', value: '1' }, { label: 'Watch battery time left', value: '2' }, { label: 'Phone battery (Android)', value: '3' }, { label: 'Phone battery time left (Android)', value: '4' }, { label: 'Bluetooth (shown when connected)', value: '5' }, { label: 'Heart rate', value: '6' }, { label: 'Steps', value: '7' }, { label: 'Last night\'s sleep', value: '8' }, { label: 'Temperature with weather icon', value: '9' }, { label: 'UV index', value: '10' }, { label: 'Wind', value: '11' }, { label: 'Chance of rain', value: '12' }, { label: 'Sunrise', value: '13' }, { label: 'Sunset', value: '14' }, { label: 'Next sunrise or sunset', value: '15' }, { label: 'Daylight left (or time to sunrise)', value: '16' }, { label: 'Second time', value: '17' }, { label: 'Next tide', value: '18' }, { label: 'Next high tide', value: '19' }, { label: 'Next low tide', value: '20' }, { label: 'Elevation (GPS)', value: '21' }, { label: 'Solar noon', value: '22' }, { label: 'True solar time', value: '23' }, { label: 'Equation of time (sun vs clock)', value: '24' }, { label: 'Next solstice or equinox (days)', value: '25' }, { label: 'Sun sign (zodiac)', value: '26' }, { label: 'Moon age', value: '27' }, { label: 'Next moonrise or moonset', value: '28' }, { label: 'Days to new moon', value: '29' }, { label: 'Days to full moon', value: '30' }, { label: 'Days to perigee (or supermoon)', value: '31' }, { label: 'Next solunar period (fishing)', value: '32' }, { label: 'Active minutes', value: '33' }, { label: 'Distance walked', value: '34' }, { label: 'Active calories', value: '35' }, { label: 'Deep sleep last night', value: '36' }, { label: 'Time since you last moved', value: '37' }];
+var ITEMS = [{ label: 'Nothing', value: '0' }, { label: 'Watch battery', value: '1' }, { label: 'Watch battery time left', value: '2' }, { label: 'Phone battery (Android)', value: '3' }, { label: 'Phone battery time left (Android)', value: '4' }, { label: 'Bluetooth (shown when connected)', value: '5' }, { label: 'Heart rate', value: '6' }, { label: 'Steps', value: '7' }, { label: 'Last night\'s sleep', value: '8' }, { label: 'Temperature with weather icon', value: '9' }, { label: 'UV index', value: '10' }, { label: 'Wind', value: '11' }, { label: 'Chance of rain', value: '12' }, { label: 'Sunrise', value: '13' }, { label: 'Sunset', value: '14' }, { label: 'Next sunrise or sunset', value: '15' }, { label: 'Daylight left (or time to sunrise)', value: '16' }, { label: 'Second time', value: '17' }, { label: 'Next tide', value: '18' }, { label: 'Next high tide', value: '19' }, { label: 'Next low tide', value: '20' }, { label: 'Elevation (GPS)', value: '21' }, { label: 'Solar noon', value: '22' }, { label: 'True solar time', value: '23' }, { label: 'Equation of time (sun vs clock)', value: '24' }, { label: 'Next solstice or equinox (days)', value: '25' }, { label: 'Sun sign (zodiac)', value: '26' }, { label: 'Moon age', value: '27' }, { label: 'Next moonrise or moonset', value: '28' }, { label: 'Days to new moon', value: '29' }, { label: 'Days to full moon', value: '30' }, { label: 'Days to perigee (or supermoon)', value: '31' }, { label: 'Next solunar period (fishing)', value: '32' }, { label: 'Active minutes', value: '33' }, { label: 'Distance walked', value: '34' }, { label: 'Active calories', value: '35' }, { label: 'Deep sleep last night', value: '36' }, { label: 'Time since you last moved', value: '37' }, { label: 'Tide height now', value: '38' }, { label: 'Sea temperature', value: '39' }, { label: 'Wave height', value: '40' }, { label: 'Rain starts or stops in', value: '41' }, { label: 'Air pressure (+ rising, - falling)', value: '42' }, { label: 'Humidity', value: '43' }, { label: 'Dew point', value: '44' }, { label: 'Air quality (US AQI)', value: '45' }, { label: 'Countdown to a date', value: '46' }, { label: 'Next holiday (Easter, Christmas, New Year)', value: '47' }];
 // the date row's slots: date pieces, then the custom row items (value 100 + item; battery icons are left out, they don't read on white)
 var DATE_PIECES = [{ label: 'Nothing', value: '0' }, { label: 'Weekday (Tue)', value: '1' }, { label: 'Weekday in full (Tuesday)', value: '2' }, { label: '2026-12-22 (ISO)', value: '3' }, { label: '22 Dec', value: '4' }, { label: 'Dec 22', value: '5' }, { label: '22/12/26', value: '6' }, { label: '12/22/26', value: '7' }, { label: '22 Dec 2026', value: '8' }, { label: 'Tue 22', value: '9' }, { label: 'Week number (W52)', value: '10' }, { label: 'Day of the year (D356)', value: '11' }]
   .concat(ITEMS.filter(function (o) { return +o.value > 4; }).map(function (o) { return { label: o.label, value: String(100 + +o.value) }; }));
@@ -25,7 +25,7 @@ var TL_OPTIONS = [{ label: 'Watch battery', value: '0' }, { label: 'Watch batter
 var ACTIONS = [
   { label: 'Nothing', value: '0' }, { label: 'World clocks (big map)', value: '3' }, { label: 'Calendar', value: '8' },
   { label: 'Last, this and next week', value: '1' }, { label: 'Sun and moon', value: '4' }, { label: 'Weather', value: '5' },
-  { label: 'Health', value: '6' }, { label: 'Tides', value: '7' }, { label: 'Compass', value: '2' }, { label: 'Full-screen compass', value: '10' }, { label: 'App grid (Last Light app only)', value: '9' }, { label: 'Sky (solar time, seasons, moon, fishing times)', value: '12' }, { label: 'Rotate through all views', value: '11' }];
+  { label: 'Health', value: '6' }, { label: 'Tides', value: '7' }, { label: 'Compass', value: '2' }, { label: 'Full-screen compass', value: '10' }, { label: 'App grid (Last Light app only)', value: '9' }, { label: 'Sky (solar time, seasons, moon, fishing times)', value: '12' }, { label: 'Feel the time (buzzes hours, quarters, minutes)', value: '13' }, { label: 'Rotate through all views', value: '11' }];
 var CITY_OPTIONS = [{ label: 'None', value: '' }].concat(TZ_OPTIONS.filter(function (o) { return o.value !== 'UTC'; }));
 
 var CONFIG = [
@@ -56,6 +56,8 @@ var CONFIG = [
         description: 'For the row with battery, Bluetooth and heart rate.',
         options: [{ label: 'The other battery (phone or watch; Android only for the phone)', value: '0' }, { label: 'Steps', value: '1' }, { label: 'Second time (globe)', value: '2' }, { label: 'Temperature', value: '3' }, { label: 'Next sunrise or sunset', value: '4' }, { label: 'Sunrise', value: '12' }, { label: 'Sunset', value: '13' }, { label: 'Daylight left (or time to sunrise)', value: '11' }, { label: 'UV index', value: '6' }, { label: 'Wind', value: '7' }, { label: 'Chance of rain', value: '8' }, { label: 'Next tide', value: '9' }, { label: 'Last night\'s sleep', value: '10' }, { label: 'Nothing', value: '5' }] },
       { type: 'toggle', messageKey: 'TIDE_GRAPH', label: 'Tide row: small tide curve instead of wave icons', defaultValue: true },
+      { type: 'toggle', messageKey: 'TIDE_HTS', label: 'Tide row: show each tide\'s height', defaultValue: false,
+        description: 'Shows the height after each time (in metres or feet) in place of the curve or icons, where the tide source gives heights.' },
       { type: 'select', messageKey: 'ICON_STYLE', label: 'Icon style', defaultValue: '0',
         description: '3D icons are lit from where the sun is on the map.',
         options: [{ label: '3D', value: '0' }, { label: 'Flat', value: '1' }] },
@@ -156,7 +158,10 @@ var CONFIG = [
       { type: 'select', messageKey: 'SECOND_TZ', label: 'Second time (globe)', defaultValue: 'UTC',
         description: 'Follows daylight saving for the city you pick.', options: TZ_OPTIONS },
       { type: 'select', messageKey: 'UNITS', label: 'Units', defaultValue: '0', options: [{ label: 'Metric (°C, km/h, km, m)', value: '0' }, { label: 'US (°F, mph, miles, feet)', value: '1' }] },
-      { type: 'toggle', messageKey: 'FEELS', label: 'Show feels-like temperature', defaultValue: false }
+      { type: 'toggle', messageKey: 'FEELS', label: 'Show feels-like temperature', defaultValue: false },
+      { type: 'input', messageKey: 'CD_DATE', label: 'Countdown to a date', defaultValue: '', attributes: { type: 'date' },
+        description: 'Pick "Countdown to a date" as a row item or pop-up to see the days left. The calendar marks the day in orange, and Easter, Good Friday, Christmas and New Year in red.' },
+      { type: 'input', messageKey: 'CD_NAME', label: 'Countdown name (up to 7 letters)', defaultValue: 'DAYS', attributes: { maxlength: 7 } }
     ]
   },
   {
@@ -286,7 +291,8 @@ var CONFIG = [
     items: [
       { type: 'heading', defaultValue: 'Vibrations' },
       { type: 'toggle', messageKey: 'VIBE_BT', label: 'Vibrate when the phone disconnects or reconnects', defaultValue: true },
-      { type: 'toggle', messageKey: 'HOUR_BUZZ', label: 'Short buzz on the hour', description: 'Quiet during Quiet Time. Watchface only.', defaultValue: false }
+      { type: 'select', messageKey: 'HOUR_BUZZ', label: 'Chime', description: 'Quiet during Quiet Time. Watchface only.', defaultValue: '0',
+        options: [{ label: 'Off', value: '0' }, { label: 'Short buzz on the hour', value: '1' }, { label: 'Double buzz on the hour', value: '2' }, { label: 'One buzz for each hour (1 to 12)', value: '3' }, { label: 'Short buzz each quarter, double on the hour', value: '4' }] }
     ]
   },
   {

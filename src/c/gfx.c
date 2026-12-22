@@ -28,10 +28,12 @@ typedef struct __attribute__((packed)) {
   uint16_t off;
 } IconHdr;
 
-static uint8_t *s_font_blob, *s_icon_blob;
+static uint8_t *s_font_blob;
 static Font s_fonts[NUM_FONTS];
-static const IconHdr *s_icons;
-static const uint8_t *s_icon_data;
+// Flat icons stay in flash too (17 KB, too much for the heap): only their small header table is in memory.
+static ResHandle s_ic_res;
+static uint8_t s_ic_n;
+static IconHdr s_icons[48];
 
 static uint8_t *load(uint32_t id) {
   ResHandle h = resource_get_handle(id);
@@ -54,9 +56,10 @@ void gfx_init(void) {
     s_fonts[i].glyphs = (const Glyph *)(f + 1);
     s_fonts[i].data = f + 1 + f[0] * sizeof(Glyph);
   }
-  s_icon_blob = load(RESOURCE_ID_ICONS);
-  s_icons = (const IconHdr *)(s_icon_blob + 1);
-  s_icon_data = s_icon_blob + 1 + s_icon_blob[0] * sizeof(IconHdr);
+  s_ic_res = resource_get_handle(RESOURCE_ID_ICONS);
+  resource_load_byte_range(s_ic_res, 0, &s_ic_n, 1);
+  if (s_ic_n > 48) s_ic_n = 48;
+  resource_load_byte_range(s_ic_res, 1, (uint8_t *)s_icons, s_ic_n * sizeof(IconHdr));
   s_ic3_res = resource_get_handle(RESOURCE_ID_ICONS3D);
   uint8_t n[2] = {0, 0};
   resource_load_byte_range(s_ic3_res, 0, n, 2);
@@ -65,7 +68,6 @@ void gfx_init(void) {
 
 void gfx_deinit(void) {
   free(s_font_blob);
-  free(s_icon_blob);
 }
 
 // ---------------------------------------------------------------- framebuffer
@@ -196,15 +198,18 @@ int gfx_text(int font, int x_q, int cap_y, const char *s, uint8_t colour) {
 }
 
 // ---------------------------------------------------------------- icons
-int gfx_icon_w(int id) { return s_icons[id].w; }
-int gfx_icon_h(int id) { return s_icons[id].h; }
+int gfx_icon_w(int id) { return id >= 0 && id < s_ic_n ? s_icons[id].w : 0; }
+int gfx_icon_h(int id) { return id >= 0 && id < s_ic_n ? s_icons[id].h : 0; }
 
 static void icon_draw(int id, int x, int y, bool tint, uint8_t t) {
+  if (id < 0 || id >= s_ic_n) return;
   const IconHdr *ic = &s_icons[id];
-  const uint8_t *d = s_icon_data + ic->off;
+  uint32_t base = 1 + s_ic_n * sizeof(IconHdr) + ic->off;
+  uint8_t d[256];   // one row at a time
   for (int j = 0; j < ic->h; j++) {
+    resource_load_byte_range(s_ic_res, base + j * ic->w, d, ic->w);
     for (int i = 0; i < ic->w; i++) {
-      uint8_t c = d[j * ic->w + i];
+      uint8_t c = d[i];
       if (!(c & 0xC0)) continue;
       gfx_pixel(x + i, y + j, tint ? t : c);
     }

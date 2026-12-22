@@ -494,7 +494,7 @@ module.exports = function () {
       grid: function () { var c = range(1, 9).filter(function (i) { return V('APP' + i); }).length; return c ? c + ' of 9 chosen' : 'Your first nine apps'; },
       presets: function () { return V('SCHED_ON') ? 'Switching on a schedule' : 'Schedule off'; },
       location: function () { return labelIn('LOC_MODE', V('LOC_MODE')); },
-      vibes: function () { return [V('VIBE_BT') ? 'Phone connection' : '', V('HOUR_BUZZ') && !U.isApp ? 'on the hour' : ''].filter(Boolean).join(', ') || 'Off'; }
+      vibes: function () { return [V('VIBE_BT') ? 'Phone connection' : '', V('HOUR_BUZZ') && String(V('HOUR_BUZZ')) !== '0' && !U.isApp ? 'chime' : ''].filter(Boolean).join(', ') || 'Off'; }
     };
     Object.keys(secs).forEach(function (id) {
       var h = secs[id].el.firstElementChild, title = h.textContent.trim();

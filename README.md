@@ -83,7 +83,7 @@ Eight box colours and eight text colours, or let the box follow the sun: your co
 
 ### Rows and icons
 
-- **Four rows** to choose from: sunrise and sunset with a second time zone or daylight left in the middle, tides with the next high and low and an arrow pointing to the sea, weather, an hourly weather graph, health with step and sleep goals, last, this or next week, a battery row, or **four custom rows** you build from almost 40 items, including solar noon, moon age, fishing times, active minutes and distance.
+- **Four rows** to choose from: sunrise and sunset with a second time zone or daylight left in the middle, tides with the next high and low and an arrow pointing to the sea, weather, an hourly weather graph, health with step and sleep goals, last, this or next week, a battery row, or **four custom rows** you build from almost 50 items, including solar noon, moon age, fishing times, active minutes, distance, sea temperature, waves, pressure, air quality, when rain starts, a countdown to a date and the next holiday.
 - **Date row:** weekday, eight date formats, week number, day of the year, or any small item, left and right.
 - **Top left:** watch and phone battery with time left, Bluetooth and heart rate.
 - **Icons:** 3D, lit from where the sun is on the map (the default), or flat. Optional grey labels.
@@ -107,7 +107,8 @@ On the watchface a wrist flick opens the view you choose. In the app, taps and s
 - **Tides worldwide:** official stations in New Zealand, the US, Canada, Ireland and Norway, Open-Meteo Marine everywhere else.
 - **Weather** from the Pebble app's own weather service.
 - **World time:** the real time zone borders on the map, outlined and lit up; in the app, Up and Down step one time zone at a time (one city for every offset in use), with daylight saving shown.
-- °C or °F, 12 or 24 hour, an hourly buzz, and a buzz when Bluetooth drops.
+- °C or °F, 12 or 24 hour, a choice of chimes (off by default), a buzz when Bluetooth drops, and **feel the time**: a flick or tap can buzz out the hours, quarters and minutes so you can tell the time without looking.
+- **Countdown to a date** of your own, and the calendar marks it, Easter, Good Friday, Christmas and New Year.
 - **Privacy:** location rounded to about 1 km, no tracking (see Privacy below).
 
 Pictures are from the Pebble emulator with a test location in the Falkland Islands (the crosshair, on the Robinson map), made-up tide times, and the clock set to the December solstice with the sun over the middle of the South Atlantic.
@@ -130,10 +131,10 @@ The settings page has these sections, in screen order: Presets, Layout, Map, Tim
 
 - Your location stays on your phone, apart from the requests below.
 - Before any web request, the location is rounded to a fixed grid of about 1 km.
-- Tides come from the official service for your country where there is one (see below), otherwise from Open-Meteo Marine. If you turn cloud cover on, it comes from the Open-Meteo forecast. About once a month the phone also checks this repository for a newer magnetic model file. Those are the only web requests the face makes.
+- Tides come from the official service for your country where there is one (see below), otherwise from Open-Meteo Marine. About once an hour the phone also asks Open-Meteo for the sea temperature and waves, air pressure, humidity, when rain starts or stops, and air quality (its forecast, marine and air quality services). If you turn cloud cover on, it comes from the Open-Meteo forecast. About once a month the phone also checks this repository for a newer magnetic model file. Those are the only web requests the face makes.
 - There are no analytics, accounts or tracking.
 
-Why so many web permissions? Each country runs its own official tide service, so all of them are listed, but your phone only contacts the one for where you are, about once a day or after you move 10 km. Open-Meteo is used for tides elsewhere and for optional cloud cover, and GitHub for a monthly compass model check. Only a rounded location is ever sent.
+Why so many web permissions? Each country runs its own official tide service, so all of them are listed, but your phone only contacts the one for where you are, about once a day or after you move 10 km. Open-Meteo is used for tides elsewhere, for the sea, pressure, humidity, rain timing and air quality, and for optional cloud cover, and GitHub for a monthly compass model check. Only a rounded location is ever sent.
 
 ## How it's built
 

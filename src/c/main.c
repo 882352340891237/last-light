@@ -68,7 +68,7 @@ typedef struct {
   uint8_t cross;          // 0 off, 1 crosshair, 2 crosshair with a straight up-down line (Robinson)
   uint8_t tla, tlb;       // top-left lines 1 and 2: 0 watch battery, 1 watch time left, 2 phone battery, 3 phone time left
   uint8_t sun_mid;        // middle of the sun row: 0 second time, 1 daylight (or night) left, 2 time to golden hour
-  uint8_t hour_buzz;      // 1 = a short buzz on the hour (not in Quiet Time)
+  uint8_t hour_buzz;      // chime (not in Quiet Time): 0 off, 1 short buzz on the hour, 2 double buzz, 3 one buzz per hour (1-12), 4 short buzz every quarter, double on the hour
   uint8_t status_x;       // third item on the battery row: 0 other battery, 1 steps, 2 second time, 3 temperature, 4 next sunrise or sunset, 5 nothing,
                           // 6 UV, 7 wind, 8 rain chance, 9 next tide, 10 last night's sleep, 11 daylight left, 12 sunrise, 13 sunset
   uint8_t app_quit;       // companion app: seconds with no touch or button before it closes back to the face (0 = never)
@@ -89,6 +89,9 @@ typedef struct {
   uint8_t box_sun;        // 1: the box follows the sun (your colour by day, pale yellow in golden hour, black at night)
   uint8_t box_ink;        // time box text: 0 auto (black, white on a black box), 1 black, 2 white, 3 grey, 4 red, 5 blue, 6 green, 7 orange
   uint8_t wzone;          // world time, after stepping to another zone: 0 dotted outline of the real zone, 1 zone lit up, 2 nothing, 3 both (default)
+  uint8_t tide_hts;       // 1: the tide row shows the height after each time (and drops its little chart to make room)
+  int32_t cd_date;        // countdown to a date: yyyymmdd, 0 = none
+  char cd_name[8];        // its short name ("TRIP")
 } Settings;
 
 typedef struct {
@@ -122,15 +125,19 @@ typedef struct { int32_t h_start; int8_t h_temp[48]; uint8_t h_rain[48]; int16_t
 static Wx s_wx = {.hi10 = INT16_MIN, .lo10 = INT16_MIN, .hum = -1};
 static int16_t s_tide_cm[28];      // tide heights in cm (INT16_MIN unknown), same order as tide_t
 static bool s_test_hold_tides;     // emulator tests only: keep injected tides
+// Extras from Open-Meteo, hourly (INT16_MIN / -1 / 0 = unknown): sea temperature and waves, pressure and its
+// change over 3 hours, humidity and dew point, US air quality index, and when rain starts and stops (unix time).
+typedef struct { int16_t sea_t10, wave_cm, press10, ptrend10, dew10, aqi; int8_t hum; int32_t rain_at, rain_end, t; } Extra;
+static Extra s_ex = {INT16_MIN, INT16_MIN, INT16_MIN, INT16_MIN, INT16_MIN, -1, -1, 0, 0, 0};
 
 typedef struct {
   int32_t anchor_t;  uint8_t anchor_pct;   // first reading after the last charge
   int32_t rate_pct_per_day_x10;            // last good estimate
 } BatLog;
 
-enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_WX = 6, K_TIDE_CM = 7, K_SETLEN = 8, K_CASIO_N = 19, K_CASIO0 = 20, K_LAUNCH = 30 };
+enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_WX = 6, K_TIDE_CM = 7, K_SETLEN = 8, K_EXTRA = 9, K_CASIO_N = 19, K_CASIO0 = 20, K_LAUNCH = 30 };
 // bytes of Settings that hold settings (the last field's end, not the padded size); update with each new field
-#define SETTINGS_LEN ((int)(offsetof(Settings, wzone) + 1))
+#define SETTINGS_LEN ((int)(offsetof(Settings, cd_name) + sizeof(((Settings *)0)->cd_name)))
 #define DATA_VERSION 1
 
 static const Settings DEFAULT_SETTINGS = {
@@ -708,6 +715,78 @@ static int tide_level_at(time_t t) {   // cm, half-cosine between extremes
   }
   return tide_cm_at(n - 1);
 }
+// ---------------------------------------------------------------- dates: Easter, a few holidays, your countdown
+static void easter(int y, int *mon, int *day) {   // Western Easter Sunday (Anonymous Gregorian algorithm); mon 1-12
+  int a = y % 19, b = y / 100, c = y % 100, d = b / 4, e = b % 4, f = (b + 8) / 25, g = (b - f + 1) / 3;
+  int h = (19 * a + b - d - g + 15) % 30, i = c / 4, k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = (a + 11 * h + 22 * l) / 451;
+  *mon = (h + l - 7 * m + 114) / 31; *day = (h + l - 7 * m + 114) % 31 + 1;
+}
+static time_t day_noon(int y, int mon, int d) {   // local noon on that day
+  struct tm t = {.tm_year = y - 1900, .tm_mon = mon - 1, .tm_mday = d, .tm_hour = 12};
+  return mktime(&t);
+}
+// Which holiday falls on this day: 0 none, else its short name. Day of the year is enough for the fixed ones.
+static const char *holiday_on(int y, int mon, int d) {
+  if (mon == 1 && d == 1) return "NEW YR";
+  if (mon == 12 && d == 25) return "XMAS";
+  int em, ed; easter(y, &em, &ed);
+  time_t e = day_noon(y, em, ed), t = day_noon(y, mon, d);
+  int k = (int)((t - e + (t > e ? 43200 : -43200)) / 86400);
+  if (k == 0) return "EASTER";
+  if (k == -2) return "GOOD FRI";
+  return NULL;
+}
+static bool countdown_on(int y, int mon, int d) { return s_set.cd_date && s_set.cd_date == y * 10000 + mon * 100 + d; }
+// The next holiday from today (today included): its name and the day.
+static const char *next_holiday(time_t *when) {
+  time_t now = time(NULL);
+  for (int k = 0; k < 370; k++) {
+    time_t t = now + (time_t)k * 86400;
+    struct tm *q = localtime(&t);
+    const char *h = holiday_on(q->tm_year + 1900, q->tm_mon + 1, q->tm_mday);
+    if (h) { *when = t; return h; }
+  }
+  return NULL;
+}
+
+// ---------------------------------------------------------------- extras: formatting shared by rows and views
+static bool ex_fresh(void) { return s_ex.t && time(NULL) - s_ex.t < 6 * 3600; }
+static void fmt_len_cm(char *b, size_t n, int cm) {   // "1.2m" or "3.9ft"; the sign by hand (see the tide view)
+  if (cm == INT16_MIN) { snprintf(b, n, "--"); return; }
+  if (s_set.units) { int f10 = cm * 10 / 30; snprintf(b, n, "%s%d.%dft", f10 < 0 ? "-" : "", abs(f10) / 10, abs(f10) % 10); }
+  else snprintf(b, n, "%s%d.%dm", cm <= -10 ? "-" : "", abs(cm) / 100, abs(cm) % 100 / 10);
+}
+static int press_trend(void) { return s_ex.ptrend10 == INT16_MIN ? 0 : s_ex.ptrend10 >= 10 ? 1 : s_ex.ptrend10 <= -10 ? -1 : 0; }   // 1 hPa or more in 3 h
+static void fmt_press(char *b, size_t n, bool unit) {   // "1013" hPa, or "29.92" inHg; in rows + rising, - falling
+  if (s_ex.press10 == INT16_MIN || !ex_fresh()) { snprintf(b, n, "--"); return; }
+  const char *tr = unit ? "" : press_trend() > 0 ? "+" : press_trend() < 0 ? "-" : "";
+  if (s_set.units) { int h = s_ex.press10 * 2953 / 100000; snprintf(b, n, "%d.%02d%s%s", h / 100, h % 100, unit ? " inHg" : "", tr); }
+  else snprintf(b, n, "%d%s%s", (s_ex.press10 + 5) / 10, unit ? " hPa" : "", tr);
+}
+// When rain starts or stops: lab is RAIN (starts in ...) or DRY (stops in ...).
+static const char *fmt_rain_in(char *b, size_t n) {
+  time_t now = time(NULL);
+  if (!ex_fresh()) { snprintf(b, n, "--"); return "RAIN"; }
+  if (!s_ex.rain_at) { snprintf(b, n, "none"); return "RAIN"; }
+  int m;
+  const char *lab = "RAIN";
+  if (s_ex.rain_at > now) m = (s_ex.rain_at - now + 59) / 60;
+  else if (s_ex.rain_end > now) { m = (s_ex.rain_end - now + 59) / 60; lab = "DRY"; }
+  else if (!s_ex.rain_end) { snprintf(b, n, "now"); return "RAIN"; }
+  else { snprintf(b, n, "none"); return "RAIN"; }
+  if (m < 60) snprintf(b, n, "%dm", m); else snprintf(b, n, "%dh%02d", m / 60, m % 60);
+  return lab;
+}
+static const char *aqi_word(int a) { return a <= 50 ? "good" : a <= 100 ? "moderate" : a <= 150 ? "poor" : a <= 200 ? "unhealthy" : a <= 300 ? "very bad" : "hazardous"; }
+static bool tide_rising(time_t now) {
+  for (int i = 0; i < s_data.ntide; i++) if (s_data.tide_t[i] >= now) return (s_data.tide_hi >> i) & 1;
+  return true;
+}
+static bool tide_heights_known(void) {
+  for (int i = 0; i < s_data.ntide; i++) if (s_tide_cm[i] != INT16_MIN) return true;
+  return false;
+}
+
 static void draw_tide_graph(int x0, int x1, int cap, uint8_t col) {
   int w = x1 - x0;
   if (w < 16 || s_data.ntide < 2) return;
@@ -755,6 +834,31 @@ static void draw_tide_row(int cap) {
   // the same inked gap between the word and the time for both, whatever the letters' side bearings
   int gh = 5 * 4 - (gfx_text_width_q(FONT_ROW, "HI") - gfx_text_ink_right(FONT_ROW, "HI") * 4) - gfx_text_ink_left(FONT_ROW, hb) * 4 - 2 * G;
   int gl = 5 * 4 - (gfx_text_width_q(FONT_ROW, "LO") - gfx_text_ink_right(FONT_ROW, "LO") * 4) - gfx_text_ink_left(FONT_ROW, lb) * 4 - 2 * G;
+  if (s_set.tide_hts && tide_heights_known()) {
+    // heights instead of the chart: the next two tides in the order they come, each with its height
+    static char t0b[8], t1b[8], h0b[10], h1b[10];   // time in the row font, height after it in the small one
+    int k = 0;
+    char *outs[2] = {t0b, t1b}, *hts[2] = {h0b, h1b};
+    bool hs[2] = {true, false};
+    for (int i = 0; i < s_data.ntide && k < 2; i++) {
+      if (s_data.tide_t[i] < now) continue;
+      fmt_clock(outs[k], 8, s_data.tide_t[i], false);
+      fmt_len_cm(hts[k], 10, s_tide_cm[i]);
+      if (s_tide_cm[i] == INT16_MIN) hts[k][0] = 0;
+      hs[k] = (s_data.tide_hi >> i) & 1;   // a wave icon says high or low, to leave room for the height
+      k++;
+    }
+    for (; k < 2; k++) { strcpy(outs[k], "--:--"); hts[k][0] = 0; }
+    Item g[3] = {
+      {.p = {ICONC(hs[0] ? IC_TIDE_HI : IC_TIDE_LO, stale ? C_LGREY : 0), TEXTC(FONT_ROW, t0b, col), TEXTC(FONT_SMALL, h0b, s_set.grey_labels ? C_LGREY : col)}, .n = 3},
+      {.p = {ICONC(hs[1] ? IC_TIDE_HI : IC_TIDE_LO, stale ? C_LGREY : 0), TEXTC(FONT_ROW, t1b, col), TEXTC(FONT_SMALL, h1b, s_set.grey_labels ? C_LGREY : col)}, .n = 3},
+      {.p = {SPACE(9)}, .n = 1},
+    };
+    bool ar = s_data.tide_brg >= 0;
+    draw_row(cap, g, ar ? 3 : 2);
+    if (ar) wind_arrow(R - 8, cap, (s_data.tide_brg + 180) % 360, col);
+    return;
+  }
   if (s_set.tide_graph) {
     // chart on the left, then the next two tides in the order they come
     int n0 = -1, n1 = -1;
@@ -1009,7 +1113,7 @@ static void draw_compass(void) {
 }
 
 // ---------------------------------------------------------------- full-screen views (opened by taps and swipes)
-enum { A_NONE, A_WEEKS, A_COMPASS, A_WORLD, A_SUN, A_WEATHER, A_HEALTH, A_TIDES, A_CAL, A_APPS, A_BIGCOMPASS, A_ROTATE, A_SKY, A_N };   // A_ROTATE: the next view in turn   // A_APPS: app grid (app only)
+enum { A_NONE, A_WEEKS, A_COMPASS, A_WORLD, A_SUN, A_WEATHER, A_HEALTH, A_TIDES, A_CAL, A_APPS, A_BIGCOMPASS, A_ROTATE, A_SKY, A_FEEL, A_N };   // A_FEEL: buzz the time, no screen   // A_ROTATE: the next view in turn   // A_APPS: app grid (app only)
 static uint8_t s_view;             // A_WORLD .. A_CAL while a view is open
 static AppTimer *s_view_timer;
 static int s_world_sel;
@@ -1344,6 +1448,7 @@ static void draw_sky_view(void) {
 }
 
 
+
 // ---------------------------------------------------------------- custom rows
 // A custom row shows up to four items picked in settings, laid out left to right: the first at the left
 // edge, the last at the right edge, the rest spread evenly. Items that don't fit are dropped from the end.
@@ -1354,6 +1459,10 @@ enum { IT_NONE, IT_BATT, IT_BATT_LEFT, IT_PHONE, IT_PHONE_LEFT, IT_BT, IT_HEART,
        IT_SOLNOON, IT_SOLTIME, IT_EOT, IT_SEASON, IT_SIGN, IT_MOONAGE, IT_MOONRISE, IT_NEWMOON, IT_FULLMOON, IT_PERIGEE, IT_SOLUNAR,
        // health
        IT_ACTIVE, IT_DIST, IT_KCAL, IT_DEEP, IT_STILL,
+       // sea and weather extras (Open-Meteo)
+       IT_TIDENOW, IT_SEATEMP, IT_WAVES, IT_RAININ, IT_PRESS, IT_HUM, IT_DEW, IT_AQI,
+       // dates
+       IT_COUNTDOWN, IT_HOLIDAY,
        IT_N };
 // drawn before the text: an icon, a small label (lab: UV, ALT, NOON...), a battery; or no text; or red text alone; or text alone
 enum { K_ICON, K_LABEL, K_WATCH, K_PHONE, K_ICON_ONLY, K_RED, K_TEXT };
@@ -1516,6 +1625,28 @@ static bool item_get(int id, RowItem *it) {
       else snprintf(b, n, "%dm", (int)((z - (a + (last + 1) * 60)) / 60));
       break;
     }
+    // sea and weather extras
+    case IT_TIDENOW:
+      icon = tide_rising(now) ? IC_TIDE_HI : IC_TIDE_LO;
+      if (s_data.ntide >= 2 && !s_data.tide_stale && tide_heights_known()) fmt_len_cm(b, n, tide_level_at(now)); else strcpy(b, "--");
+      break;
+    case IT_SEATEMP: it->kind = K_LABEL; it->lab = "SEA"; if (s_ex.sea_t10 != INT16_MIN && ex_fresh()) snprintf(b, n, "%d°", tdeg(s_ex.sea_t10)); else strcpy(b, "--"); break;
+    case IT_WAVES: it->kind = K_LABEL; it->lab = "WAVE"; fmt_len_cm(b, n, ex_fresh() ? s_ex.wave_cm : INT16_MIN); break;
+    case IT_RAININ: it->kind = K_LABEL; it->lab = fmt_rain_in(b, n); break;
+    case IT_PRESS: it->kind = K_LABEL; it->lab = s_set.units ? "INHG" : "HPA"; fmt_press(b, n, false); break;
+    case IT_HUM: {
+      int h = s_wx.hum >= 0 ? s_wx.hum : ex_fresh() ? s_ex.hum : -1;
+      it->kind = K_LABEL; it->lab = "HUM";
+      if (h >= 0) snprintf(b, n, "%d%%", h); else strcpy(b, "--%");
+      break;
+    }
+    case IT_DEW: it->kind = K_LABEL; it->lab = "DEW"; if (s_ex.dew10 != INT16_MIN && ex_fresh()) snprintf(b, n, "%d°", tdeg(s_ex.dew10)); else strcpy(b, "--"); break;
+    case IT_AQI: it->kind = K_LABEL; it->lab = "AQI"; if (s_ex.aqi >= 0 && ex_fresh()) snprintf(b, n, "%d", s_ex.aqi); else strcpy(b, "--"); break;
+    case IT_COUNTDOWN:
+      it->kind = K_LABEL; it->lab = s_set.cd_name[0] ? s_set.cd_name : "DAYS";
+      if (s_set.cd_date) days_until(b, n, day_noon(s_set.cd_date / 10000, s_set.cd_date / 100 % 100, s_set.cd_date % 100)); else strcpy(b, "--");
+      break;
+    case IT_HOLIDAY: { time_t w = 0; it->kind = K_LABEL; it->lab = next_holiday(&w); if (!it->lab) it->lab = "HOL"; days_until(b, n, w); break; }
     default: return false;
   }
   it->icon = icon;
@@ -2090,20 +2221,43 @@ static void draw_weather_view(void) {
   gfx_text(FONT_ROW, R * 4 - gfx_text_width_q(FONT_ROW, b), 30, b, col);
   char f[12];
   if (s_data.feels10 != INT16_MIN) snprintf(f, sizeof f, "%d°", tdeg(s_data.feels10)); else strcpy(f, "--");
-  lr(52, "Feels like", f, C_LGREY, col);
+  lr(50, "Feels like", f, C_LGREY, col);
   if (s_data.wind >= 0) snprintf(b, sizeof b, s_set.units ? "%d mph" : "%d km/h", wspd(s_data.wind)); else strcpy(b, "--");
-  lr(70, "Wind", b, C_LGREY, col);
-  if (s_data.wind >= 1 && s_data.wdir >= 0) wind_arrow(R - gfx_text_width_q(FONT_ROW, b) / 4 - 13, 70, s_data.wdir, col);
+  lr(67, "Wind", b, C_LGREY, col);
+  if (s_data.wind >= 1 && s_data.wdir >= 0) wind_arrow(R - gfx_text_width_q(FONT_ROW, b) / 4 - 13, 67, s_data.wdir, col);
   if (s_data.uv >= 0) snprintf(b, sizeof b, "%d", s_data.uv); else strcpy(b, "--");
   char r2[8];
   if (s_data.rain >= 0) snprintf(r2, sizeof r2, "%d%%", s_data.rain); else strcpy(r2, "--");
-  char line[32]; snprintf(line, sizeof line, "UV %s   Rain %s", b, r2);
-  gfx_text(FONT_ROW, P * 4, 88, line, col);
+  char line[32]; snprintf(line, sizeof line, "UV %s", b);
+  gfx_text(FONT_ROW, P * 4, 84, line, col);
+  snprintf(line, sizeof line, "Rain %s", r2);
+  gfx_text(FONT_ROW, R * 4 - gfx_text_width_q(FONT_ROW, line), 84, line, col);
+  {   // when rain starts or stops, from Open-Meteo's 15-minute forecast
+    char rb[12]; const char *lab = fmt_rain_in(rb, sizeof rb);
+    if (!strcmp(rb, "none")) strcpy(line, "dry 6h+");
+    else if (!strcmp(rb, "now") || !strcmp(rb, "--")) strcpy(line, rb);
+    else snprintf(line, sizeof line, "%s%s", strcmp(lab, "DRY") ? "in " : "dry in ", rb);
+    lr(101, "Next rain", line, C_LGREY, ex_fresh() ? col : C_LGREY);
+  }
+  bool ef = ex_fresh();
+  fmt_press(b, sizeof b, true);
+  lr(118, "Pressure", b, C_LGREY, ef ? col : C_LGREY);
+  if (ef && press_trend()) wind_arrow(R - gfx_text_width_q(FONT_ROW, b) / 4 - 13, 118, press_trend() > 0 ? 180 : 0, col);   // up = rising (the arrow points away from its "from")
+  {
+    int h = s_wx.hum >= 0 ? s_wx.hum : ef ? s_ex.hum : -1;
+    char hb[8], db[8];
+    if (h >= 0) snprintf(hb, sizeof hb, "%d%%", h); else strcpy(hb, "--");
+    if (s_ex.dew10 != INT16_MIN && ef) snprintf(db, sizeof db, "%d°", tdeg(s_ex.dew10)); else strcpy(db, "--");
+    snprintf(b, sizeof b, "%s  dew %s", hb, db);
+    lr(135, "Humidity", b, C_LGREY, col);
+  }
+  if (s_ex.aqi >= 0 && ef) snprintf(b, sizeof b, "%d %s", s_ex.aqi, aqi_word(s_ex.aqi)); else strcpy(b, "--");
+  lr(152, "Air quality", b, C_LGREY, ef ? col : C_LGREY);
   // graph: next 24 hours from this hour
-  int gx0 = P + 1, gx1 = R - 1, gt = 112, gb = 192;
+  int gx0 = P + 1, gx1 = R - 1, gt = 174, gb = 204;
   gfx_hline(gx0, gx1, gb + 1, C_DGREY);
   int i0 = (int)((now - s_wx.h_start) / 3600);
-  if (!s_wx.h_start || i0 < 0 || i0 >= 48) { gfx_text(FONT_ROW, P * 4, 140, "No hourly data yet", C_LGREY); return; }
+  if (!s_wx.h_start || i0 < 0 || i0 >= 48) { gfx_text(FONT_ROW, P * 4, 180, "No hourly data yet", C_LGREY); return; }
   int n = 24, tmin = 127, tmax = -128;
   for (int i = 0; i < n && i0 + i < 48; i++) {
     int8_t v = s_wx.h_temp[i0 + i];
@@ -2111,7 +2265,7 @@ static void draw_weather_view(void) {
     if (v < tmin) tmin = v;
     if (v > tmax) tmax = v;
   }
-  if (tmax < tmin) { gfx_text(FONT_ROW, P * 4, 140, "No hourly data yet", C_LGREY); return; }
+  if (tmax < tmin) { gfx_text(FONT_ROW, P * 4, 180, "No hourly data yet", C_LGREY); return; }
   if (tmax - tmin < 4) { tmax += 2; tmin -= 2; }
   int w = gx1 - gx0, prevx = -1, prevy = 0;
   for (int i = 0; i < n && i0 + i < 48; i++) {
@@ -2205,7 +2359,7 @@ static void draw_tides_view(void) {
   char d[16], b[24];
   date_str(d, sizeof d, now);
   view_title("TIDES");
-  int gx0 = P, gx1 = R, gt = 40, gb = 140;
+  int gx0 = P, gx1 = R, gt = 40, gb = 124;
   if (s_data.ntide < 2) { gfx_text(FONT_ROW, P * 4, 80, s_data.tide_stale ? "Tides are out of date" : "No sea nearby", C_LGREY); return; }
   time_t t0 = now - 2 * 3600, t1 = now + 24 * 3600;
   int lo = 32767, hi = -32768;
@@ -2267,11 +2421,14 @@ static void draw_tides_view(void) {
     int cm = s_tide_cm[i];   // the sign is written by hand: -40 cm is "-0.4", but -40 / 100 is just 0
     if (cm != INT16_MIN) snprintf(b, sizeof b, "%s %s %s%d.%dm", h ? "HI" : "LO", t, cm <= -10 ? "-" : "", abs(cm) / 100, abs(cm) % 100 / 10);
     else snprintf(b, sizeof b, "%s %s", h ? "HI" : "LO", t);
-    int cap = 160 + shown * 17;
+    int cap = 143 + shown * 17;
     gfx_text(FONT_ROW, P * 4, cap, b, h ? C_WHITE : C_LGREY);
     gfx_text(FONT_ROW, R * 4 - gfx_text_width_q(FONT_ROW, d), cap, d, C_LGREY);
     shown++;
   }
+  // bottom line: the water now, and the sea's temperature and waves (the same as those row items)
+  static const uint8_t sea[3] = {IT_TIDENOW, IT_SEATEMP, IT_WAVES};
+  draw_items(sea, 3, P, R, 211);
 }
 
 // Calendar: this month, Monday first, today highlighted.
@@ -2305,6 +2462,11 @@ static void draw_cal_view(void) {
       col = C_BLACK;
     }
     gfx_text(FONT_ROW, cx4 - gfx_text_width_q(FONT_ROW, db) / 2, cap, db, col);
+    if (in) {   // a dot under holidays (red) and your countdown day (orange)
+      int y = q->tm_year + 1900, mo = q->tm_mon + 1, dd = q->tm_mday, dx = cx4 >> 2;
+      uint8_t dc = countdown_on(y, mo, dd) ? C_ORANGE : holiday_on(y, mo, dd) ? C_RED : 0;
+      if (dc) gfx_fill(dx - 1, cap + CAP + 5, dx + 1, cap + CAP + 6, dc);
+    }
   }
 }
 
@@ -2618,6 +2780,7 @@ static void load_state(void) {
   if (persist_get_size(K_BATLOG) == (int)sizeof s_bat) persist_read_data(K_BATLOG, &s_bat, sizeof s_bat);
   for (int i = 0; i < 28; i++) s_tide_cm[i] = INT16_MIN;
   if (persist_get_size(K_TIDE_CM) == (int)sizeof s_tide_cm) persist_read_data(K_TIDE_CM, s_tide_cm, sizeof s_tide_cm);
+  if (persist_get_size(K_EXTRA) == (int)sizeof s_ex) persist_read_data(K_EXTRA, &s_ex, sizeof s_ex);
   if (persist_get_size(K_WORLD) == (int)sizeof s_world) persist_read_data(K_WORLD, &s_world, sizeof s_world);
   if (s_world.n > 6) s_world.n = 0;
   s_casio.n = persist_exists(K_CASIO_N) ? persist_read_int(K_CASIO_N) : 0;
@@ -2710,6 +2873,44 @@ static int rotate_next(void) {
   int k = rotation_index() + 1;
   return k < ROT_N ? ROTATION[k] : A_NONE;
 }
+// ---------------------------------------------------------------- buzzes
+// Feel the time, like a minute repeater: long buzzes for the hour (1-12), then double buzzes for the
+// quarters past, then short buzzes for the minutes after that. 4:38 = 4 long, 2 double, 8 short.
+static void feel_time(void) {
+  time_t now = time(NULL);
+  struct tm *t = localtime(&now);
+  int h = t->tm_hour % 12 ? t->tm_hour % 12 : 12, q = t->tm_min / 15, m = t->tm_min % 15;
+  static uint32_t seg[2 * (12 + 6 + 14) + 2];
+  int n = 0;
+  for (int i = 0; i < h; i++) { seg[n++] = 350; seg[n++] = 250; }
+  seg[n - 1] = 700;
+  for (int i = 0; i < q; i++) { seg[n++] = 90; seg[n++] = 90; seg[n++] = 90; seg[n++] = 400; }
+  if (q) seg[n - 1] = 700;
+  for (int i = 0; i < m; i++) { seg[n++] = 80; seg[n++] = 250; }
+  if (n && !(n & 1)) n--;   // end on a buzz, not a pause
+  VibePattern p = {.durations = seg, .num_segments = n};
+  vibes_enqueue_custom_pattern(p);
+}
+// The chime setting (Quiet Time keeps it silent).
+static void chime(struct tm *t) {
+  static const uint32_t dbl[] = {90, 120, 90};
+  VibePattern two = {.durations = dbl, .num_segments = 3};
+  switch (s_set.hour_buzz) {
+    case 1: if (t->tm_min == 0) vibes_short_pulse(); break;
+    case 2: if (t->tm_min == 0) vibes_enqueue_custom_pattern(two); break;
+    case 3:
+      if (t->tm_min == 0) {
+        static uint32_t seg[23];
+        int h = t->tm_hour % 12 ? t->tm_hour % 12 : 12, n = 0;
+        for (int i = 0; i < h; i++) { seg[n++] = 120; seg[n++] = 300; }
+        VibePattern p = {.durations = seg, .num_segments = n - 1};
+        vibes_enqueue_custom_pattern(p);
+      }
+      break;
+    case 4: if (t->tm_min == 0) vibes_enqueue_custom_pattern(two); else if (t->tm_min % 15 == 0) vibes_short_pulse(); break;
+  }
+}
+
 static void open_view(int a) {
   if (a == A_ROTATE) { a = rotate_next(); if (a == A_NONE) { close_all(); return; } }
   if (a == A_WEEKS || a == A_COMPASS) {   // these two draw on the face, so leave any full-screen view first
@@ -2718,6 +2919,7 @@ static void open_view(int a) {
     return;
   }
   if (a <= A_NONE || a >= A_N) return;
+  if (a == A_FEEL) { feel_time(); return; }
   if (a == A_APPS && !LL_APP) return;   // the face can't take the tap that opens an app
   if (a == A_WORLD && s_view != A_WORLD) world_to_local();   // opens on your own time zone
   if (a == A_BIGCOMPASS && s_view != A_BIGCOMPASS) {
@@ -2868,7 +3070,7 @@ static void sanitise_settings(void) {
   for (int i = 0; i < 8; i++) if (s_set.map_items[i] >= IT_N) s_set.map_items[i] = IT_NONE;
   s_set.pop_order = clampi(s_set.pop_order, 0, 5, 4); s_set.pop_style = clampi(s_set.pop_style, 0, 2, 1); s_set.pop_join = clampi(s_set.pop_join, 0, 1, 0); s_set.pop_box = clampi(s_set.pop_box, 0, 2, 0); if (s_set.pop_join) { s_set.pop_box = 2; s_set.pop_join = 0; }   // the old Join switch (saved on the watch) is now Box size: Joined
   s_set.pop_corner = clampi(s_set.pop_corner, 0, 1, 0); s_set.icon_style = clampi(s_set.icon_style, 0, 1, 0);
-  s_set.grey_labels = clampi(s_set.grey_labels, 0, 1, 0); s_set.box_col = clampi(s_set.box_col, 0, 7, 0); s_set.box_sun = clampi(s_set.box_sun, 0, 1, 0); s_set.box_ink = clampi(s_set.box_ink, 0, 7, 0); s_set.wzone = clampi(s_set.wzone, 0, 3, 3);
+  s_set.grey_labels = clampi(s_set.grey_labels, 0, 1, 0); s_set.box_col = clampi(s_set.box_col, 0, 7, 0); s_set.box_sun = clampi(s_set.box_sun, 0, 1, 0); s_set.box_ink = clampi(s_set.box_ink, 0, 7, 0); s_set.wzone = clampi(s_set.wzone, 0, 3, 3); s_set.tide_hts = clampi(s_set.tide_hts, 0, 1, 0);
   for (int i = 0; i < 4; i++) if (s_set.corner[i] >= IT_N) s_set.corner[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (s_set.ocean[i] >= IT_N) s_set.ocean[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (!(s_set.wrows[i] < ROW_N || (s_set.wrows[i] >= WROW_CITY && s_set.wrows[i] <= WROW_DST))) s_set.wrows[i] = i == 1 ? WROW_DST : WROW_CITIES1;
@@ -2879,7 +3081,7 @@ static void sanitise_settings(void) {
   s_set.tl2 = clampi(s_set.tl2, 0, 2, 0);
   s_set.tide_graph = clampi(s_set.tide_graph, 0, 1, 1);
   s_set.sun_mid = clampi(s_set.sun_mid, 0, 1, 0);   // golden-hour countdown dropped (user picked daylight left)
-  s_set.hour_buzz = clampi(s_set.hour_buzz, 0, 1, 0);
+  s_set.hour_buzz = clampi(s_set.hour_buzz, 0, 4, 0);
   s_set.status_x = clampi(s_set.status_x, 0, 13, 0);
   s_set.feels = clampi(s_set.feels, 0, 1, 0);
   s_set.clock24 = clampi(s_set.clock24, 0, 1, 1);
@@ -2915,7 +3117,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   SET(WROW1, wrows[0]) SET(WROW2, wrows[1]) SET(WROW3, wrows[2])
   SET(FLICK1, flick[0]) SET(FLICK2, flick[1]) SET(FLICK3, flick[2]) SET(FLICK4, flick[3])
   SET(FEELS, feels) SET(CLOCK24, clock24) SET(VIBE_BT, vibe_bt) SET(SECOND_OFF, second_off) SET(SECOND_OFF2, second_off2) SET(SECOND_NEXT, second_next)
-  SET(DATE_L, date_l) SET(DATE_R, date_r) SET(BIG_STATUS, big_status) SET(POP_ORDER, pop_order) SET(POP_STYLE, pop_style) SET(POP_JOIN, pop_join) SET(POP_BOX, pop_box) SET(POP_CORNER, pop_corner) SET(ICON_STYLE, icon_style) SET(BOX_COL, box_col) SET(BOX_SUN, box_sun) SET(BOX_INK, box_ink) SET(WZONE, wzone) SET(GREY_LBL, grey_labels)
+  SET(DATE_L, date_l) SET(DATE_R, date_r) SET(BIG_STATUS, big_status) SET(POP_ORDER, pop_order) SET(POP_STYLE, pop_style) SET(POP_JOIN, pop_join) SET(POP_BOX, pop_box) SET(POP_CORNER, pop_corner) SET(ICON_STYLE, icon_style) SET(BOX_COL, box_col) SET(BOX_SUN, box_sun) SET(BOX_INK, box_ink) SET(WZONE, wzone) SET(TIDE_HTS, tide_hts) SET(CD_DATE, cd_date) SET(GREY_LBL, grey_labels)
   SET(STEP_GOAL, step_goal) SET(SLEEP_GOAL, sleep_goal)
 #undef SET
 #define SETM(key, field) if ((t = dict_find(it, MESSAGE_KEY_##key))) { s_set.field = tint(t); settings = map_changed = true; }
@@ -2963,6 +3165,18 @@ static void inbox(DictionaryIterator *it, void *ctx) {
     s_data.tide_stale = 0;
     data = true;
   }
+  if (!s_test_hold_tides && (t = dict_find(it, MESSAGE_KEY_PRESS10))) {   // the extras always come together (tests can hold them too)
+    Tuple *u;
+    #define EX(K, f, lo, hi, none) if ((u = dict_find(it, MESSAGE_KEY_##K))) s_ex.f = clampi(tint(u), lo, hi, none);
+    EX(SEA_T10, sea_t10, -100, 400, INT16_MIN) EX(WAVE_CM, wave_cm, 0, 3000, INT16_MIN) EX(PRESS10, press10, 8000, 11000, INT16_MIN)
+    EX(PTREND10, ptrend10, -300, 300, INT16_MIN) EX(DEW10, dew10, -600, 400, INT16_MIN) EX(AQI, aqi, 0, 999, -1) EX(HUM, hum, 0, 100, -1)
+    #undef EX
+    if ((u = dict_find(it, MESSAGE_KEY_RAIN_AT))) s_ex.rain_at = tint(u);
+    if ((u = dict_find(it, MESSAGE_KEY_RAIN_END))) s_ex.rain_end = tint(u);
+    s_ex.t = time(NULL);
+    persist_write_data(K_EXTRA, &s_ex, sizeof s_ex);
+    data = true;
+  }
   if ((t = dict_find(it, MESSAGE_KEY_DECL))) { s_data.decl_e1 = clampi(tint(t), -1800, 1800, 0); data = true; }
   if (!s_test_hold_tides && (t = dict_find(it, MESSAGE_KEY_TIDE_CM)) && t->type == TUPLE_BYTE_ARRAY) {
     int n = t->length / 2;
@@ -2980,6 +3194,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
     persist_write_data(K_WORLD, &s_world, sizeof s_world);
     casio_index();
   }
+  if ((t = dict_find(it, MESSAGE_KEY_CD_NAME)) && t->type == TUPLE_CSTRING) { strncpy(s_set.cd_name, t->value->cstring, sizeof s_set.cd_name - 1); s_set.cd_name[sizeof s_set.cd_name - 1] = 0; settings = true; }
   if ((t = dict_find(it, MESSAGE_KEY_LAUNCH_NAMES)) && t->type == TUPLE_CSTRING) {   // nine names, separated by '|'
     memset(s_launch, 0, sizeof s_launch);
     const char *p = t->value->cstring;
@@ -3063,7 +3278,7 @@ static void restart_hello(void) { s_hello_ok = false; s_hello_tries = 0; app_tim
 
 // ---------------------------------------------------------------- events
 static void tick(struct tm *t, TimeUnits u) {
-  if (!LL_APP && s_set.hour_buzz && t->tm_min == 0 && !quiet_time_is_active()) vibes_short_pulse();   // the face only, so the app never buzzes twice
+  if (!LL_APP && s_set.hour_buzz && !quiet_time_is_active()) chime(t);   // the face only, so the app never buzzes twice
   refresh_map(false);
   layer_mark_dirty(s_canvas);
 }

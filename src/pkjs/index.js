@@ -507,6 +507,65 @@ function updateTides(lat, lon) {
   });
 }
 
+// ---------------------------------------------------------------- extras (Open-Meteo, hourly)
+// Sea temperature and wave height (at the tides' sea point, or the nearest sea cell), pressure with its
+// 3-hour change, humidity and dew point, when rain starts or stops in the next six hours (15-minute data),
+// and the US air quality index. All asked for the same ~1 km grid cell as the tides; nothing else is sent.
+var EXTRA_KEY = 'extras';
+var EXTRA_MS = 50 * 60 * 1000;
+function i16(v, k) { return isFinite(v) && v !== null ? Math.max(-32000, Math.min(32000, Math.round(v * k))) : -32768; }
+function rainTimes(m) {   // [start, end] in unix seconds from 15-minute precipitation; 0 = not in the window
+  if (!m || !m.time || !m.precipitation) return [0, 0];
+  var now = Date.now() / 1000, start = 0, end = 0;
+  for (var i = 0; i < m.time.length; i++) {
+    var t = m.time[i], p = m.precipitation[i];
+    if (t + 900 <= now || p === null) continue;
+    var wet = p >= 0.1;
+    if (!start && wet) start = Math.max(t, Math.round(now));
+    else if (start && !wet) { end = t; break; }
+  }
+  return [start, end];
+}
+function sendExtras(x) {
+  send({ SEA_T10: i16(x.sea, 10), WAVE_CM: i16(x.wave, 100), PRESS10: i16(x.press, 10), PTREND10: i16(x.ptrend, 10),
+         HUM: isFinite(x.hum) && x.hum !== null ? Math.round(x.hum) : -1, DEW10: i16(x.dew, 10),
+         AQI: isFinite(x.aqi) && x.aqi !== null ? Math.round(x.aqi) : -1, RAIN_AT: x.rain ? x.rain[0] : 0, RAIN_END: x.rain ? x.rain[1] : 0 });
+}
+function updateExtras(lat, lon) {
+  var x = null;
+  try { x = JSON.parse(localStorage.getItem(EXTRA_KEY)); } catch (e) {}
+  if (x && x.lat !== undefined && distKm(x.lat, x.lon, lat, lon) <= 2 && Date.now() - x.fetched < EXTRA_MS) { sendExtras(x); return; }
+  var p = snapToGrid(lat, lon), sea = p;
+  var tc = null;
+  try { tc = JSON.parse(localStorage.getItem(TIDE_KEY)); } catch (e) {}
+  if (tc && tc.sea && distKm(lat, lon, tc.sea[0], tc.sea[1]) < 40) sea = snapToGrid(tc.sea[0], tc.sea[1]);
+  var out = { lat: lat, lon: lon, fetched: Date.now() };
+  var left = 3;
+  function done() { if (--left) return; localStorage.setItem(EXTRA_KEY, JSON.stringify(out)); sendExtras(out); }
+  getText('https://api.open-meteo.com/v1/forecast?latitude=' + p[0].toFixed(3) + '&longitude=' + p[1].toFixed(3) +
+    '&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1' +
+    '&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT', function (txt) {
+    var d = JSON.parse(txt), c = d.current || {};
+    out.press = c.pressure_msl; out.hum = c.relative_humidity_2m; out.dew = c.dew_point_2m;
+    var h = d.hourly && d.hourly.pressure_msl;
+    if (h && h.length && h[0] !== null && isFinite(c.pressure_msl)) out.ptrend = c.pressure_msl - h[0];
+    out.rain = rainTimes(d.minutely_15);
+    done();
+  }, function (why) { log('extras: ' + why); if (x) { out.press = x.press; out.hum = x.hum; out.dew = x.dew; out.ptrend = x.ptrend; } done(); });
+  if (tc && tc.list && !tc.list.length) { done(); }   // inland: no sea to ask about
+  else getText('https://marine-api.open-meteo.com/v1/marine?latitude=' + sea[0].toFixed(3) + '&longitude=' + sea[1].toFixed(3) +
+    '&current=sea_surface_temperature,wave_height&cell_selection=sea', function (txt) {
+    var c = JSON.parse(txt).current || {};
+    out.sea = c.sea_surface_temperature; out.wave = c.wave_height;
+    done();
+  }, function (why) { log('sea: ' + why); if (x) { out.sea = x.sea; out.wave = x.wave; } done(); });
+  getText('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=' + p[0].toFixed(3) + '&longitude=' + p[1].toFixed(3) +
+    '&current=us_aqi', function (txt) {
+    out.aqi = (JSON.parse(txt).current || {}).us_aqi;
+    done();
+  }, function (why) { log('air quality: ' + why); if (x) out.aqi = x.aqi; done(); });
+}
+
 // ---------------------------------------------------------------- weather (Pebble app plugin)
 function num(p) { return p && p.numericValue ? p.numericValue : null; }
 
@@ -594,6 +653,7 @@ function refreshAll(force) {
     send({ LAT: Math.round(lat * 1e4), LON: Math.round(lon * 1e4), DECL: decl }, function () {
       updateClouds();
       updateTides(lat, lon);
+      updateExtras(lat, lon);
       refreshing = false;
     });
   });
@@ -748,7 +808,7 @@ function sendSettings() {
   if (s.POP_JOIN === true || s.POP_JOIN === 1 || s.POP_JOIN === '1') { if (s.POP_BOX === undefined || s.POP_BOX === '') s.POP_BOX = '2'; }
   ['COMPASS', 'COMPASS_SECS', 'MAP_STYLE', 'MAP_PROJ', 'MAP_BORDER', 'MAP_ROUND', 'RELIEF', 'SNOW', 'TWILIGHT_LINE',
     'ROW1', 'ROW2', 'ROW3', 'ROW4', 'POS_MAP', 'POS_TIME', 'TLA', 'TLB', 'TIDE_GRAPH', 'NIGHT', 'CLOUDS', 'CLOUD_STYLE', 'BIG_MAP', 'WROW1', 'WROW2', 'WROW3',
-    'G_TAPMAP', 'G_TAPTIME', 'G_UP', 'G_DOWN', 'G_LEFT', 'G_RIGHT', 'TAP_ROWS', 'VIEW_SECS', 'VIEW_LIGHT', 'FLICK1', 'FEELS', 'CLOCK24', 'UNITS', 'SUN_MID', 'HOUR_BUZZ', 'STATUS_X', 'APP_START', 'APP_QUIT', 'CROSS', 'VIBE_BT', 'STEP_GOAL', 'SLEEP_GOAL', 'DATE_L', 'DATE_R', 'BIG_STATUS', 'POP_ORDER', 'POP_STYLE', 'POP_BOX', 'POP_CORNER', 'ICON_STYLE', 'BOX_COL', 'BOX_SUN', 'BOX_INK', 'WZONE', 'GREY_LBL'].forEach(function (k) {
+    'G_TAPMAP', 'G_TAPTIME', 'G_UP', 'G_DOWN', 'G_LEFT', 'G_RIGHT', 'TAP_ROWS', 'VIEW_SECS', 'VIEW_LIGHT', 'FLICK1', 'FEELS', 'CLOCK24', 'UNITS', 'SUN_MID', 'HOUR_BUZZ', 'STATUS_X', 'APP_START', 'APP_QUIT', 'CROSS', 'VIBE_BT', 'STEP_GOAL', 'SLEEP_GOAL', 'DATE_L', 'DATE_R', 'BIG_STATUS', 'POP_ORDER', 'POP_STYLE', 'POP_BOX', 'POP_CORNER', 'ICON_STYLE', 'BOX_COL', 'BOX_SUN', 'BOX_INK', 'WZONE', 'GREY_LBL', 'TIDE_HTS'].forEach(function (k) {
     if (s[k] === undefined || s[k] === '') return;
     var v = s[k];
     if (typeof v === 'boolean') v = v ? 1 : 0;
@@ -760,6 +820,9 @@ function sendSettings() {
     cr.push(v === undefined || v === '' ? dflt[cr.length] : (parseInt(v, 10) || 0));
   }
   msg.CUSTOM = cr;
+  var cd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof s.CD_DATE === 'string' ? s.CD_DATE : '');   // countdown: yyyymmdd, 0 none
+  msg.CD_DATE = cd ? parseInt(cd[1] + cd[2] + cd[3], 10) : 0;
+  msg.CD_NAME = (typeof s.CD_NAME === 'string' && s.CD_NAME.trim() ? s.CD_NAME.trim() : 'DAYS').toUpperCase().replace(/[^ -~]/g, '').slice(0, 7);
   msg.CORNERS = [1, 2, 3, 4].map(function (i) { return parseInt(s['CORNER' + i], 10) || 0; });
   msg.OCEAN = [1, 2, 3].map(function (i) { return parseInt(s['OCEAN' + i], 10) || 0; });
   msg.MAP_ITEMS = [1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { return parseInt(s['MAP_ITEM' + i], 10) || 0; });

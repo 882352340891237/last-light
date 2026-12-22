@@ -71,9 +71,9 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - The world time screen opens on a city in your own time zone.
 - In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
 
-## v0.8.2 (23 December 2026)
+## v0.8.3 (23 December 2026)
 
-Store release of everything since 0.5.4 (see the 0.6.0 to 0.8.2 entries for the details), for both the watchface and the app version.
+Store release of everything since 0.5.4 (see the 0.6.0 to 0.8.3 entries for the details), for both the watchface and the app version.
 
 - New settings page with a live watch preview that stays on screen, and a Reset to defaults button.
 - Presets (Main, Work, Travel, Beach) that can switch by time of day or by place.
@@ -85,7 +85,22 @@ Store release of everything since 0.5.4 (see the 0.6.0 to 0.8.2 entries for the 
 - The compasses keep turning for as long as they are open.
 - App version: swipes work anywhere on the screen, tapping the time opens the app grid, and the app grid is part of "rotate through all views". On world time, Up and Down step through every time zone in use, one city each, with the zone's real borders shown on the map.
 - A new Sky view: solar noon, true solar time, sun vs clock, the next solstice or equinox, sun sign, moon age, new and full moon, supermoons and fishing times.
-- 16 new row items: the sky ones, plus active minutes, distance, active calories, deep sleep and time since you last moved.
+- About 25 new row items: the sky ones, active minutes, distance, deep sleep, time since you last moved, tide height now, sea temperature, waves, pressure, humidity, dew point, air quality, when rain starts, a countdown to a date and the next holiday.
+- The weather view adds next rain, pressure with its trend, humidity and dew point, and air quality; the tide view adds the water now, the sea temperature and waves.
+- Feel the time (buzzes the hours, quarters and minutes) and a choice of chimes, off by default.
+
+New since 0.8.2:
+
+- **Sea and weather extras**, from Open-Meteo about once an hour: sea temperature and wave height, air pressure with its 3-hour trend, humidity and dew point, when rain starts or stops in the next six hours, and the US air quality index. They show in the weather and tide views and as row items.
+- **Tides:** the tide view's bottom line shows the water now, the sea temperature and waves. New setting "Tide row: show each tide's height" puts the height after each time.
+- **Dates:** "Countdown to a date" with your own short name, and "Next holiday" (Easter, Good Friday, Christmas, New Year) as row items. The calendar marks them with a dot.
+- **Feel the time:** a new action for any tap, swipe or flick that buzzes out the time without a screen: long buzzes for the hours, double buzzes for the quarters, short buzzes for the minutes.
+- **Chime** replaces "Short buzz on the hour": off, a short or double buzz on the hour, one buzz per hour, or a buzz every quarter. Still off by default and quiet in Quiet Time.
+- Memory: the flat icons are now read from storage as they're drawn, which frees about 17 KB on the watch. 0.8.2 was within about 1 KB of running out.
+
+## v0.8.2 (23 December 2026)
+
+- Release candidate, replaced by 0.8.3 before it reached the store. The store summary moved to 0.8.3.
 
 New since 0.8.1:
 
