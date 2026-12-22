@@ -1,13 +1,13 @@
-var tz = require('./tz');
-var wmm = require('./wmm');
-var stations = require('./tide_stations');
-var presets = require('./presets');
-var IS_APP = require('./app_mode');   // true in the companion app build
 // Phone side (runs inside the Pebble app on the phone): location, weather (from the Pebble app's
 // weather plugin), tides (Open-Meteo Marine), optional cloud cover (Open-Meteo forecast), magnetic
 // declination (wmm.js), world clock offsets and the Casio world-time cities (tz.js) and the settings
 // page. Everything is sent to the watch with AppMessage through a small queue (one message in flight at
 // a time). Location is snapped to a fixed ~1 km grid before any web request; see snapToGrid.
+var tz = require('./tz');
+var wmm = require('./wmm');
+var stations = require('./tide_stations');
+var presets = require('./presets');
+var IS_APP = require('./app_mode');   // true in the companion app build
 var Clay = require('@rebble/clay');
 var clayConfig = require('./config');
 if (IS_APP) (function appDefaults(items) {   // in the app, tapping the time opens the app grid unless you pick otherwise
@@ -60,30 +60,30 @@ function migrateSettings() {   // version 1 had a row order and a two-week calen
     if (s.BIG_MAP === true || s.BIG_MAP === false) s.BIG_MAP = s.BIG_MAP ? '1' : '0';   // was an on/off switch
     s.DEFAULTS_V6 = true;   // its once-only changes (app opens on the compass, new world rows) are new-install defaults now
   }
-  if (!s.DEFAULTS_V8) { s.DEFAULTS_V8 = true; localStorage.setItem('clay-settings', JSON.stringify(s)); }
+  if (!s.DEFAULTS_V8) { s.DEFAULTS_V8 = true; saveSettings(s); }
   // 21 Dec 2026: the atlas look and the twilight line became the defaults; apply them once to existing setups
   if (!s.DEFAULTS_V4) {
     s.MAP_STYLE = '2'; s.TWILIGHT_LINE = '1'; s.DEFAULTS_V4 = true;
-    localStorage.setItem('clay-settings', JSON.stringify(s));
+    saveSettings(s);
   }
   // the top-left lines had different choices on each line: now both offer the same four
   if (s.TLA === undefined && (s.TL1 !== undefined || s.TL2 !== undefined)) {
     s.TLA = String(s.TL1) === '1' ? '2' : '0';
     s.TLB = String(s.TL2) === '1' ? '0' : String(s.TL2) === '2' ? '2' : '1';
     delete s.TL1; delete s.TL2;
-    localStorage.setItem('clay-settings', JSON.stringify(s));
+    saveSettings(s);
   }
   // the twilight line was an on/off switch: off now means 'only on the no-colour map'
   if (s.TWILIGHT_LINE === true || s.TWILIGHT_LINE === false) {
     s.TWILIGHT_LINE = s.TWILIGHT_LINE ? '1' : '2';
-    localStorage.setItem('clay-settings', JSON.stringify(s));
+    saveSettings(s);
   }
   // up to version 3 a flick could only show the compass: keep that as the first flick
   if (s.FLICK1 === undefined && s.COMPASS !== undefined) {
     var on = s.COMPASS === true || s.COMPASS === 1 || s.COMPASS === '1';
     if (on) s.FLICK1 = '2';
     delete s.COMPASS;
-    localStorage.setItem('clay-settings', JSON.stringify(s));
+    saveSettings(s);
   }
   // the first version 2 test build had a swipe toggle and a compass select (1 flick, 2 swipe, 3 both)
   if (s.SWIPE !== undefined || typeof s.COMPASS === 'string') {
@@ -92,13 +92,13 @@ function migrateSettings() {   // version 1 had a row order and a two-week calen
     if (c & 2) s.G_RIGHT = '2';
     if (s.SWIPE === true) s.G_UP = '1';
     delete s.SWIPE;
-    localStorage.setItem('clay-settings', JSON.stringify(s));
+    saveSettings(s);
   }
   // 22 Dec 2026 (0.6.4): the old corner and ocean picks become the first map pop-ups
   if (s.MAP_ITEM1 === undefined) {
     var old = ['OCEAN1', 'OCEAN2', 'OCEAN3', 'CORNER3', 'CORNER4', 'CORNER1', 'CORNER2'].map(function (k) { return s[k]; }).filter(function (v) { return v && v !== '0'; });
     for (var mi = 0; mi < 8; mi++) s['MAP_ITEM' + (mi + 1)] = mi < old.length ? old[mi] : '0';
-    localStorage.setItem('clay-settings', JSON.stringify(s));
+    saveSettings(s);
   }
   // 22 Dec 2026: the app opens on the compass by default
   if (!s.DEFAULTS_V6) {
@@ -106,7 +106,7 @@ function migrateSettings() {   // version 1 had a row order and a two-week calen
     if ((s.WROW2 === undefined || s.WROW2 === '21') && (s.WROW3 === undefined || s.WROW3 === '22')) { s.WROW2 = '23'; s.WROW3 = '21'; }   // world screen: new daylight-saving row
     if (s.BIG_MAP === true || s.BIG_MAP === false) s.BIG_MAP = s.BIG_MAP ? '1' : '0';   // was an on/off switch
     s.DEFAULTS_V6 = true;
-    localStorage.setItem('clay-settings', JSON.stringify(s));
+    saveSettings(s);
   }
   if (s.ROW_ORDER === undefined || s.ROW2 !== undefined) return;
   var ord = [[2, 3, 4], [2, 4, 3], [3, 2, 4], [3, 4, 2], [4, 2, 3], [4, 3, 2]][parseInt(s.ROW_ORDER, 10) || 0] || [2, 3, 4];
@@ -117,12 +117,14 @@ function migrateSettings() {   // version 1 had a row order and a two-week calen
   var u = parseInt(s.UTC_OFFSET, 10) || 0;
   if (u === 0) s.SECOND_TZ = 'UTC';
   delete s.ROW_ORDER; delete s.CALENDAR; delete s.UTC_OFFSET;
-  localStorage.setItem('clay-settings', JSON.stringify(s));
+  saveSettings(s);
 }
 
+// The settings live where Clay keeps them, so the settings page and this script share one copy.
 function settings() {
   try { return JSON.parse(localStorage.getItem('clay-settings')) || {}; } catch (e) { return {}; }
 }
+function saveSettings(s) { localStorage.setItem('clay-settings', JSON.stringify(s)); }
 
 // The watch takes one message at a time: queue them, send the next after each ack, and retry a
 // refused message a few times before giving up.
@@ -263,8 +265,6 @@ function sendTides(cache) {
   send({ TIDE_TIMES: bytes, TIDE_KINDS: kinds | 0, TIDE_CM: cm, TIDE_BRG: brg });
 }
 
-// Open-Meteo returns nulls for a land cell, so if the phone is a little inland, look for the nearest
-// sea cell on two rings around it (about 15 and 30 km) in one request. Farther inland: no tides.
 // Privacy: anything sent off the phone uses the centre of a fixed grid cell about 1 km across
 // (0.01 degrees of latitude; the longitude step widens towards the poles so cells stay about 1 km wide).
 // The grid never moves and there is no random jitter, so asking again and again from the same spot always
@@ -280,6 +280,8 @@ function snapToGrid(lat, lon) {
   return [cLat, cLon];
 }
 
+// Open-Meteo returns nulls for a land cell, so if the phone is a little inland, look for the nearest
+// sea cell on two rings around it (about 15 and 30 km) in one request. Farther inland: no tides.
 function tideCandidates(lat, lon) {
   var pts = [[lat, lon]], kx = 1 / Math.max(0.2, Math.cos(lat * Math.PI / 180));
   [0.14, 0.28].forEach(function (r) {
@@ -297,41 +299,34 @@ function fetchTidesModel(lat, lon, onDone) {
   var url = 'https://marine-api.open-meteo.com/v1/marine?latitude=' + pts.map(function (p) { return p[0].toFixed(3); }).join(',') +
     '&longitude=' + pts.map(function (p) { return p[1].toFixed(3); }).join(',') +
     '&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea';
-  var xhr = new XMLHttpRequest();
-  xhr.onload = function () {
-    try {
-      if (xhr.status !== 200) { onDone(false); return; }
-      var all = JSON.parse(xhr.responseText);
-      if (!Array.isArray(all)) all = [all];
-      var best = null;
-      all.forEach(function (d, i) {
-        var m = d.minutely_15, h = d.hourly, list = [];
-        if (m && m.sea_level_height_msl && m.sea_level_height_msl.filter(function (v) { return v !== null; }).length > 96)
-          list = extremes(m.time, m.sea_level_height_msl);
-        if (list.length < 4 && h && h.sea_level_height_msl) list = extremes(h.time, h.sea_level_height_msl);
-        if (list.length < 2) return;
-        var km = distKm(lat, lon, d.latitude, d.longitude);
-        if (i === 0) km = 0;                      // the phone's own cell always wins
-        if (!best || km < best.km) best = { km: km, list: list, d: d };
-      });
-      if (!best) {
-        log('no sea within about 30 km');
-        best = { list: [], d: {} };
-      }
-      var brg = -1;   // which way the water is, from you to the sea point the tides come from
-      if (isFinite(best.d.latitude) && isFinite(best.d.longitude) && distKm(lat, lon, best.d.latitude, best.d.longitude) >= 1)
-        brg = bearingDeg(lat, lon, best.d.latitude, best.d.longitude);
-      var sea = isFinite(best.d.latitude) && isFinite(best.d.longitude) ? [best.d.latitude, best.d.longitude] : null;
-      var cache = { lat: lat, lon: lon, fetched: Date.now(), list: best.list, brg: brg, sea: sea, src: 'Open-Meteo' };
-      localStorage.setItem(TIDE_KEY, JSON.stringify(cache));
-      log('tides: ' + best.list.length + ' turning points (Open-Meteo)');
-      sendTides(cache);
-      onDone(true);
-    } catch (e) { log('tide parse ' + e); onDone(false); }
-  };
-  xhr.onerror = function () { onDone(false); };
-  xhr.open('GET', url);
-  xhr.send();
+  getText(url, function (txt) {
+    var all = JSON.parse(txt);
+    if (!Array.isArray(all)) all = [all];
+    var best = null;
+    all.forEach(function (d, i) {
+      var m = d.minutely_15, h = d.hourly, list = [];
+      if (m && m.sea_level_height_msl && m.sea_level_height_msl.filter(function (v) { return v !== null; }).length > 96)
+        list = extremes(m.time, m.sea_level_height_msl);
+      if (list.length < 4 && h && h.sea_level_height_msl) list = extremes(h.time, h.sea_level_height_msl);
+      if (list.length < 2) return;
+      var km = distKm(lat, lon, d.latitude, d.longitude);
+      if (i === 0) km = 0;                      // the phone's own cell always wins
+      if (!best || km < best.km) best = { km: km, list: list, d: d };
+    });
+    if (!best) {
+      log('no sea within about 30 km');
+      best = { list: [], d: {} };
+    }
+    var brg = -1;   // which way the water is, from you to the sea point the tides come from
+    if (isFinite(best.d.latitude) && isFinite(best.d.longitude) && distKm(lat, lon, best.d.latitude, best.d.longitude) >= 1)
+      brg = bearingDeg(lat, lon, best.d.latitude, best.d.longitude);
+    var sea = isFinite(best.d.latitude) && isFinite(best.d.longitude) ? [best.d.latitude, best.d.longitude] : null;
+    var cache = { lat: lat, lon: lon, fetched: Date.now(), list: best.list, brg: brg, sea: sea, src: 'Open-Meteo' };
+    localStorage.setItem(TIDE_KEY, JSON.stringify(cache));
+    log('tides: ' + best.list.length + ' turning points (Open-Meteo)');
+    sendTides(cache);
+    onDone(true);
+  }, function (why) { log('Open-Meteo tides: ' + why); onDone(false); });
 }
 
 // ---------------------------------------------------------------- official tide predictions
@@ -597,7 +592,7 @@ function refreshAll(force) {
     var decl = 0;
     try { decl = Math.round(wmm.declination(lat, lon, yr) * 10); } catch (e) {}
     send({ LAT: Math.round(lat * 1e4), LON: Math.round(lon * 1e4), DECL: decl }, function () {
-      updateClouds(false);
+      updateClouds();
       updateTides(lat, lon);
       refreshing = false;
     });
@@ -677,22 +672,27 @@ function useBatteryApi() {
   } catch (e) { sendPhoneBattery(true); }
 }
 
+// A city as the watch stores it (WorldCity in main.c), 28 bytes, little-endian: code[4], name[12],
+// latitude and longitude x100, offset now and after the next daylight-saving change (int16), when that is (int32).
+function cityBytes(id) {
+  var z = tz.zone(id), info = tz.zoneInfo(id, Date.now()), bytes = [], next = info.next | 0;
+  for (var c = 0; c < 4; c++) bytes.push(c < 3 && c < id.length ? id.charCodeAt(c) & 127 : 0);
+  for (var k = 0; k < 12; k++) bytes.push(k < z.name.length && k < 11 ? z.name.charCodeAt(k) & 127 : 0);
+  [z.lat * 100, z.lon * 100, info.off, info.off2].forEach(function (v) {
+    v = Math.round(v);
+    bytes.push(v & 255, (v >> 8) & 255);
+  });
+  return bytes.concat([next & 255, (next >>> 8) & 255, (next >>> 16) & 255, (next >>> 24) & 255]);
+}
+
 // World clocks: up to six cities, each with its offset now, its next daylight-saving change and the offset after.
 function sendWorld(s) {
   var ids = [s.WORLD1, s.WORLD2, s.WORLD3, s.WORLD4, s.WORLD5, s.WORLD6];
   var defs = ['LON', 'NYC', 'LAX', 'TYO', 'SYD', 'DXB'];
   var bytes = [];
-  function i16(v) { v = Math.round(v); bytes.push(v & 255, (v >> 8) & 255); }
   for (var i = 0; i < 6; i++) {
     var id = ids[i] === undefined ? defs[i] : ids[i];
-    var z = id && tz.zone(id);
-    if (!z) continue;
-    var info = tz.zoneInfo(id, Date.now());
-    for (var c = 0; c < 4; c++) bytes.push(c < 3 && c < id.length ? id.charCodeAt(c) & 127 : 0);
-    for (var k = 0; k < 12; k++) bytes.push(k < z.name.length && k < 11 ? z.name.charCodeAt(k) & 127 : 0);
-    i16(z.lat * 100); i16(z.lon * 100); i16(info.off); i16(info.off2);
-    var n = info.next | 0;
-    bytes.push(n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255);
+    if (id && tz.zone(id)) bytes = bytes.concat(cityBytes(id));
   }
   send({ WORLD: bytes.length ? bytes : [0] });
   sendCasio();
@@ -700,17 +700,11 @@ function sendWorld(s) {
 
 // The original Casio world-time cities, for the world screen and its map dots: two messages of up to 25.
 function sendCasio() {
-  var ids = tz.casio, now = Date.now();
+  var ids = tz.casio;
   for (var start = 0; start < ids.length; start += 25) {
     var bytes = [start, ids.length];
-    function i16(v) { v = Math.round(v); bytes.push(v & 255, (v >> 8) & 255); }
     for (var i = start; i < ids.length && i < start + 25; i++) {
-      var id = ids[i], z = tz.zone(id), info = tz.zoneInfo(id, now);
-      for (var c = 0; c < 4; c++) bytes.push(c < 3 ? id.charCodeAt(c) & 127 : 0);
-      for (var k = 0; k < 12; k++) bytes.push(k < z.name.length && k < 11 ? z.name.charCodeAt(k) & 127 : 0);
-      i16(z.lat * 100); i16(z.lon * 100); i16(info.off); i16(info.off2);
-      var n = info.next | 0;
-      bytes.push(n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255);
+      bytes = bytes.concat(cityBytes(ids[i]));
     }
     send({ CASIO: bytes });
   }
@@ -719,7 +713,9 @@ function sendCasio() {
 // Cloud cover: a world grid of 36 x 14 points (10 degrees apart), current cloud % from Open-Meteo,
 // every 6 hours while the setting is on. It asks for the whole world, never for your location.
 var CLOUD_KEY = 'clouds', CLOUD_MS = 6 * 3600 * 1000;
-function updateClouds(force) {
+var cloudsAsked = false;   // a request is on its way: starting up asks twice (settings, then location)
+function updateClouds() {
+  if (cloudsAsked) return;
   var s = settings();
   if (!(s.CLOUDS === true || s.CLOUDS === 1 || s.CLOUDS === '1')) return;
   var cache = null;
@@ -732,22 +728,18 @@ function updateClouds(force) {
   for (var r = 0; r < 14; r++) for (var c = 0; c < 36; c++) { la.push(75 - 10 * r); lo.push(-175 + 10 * c); }
   var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + la.join(',') + '&longitude=' + lo.join(',') +
     '&current=cloud_cover&cell_selection=nearest';
-  var xhr = new XMLHttpRequest();
-  xhr.onload = function () {
-    try {
-      var d = JSON.parse(xhr.responseText);
-      if (!Array.isArray(d) || d.length !== 504) { log('clouds: unexpected reply'); return; }
-      var grid = d.map(function (p) {
-        var v = p && p.current && p.current.cloud_cover;
-        return isFinite(v) ? Math.max(0, Math.min(255, Math.round(v * 2.55))) : 0;
-      });
-      localStorage.setItem(CLOUD_KEY, JSON.stringify({ at: Date.now(), grid: grid }));
-      send({ CLOUD_GRID: grid });
-    } catch (e) { log('clouds: ' + e); }
-  };
-  xhr.onerror = function () { log('clouds: network error'); };
-  xhr.open('GET', url);
-  xhr.send();
+  cloudsAsked = true;
+  getText(url, function (txt) {
+    cloudsAsked = false;
+    var d = JSON.parse(txt);
+    if (!Array.isArray(d) || d.length !== 504) { log('clouds: unexpected reply'); return; }
+    var grid = d.map(function (p) {
+      var v = p && p.current && p.current.cloud_cover;
+      return isFinite(v) ? Math.max(0, Math.min(255, Math.round(v * 2.55))) : 0;
+    });
+    localStorage.setItem(CLOUD_KEY, JSON.stringify({ at: Date.now(), grid: grid }));
+    send({ CLOUD_GRID: grid });
+  }, function (why) { cloudsAsked = false; log('clouds: ' + why); });
 }
 
 function sendSettings() {
@@ -776,7 +768,7 @@ function sendSettings() {
   send(msg);
   sendWorld(s);
   watchPhoneBattery();
-  updateClouds(true);
+  updateClouds();
 }
 
 // ---------------------------------------------------------------- magnetic model updates
@@ -857,7 +849,7 @@ function checkSchedule() {
     try { cache = JSON.parse(localStorage.getItem(TIDE_KEY)); } catch (e) {}
     if (here && cache && cache.sea) seaKm = distKm(here[0], here[1], cache.sea[0], cache.sea[1]);
     var out = presets.tick(settings(), new Date(), here, seaKm, distKm);
-    if (out) { localStorage.setItem('clay-settings', JSON.stringify(out)); log('schedule: preset ' + out.PRESET_ACTIVE); sendSettings(); }
+    if (out) { saveSettings(out); log('schedule: preset ' + out.PRESET_ACTIVE); sendSettings(); }
   } catch (e) { log('schedule: ' + e); }
 }
 
@@ -902,7 +894,7 @@ Pebble.addEventListener('showConfiguration', function () {
   for (var g = 1; g <= 9; g++) if (s['APP' + g]) picked = true;
   if (!picked && IS_APP) {
     defaultGrid(lockerApps()).forEach(function (a, k) { s['APP' + (k + 1)] = a.id; });
-    localStorage.setItem('clay-settings', JSON.stringify(s));
+    saveSettings(s);
   }
   clay.config.PRESETS.forEach(function (o, i) {
     var nm = s['PRESET_NAME' + (i + 1)];
@@ -918,14 +910,14 @@ Pebble.addEventListener('webviewclosed', function (e) {
   if (!e || !e.response) return;
   try { clay.getSettings(e.response); } catch (err) { log('settings not saved: ' + err); return; }   // also stores clay-settings
   if (settings().RESET) {   // back to the defaults: keep only the markers that stop old migrations re-running
-    localStorage.setItem('clay-settings', JSON.stringify({ DEFAULTS_V4: true, DEFAULTS_V6: true }));
+    saveSettings({ DEFAULTS_V4: true, DEFAULTS_V6: true });
     presets.reset();
     send({ RESET: 1 });
     log('settings reset to defaults');
   }
   try {   // presets: keep this one, save places, switch if another was picked
     var here = isFinite(lastLat) ? [lastLat, lastLon] : null;
-    localStorage.setItem('clay-settings', JSON.stringify(presets.afterSave(settings(), here)));
+    saveSettings(presets.afterSave(settings(), here));
   } catch (err) { log('presets: ' + err); }
   sendSettings();
   checkSchedule();   // a schedule just turned on (or changed) applies straight away, not at the next minute's check

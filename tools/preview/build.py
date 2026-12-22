@@ -11,7 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 os.chdir(ROOT)
 OUT = 'src/pkjs/preview.js'
 # The app mode and test headers are local files that must not change the result.
-FILES = sorted(glob.glob('src/c/*.c') + ['src/c/' + h for h in ('astro.h', 'gfx.h', 'map.h', 'gen_layout.h', 'gen_icons3d.h')] +
+FILES = sorted(glob.glob('src/c/*.c') + ['src/c/' + h for h in ('astro.h', 'gfx.h', 'map.h', 'gen_layout.h', 'gen_icons3d.h', 'gen_tzmap.h')] +
                glob.glob('resources/data/*.bin') + ['tools/preview/preview.c', 'tools/preview/build.py'])
 digest = hashlib.sha256(b''.join(open(f, 'rb').read() for f in FILES)).hexdigest()[:16]
 if '--check' in sys.argv:

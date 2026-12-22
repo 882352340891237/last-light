@@ -90,8 +90,11 @@ var RULES = {
   AU: function (y, std) { return [nthSunday(y, 9, 1) + 2 * H - std * 60000, nthSunday(y, 3, 1) + 3 * H - (std + 60) * 60000]; },
   // New Zealand: last Sunday of September 02:00 standard, first Sunday of April 03:00 daylight (Chatham same instants)
   NZ: function (y) { return [nthSunday(y, 8, -1) + 2 * H - 720 * 60000, nthSunday(y, 3, 1) + 3 * H - 780 * 60000]; },
-  // Chile: first Sunday of September 04:00 UTC to first Sunday of April 03:00 UTC (24:00 local)
-  CL: function (y) { return [nthSunday(y, 8, 1) + 4 * H, nthSunday(y, 3, 1) + 3 * H]; },
+  // Chile: the Sunday from the 2nd to the 8th of September 04:00 UTC to the same in April 03:00 UTC (24:00 local)
+  CL: function (y) {
+    function sunday(m) { return Date.UTC(y, m, 2 + (7 - new Date(Date.UTC(y, m, 2)).getUTCDay()) % 7); }
+    return [sunday(8) + 4 * H, sunday(3) + 3 * H];
+  },
   // Egypt (since 2023): last Friday of April 00:00 local to last Thursday of October 24:00 local
   EG: function (y) { return [lastWeekday(y, 3, 5) - 2 * H, lastWeekday(y, 9, 4) + 24 * H - 3 * H]; },
   // Israel: Friday before the last Sunday of March 02:00 local to last Sunday of October 02:00 local
