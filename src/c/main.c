@@ -125,9 +125,9 @@ enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_W
 #define DATA_VERSION 1
 
 static const Settings DEFAULT_SETTINGS = {
-  .cross = 1, .tla = 0, .tlb = 1, .sun_mid = 0, .hour_buzz = 0, .status_x = 0, .compass = 0, .compass_secs = 10, .map_style = 2, .map_proj = 0, .map_border = 0, .map_round = 0,
-  .relief = 2, .snow = 1, .twilight_line = 1, .rows = {3, 2, 1, 4}, .gest = {3, 0, 8, 4, 5, 2}, .tap_rows = 1, .view_secs = 60, .view_light = 1, .flick = {3}, .night = 4, .clouds = 0, .cloud_style = 0, .big_map = 0, .wrows = {20, 23, 21}, .pos_map = 0, .pos_time = 2, .tl1 = 0, .tl2 = 0, .tide_graph = 1, .feels = 0, .clock24 = 1, .vibe_bt = 1,
-  .second_off = 0, .second_off2 = 0, .second_next = 0, .step_goal = 10000, .sleep_goal = 480,
+  .cross = 1, .tla = 0, .tlb = 1, .sun_mid = 0, .hour_buzz = 0, .status_x = 0, .compass = 0, .compass_secs = 10, .map_style = 2, .map_proj = 0, .map_border = 0, .map_round = 1,
+  .relief = 2, .snow = 1, .twilight_line = 1, .rows = {1, 3, 2, 4}, .gest = {3, 0, 1, 4, 11 /* A_ROTATE */, 6}, .tap_rows = 1, .view_secs = 60, .view_light = 1, .flick = {0}, .night = 4, .clouds = 0, .cloud_style = 0, .big_map = 0, .wrows = {20, 23, 8 /* ROW_STATUS */}, .pos_map = 0, .pos_time = 2, .tl1 = 0, .tl2 = 0, .tide_graph = 1, .feels = 0, .clock24 = 1, .vibe_bt = 1,
+  .second_off = 0, .second_off2 = 0, .second_next = 0, .step_goal = 8000, .sleep_goal = 480,
   .app_start = 2 /* A_COMPASS */, .app_quit = 30, .date_l = 1 /* DP_WDAY */, .date_r = 3 /* DP_ISO */, .big_status = 1,
   .custom = {{1, 5, 7, 6}, {9, 10, 11, 12}, {13, 17, 14, 0}, {18, 8, 16, 0}},   // see IT_* in the custom rows section
 };
@@ -468,15 +468,18 @@ enum { ROW_EMPTY, ROW_SUN, ROW_WEATHER, ROW_TIDE, ROW_HEALTH, ROW_LAST_WEEK, ROW
 enum { WROW_CITY = 20, WROW_CITIES1, WROW_CITIES2, WROW_DST };   // extra rows only the world time screen offers
 // What row i shows. With a big or huge map the top-left battery, Bluetooth and heart rate have no room,
 // so unless a row already shows them, the lowest row becomes the status row (setting, on by default).
+// The status row has the highest priority: if you picked it for a row the map has taken, it moves to
+// the lowest row still showing instead of disappearing.
 static int row_shown(int i) {
-  if (!s_set.big_map || !s_set.big_status) return s_set.rows[i];
   int last = -1;
+  bool lost = false;
   for (int j = 0; j < 4; j++) {
-    if (s_row_cap[j] < 0) continue;
+    if (s_row_cap[j] < 0) { if (s_set.rows[j] == ROW_STATUS) lost = true; continue; }
     if (s_set.rows[j] == ROW_STATUS) return s_set.rows[i];
     if (last < 0 || s_row_cap[j] > s_row_cap[last]) last = j;
   }
-  return i == last ? ROW_STATUS : s_set.rows[i];
+  bool want = lost || (s_set.big_map && s_set.big_status);
+  return want && i == last ? ROW_STATUS : s_set.rows[i];
 }
 static bool s_cal_on;          // swipe-up calendar showing
 static AppTimer *s_cal_timer;
@@ -907,7 +910,7 @@ static void draw_compass(void) {
 }
 
 // ---------------------------------------------------------------- full-screen views (opened by taps and swipes)
-enum { A_NONE, A_WEEKS, A_COMPASS, A_WORLD, A_SUN, A_WEATHER, A_HEALTH, A_TIDES, A_CAL, A_APPS, A_BIGCOMPASS, A_N };   // A_APPS: app grid (app only)
+enum { A_NONE, A_WEEKS, A_COMPASS, A_WORLD, A_SUN, A_WEATHER, A_HEALTH, A_TIDES, A_CAL, A_APPS, A_BIGCOMPASS, A_ROTATE, A_N };   // A_ROTATE: the next view in turn   // A_APPS: app grid (app only)
 static uint8_t s_view;             // A_WORLD .. A_CAL while a view is open
 static AppTimer *s_view_timer;
 static int s_world_sel;
@@ -1233,7 +1236,13 @@ static const PopSlot SLOTS_RIGHT_ROB[] = {{0,70,85},{86,70,114},{0,53,80},{0,36,
 static const PopSlot SLOTS_HUGE[] = {{0,87,200},{0,70,56},{0,53,49},{176,53,24},{0,36,37},{164,36,36},{0,19,31},{167,19,33},{0,2,25},{172,2,28}};
 #define POP_H 15
 #define MAX_SLOTS 10
+// With no box, the item gets a 1 px outline in the opposite colour so it reads over any part of the map.
 static void pop_text(int id, const RowItem *it, int l, int cap) {
+  if (s_set.pop_style) {
+    g_gfx_force = s_set.pop_style == 2 ? C_WHITE : C_BLACK;
+    for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (dx || dy) item_draw_fg(id, it, l + dx, cap + dy, C_WHITE);
+    g_gfx_force = -1;
+  }
   if (s_set.pop_style == 2) item_draw_fg(id, it, l, cap, C_BLACK); else item_draw(id, it, l, cap);
 }
 static void draw_map_extras(int x0, int y0, int w, int h) {
@@ -1313,48 +1322,73 @@ static void draw_row_type(int cap, int r) {
   }
 }
 static int city_off_now(const WorldCity *k, time_t now) { return (k->next && now >= k->next) ? k->off2 : k->off; }
-// World view order for stepping with buttons: by UTC offset (west to east), then longitude.
-static int world_order(int *ord) {
+// The world time screen steps through time zones, one city each: the UTC offsets in force right now,
+// west to east, so a zone can appear or merge as daylight saving starts or ends somewhere. Your own
+// world clocks win their zone; otherwise the best-known city in it does. UTC itself isn't a city and
+// isn't a stop: Select jumps to it, and stepping from it carries on into the zones either side.
+static const char FAME[] = "LONNYCPARTYOLAXHKGSYDDXBSINMOWBJSCHIDELBKKRIOCAIMEXROMBERMADSELLISATHHNLJRSYVRTPESTOKHITHRDENSCLWLGADLANCYHZKBLKTMDACRGNJEDGUMNOUYYTYEAFENRAIPPG";
+static int fame(const WorldCity *k) {
+  for (int i = 0; FAME[i]; i += 3) if (strncmp(FAME + i, k->code, 3) == 0) return i / 3;
+  return 99;
+}
+static bool s_world_utc;   // showing UTC (Select) rather than a city
+static const WorldCity UTC_CITY = {"UTC", "UTC", 5148, 0, 0, 0, 0};
+static int world_zones(int *rep) {   // one city per current offset, sorted west to east; returns how many
   time_t now = time(NULL);
-  int n = world_count();
-  for (int i = 0; i < n; i++) ord[i] = i;
-  for (int i = 1; i < n; i++) {   // insertion sort, n is at most 55
-    int v = ord[i], j = i - 1;
-    const WorldCity *a = world_city(v);
-    while (j >= 0) {
-      const WorldCity *b = world_city(ord[j]);
-      int ob = city_off_now(b, now), oa = city_off_now(a, now);
-      if (ob < oa || (ob == oa && b->lon_e2 <= a->lon_e2)) break;
-      ord[j + 1] = ord[j]; j--;
-    }
-    ord[j + 1] = v;
+  int n = world_count(), nz = 0, zo[6 + CASIO_MAX];
+  for (int i = 0; i < n; i++) {
+    const WorldCity *k = world_city(i);
+    if (strncmp(k->code, "UTC", 3) == 0) continue;
+    int o = city_off_now(k, now), z = -1;
+    for (int j = 0; j < nz; j++) if (zo[j] == o) z = j;
+    if (z < 0) { zo[nz] = o; rep[nz++] = i; continue; }
+    bool mine = rep[z] < s_world.n;   // your own clocks come first in the list and keep their zone
+    if (!mine && i >= s_world.n && fame(k) < fame(world_city(rep[z]))) rep[z] = i;
   }
-  return n;
+  for (int i = 1; i < nz; i++) {   // insertion sort by offset
+    int v = rep[i], o = zo[i], j = i - 1;
+    while (j >= 0 && zo[j] > o) { zo[j + 1] = zo[j]; rep[j + 1] = rep[j]; j--; }
+    zo[j + 1] = o; rep[j + 1] = v;
+  }
+  return nz;
 }
+static const WorldCity *world_shown(void) {
+  if (s_world_utc) return &UTC_CITY;
+  return s_world_sel < world_count() ? world_city(s_world_sel) : NULL;
+}
+// d = 1 one zone east, -1 one zone west (wrapping round); always to a different offset.
 static void world_step(int d) {
-  int ord[6 + CASIO_MAX], n = world_order(ord), k = 0;
-  if (!n) return;
-  for (int i = 0; i < n; i++) if (ord[i] == s_world_sel) k = i;
-  s_world_sel = ord[(k + d + n) % n];
+  int rep[6 + CASIO_MAX], nz = world_zones(rep);
+  if (!nz) return;
+  time_t now = time(NULL);
+  const WorldCity *c = world_shown();
+  int cur = c ? city_off_now(c, now) : 0, pick = -1;
+  for (int j = 0; j < nz; j++) {
+    int o = city_off_now(world_city(rep[j]), now);
+    if (d > 0 && o > cur) { pick = j; break; }
+    if (d < 0 && o < cur) pick = j;
+  }
+  if (pick < 0) pick = d > 0 ? 0 : nz - 1;   // past the date line: wrap round
+  s_world_sel = rep[pick]; s_world_utc = false;
 }
-// Start on a city in your own time zone: one of your world clocks if any match, else an original Casio city.
+// Start on your own time zone's city.
 static void world_to_local(void) {
   time_t now = time(NULL);
-  int loc = localtime(&now)->tm_gmtoff / 60, n = world_count();
-  for (int i = 0; i < n; i++) if (city_off_now(world_city(i), now) == loc) { s_world_sel = i; return; }
+  int loc = localtime(&now)->tm_gmtoff / 60, rep[6 + CASIO_MAX], nz = world_zones(rep);
+  s_world_utc = false;
+  for (int j = 0; j < nz; j++) if (city_off_now(world_city(rep[j]), now) == loc) { s_world_sel = rep[j]; return; }
 }
-static void world_to_code(const char *code) {
-  for (int i = 0; i < world_count(); i++) if (strncmp(world_city(i)->code, code, 3) == 0) { s_world_sel = i; return; }
-}
+static void world_to_utc(void) { s_world_utc = true; }
 static void draw_world_view(void) {
   // big map, then the city's time and date in the usual box, then the city and the other cities
   time_t now = time(NULL);
   int n = world_count();
   if (s_world_sel >= n) s_world_sel = 0;
-  const WorldCity *c = n ? world_city(s_world_sel) : NULL;
+  const WorldCity *c = n ? world_shown() : NULL;
   g_map_npts = 0;
-  for (int i = 0; i < n; i++) {   // every city dotted, so you can see where the next ones are
-    const WorldCity *k = world_city(i);
+  int rep[6 + CASIO_MAX], nz = world_zones(rep);
+  for (int j = 0; j < nz; j++) {   // one dot per time zone's city, so you can see where the next ones are
+    const WorldCity *k = world_city(rep[j]);
     s_pts[2 * g_map_npts] = k->lat_e2; s_pts[2 * g_map_npts + 1] = k->lon_e2; g_map_npts++;
   }
   g_map_pts = s_pts;
@@ -1385,19 +1419,19 @@ static void draw_world_view(void) {
   }
   // three rows below: the city line, then two picked in settings (other cities, daylight saving, or any face row)
   int others[5], no = 0;
-  for (int i = 0; i < s_world.n && no < 5; i++) if (i != s_world_sel) others[no++] = i;   // the chosen cities
+  for (int i = 0; i < s_world.n && no < 5; i++) if (i != s_world_sel || s_world_utc) others[no++] = i;   // the chosen cities
   const int caps[3] = {BIG_H + BOX_H + 2, BIG_H + BOX_H + 2 + ROW_H, BIG_H + BOX_H + 2 + 2 * ROW_H};
   for (int row = 0; row < 3; row++) {
     int r = row == 0 ? WROW_CITY : s_set.wrows[row], cap = caps[row];
-    if (r == WROW_DST) { lr(cap, dst, "", C_LGREY, C_LGREY); continue; }
+    if (r == WROW_DST) { lr(cap, dst, "", C_WHITE, C_WHITE); continue; }
     if (r == WROW_CITY) {   // long names: drop "UTC", then the difference, so nothing overlaps
       const char *rt = b;
       int room = (R - P) * 4 - gfx_text_width_q(FONT_ROW, c->name) - 6 * 4;
       if (gfx_text_width_q(FONT_ROW, rt) > room) rt = b + 3;
       if (gfx_text_width_q(FONT_ROW, rt) > room) { char *sp = strchr(b + 3, ' '); if (sp) *sp = 0; }
-      lr(cap, c->name, rt, C_WHITE, C_LGREY); continue;
+      lr(cap, c->name, rt, C_WHITE, C_WHITE); continue;
     }
-    if (r == ROW_WXGRAPH2 && row < 2) { draw_wx_graph_row(cap, true); row++; continue; }
+    if (r == ROW_WXGRAPH2 && row < 2 && s_set.wrows[row + 1] != ROW_STATUS) { draw_wx_graph_row(cap, true); row++; continue; }
     if (r != WROW_CITIES1 && r != WROW_CITIES2) { draw_row_type(cap, r); continue; }
     for (int col = 0; col < 2; col++) {
       int j = (r == WROW_CITIES2 ? 2 : 0) + col;
@@ -1411,8 +1445,8 @@ static void draw_world_view(void) {
       if (s_set.clock24) snprintf(tb, sizeof tb, "%02d:%02d", q->tm_hour, q->tm_min);
       else snprintf(tb, sizeof tb, "%2d:%02d", q->tm_hour % 12 ? q->tm_hour % 12 : 12, q->tm_min);
       int x0 = col ? 103 : P, x1 = col ? R : 97;
-      gfx_text(FONT_ROW, x0 * 4, cap, nm, C_LGREY);
-      gfx_text(FONT_ROW, x1 * 4 - gfx_text_width_q(FONT_ROW, tb), cap, tb, C_LGREY);
+      gfx_text(FONT_ROW, x0 * 4, cap, nm, C_WHITE);
+      gfx_text(FONT_ROW, x1 * 4 - gfx_text_width_q(FONT_ROW, tb), cap, tb, C_WHITE);
     }
   }
 }
@@ -1916,7 +1950,7 @@ static void canvas_update(Layer *layer, GContext *ctx) {
     if (r == ROW_WXGRAPH2) {
       int nx = -1;
       for (int j = 0; j < 4; j++) if (caps[j] >= 0 && caps[j] > caps[i] && caps[j] - caps[i] <= 18) nx = j;
-      if (nx >= 0 && nx > i) { draw_wx_graph_row(caps[i], true); i = nx; continue; }
+      if (nx >= 0 && nx > i && row_shown(nx) != ROW_STATUS) { draw_wx_graph_row(caps[i], true); i = nx; continue; }   // never over the status row
     }
     draw_row_type(caps[i], r);
   }
@@ -2032,7 +2066,16 @@ static void view_off(void *ctx) {
   light_enable(false);   // hand the backlight back to the system
   layer_mark_dirty(s_canvas);
 }
+static void close_all(void);
+// "Rotate through all views": each use opens the next view in this order; after the last, back to the face.
+static const uint8_t ROTATION[] = {A_WORLD, A_CAL, A_SUN, A_WEATHER, A_HEALTH, A_TIDES, A_BIGCOMPASS};
+static int rotate_next(void) {
+  int n = sizeof ROTATION, k = -1;
+  for (int i = 0; i < n; i++) if (s_view == ROTATION[i]) k = i;
+  return k + 1 < n ? ROTATION[k + 1] : A_NONE;
+}
 static void open_view(int a) {
+  if (a == A_ROTATE) { a = rotate_next(); if (a == A_NONE) { close_all(); return; } }
   if (a == A_WEEKS) { show_calendar(); return; }
   if (a == A_COMPASS) { show_compass(); return; }
   if (a <= A_NONE || a >= A_N) return;
@@ -2048,7 +2091,7 @@ static void open_view(int a) {
       if (compass_service_peek(&h) == 0) { s_heading = h; s_have_heading = true; }
     }
   }
-  if (s_view == A_BIGCOMPASS && a != A_BIGCOMPASS) view_off(NULL);
+  if (s_view == A_BIGCOMPASS && a != A_BIGCOMPASS) { if (s_view_timer) app_timer_cancel(s_view_timer); view_off(NULL); }
   s_view = a;
   uint32_t ms = (s_set.view_secs ? s_set.view_secs : 60) * 1000;
   if (s_set.view_light) light_enable(true);
@@ -2073,6 +2116,7 @@ static void app_quit_kick(void) {
 }
 static void tap_handler(AccelAxisType axis, int32_t dir) {
   app_quit_kick();
+  if (s_set.flick[0] == A_ROTATE) { open_view(A_ROTATE); return; }   // each flick moves on to the next view
   if (s_view || s_compass_on || s_cal_on) { close_all(); return; }
   open_view(s_set.flick[0]);
 }
@@ -2113,7 +2157,8 @@ static void touch_handler(const TouchEvent *e, void *ctx) {
     // swipes that open views start at the edge they move away from (within EDGE px, to be forgiving)
     if (dy < 0 ? y0 >= 228 - EDGE : y0 < EDGE) g = dy < 0 ? 2 : 3;
   } else if (abs(dx) >= 30 && abs(dy) < abs(dx)) {
-    if (s_view == A_WORLD && world_count()) {   // stepping between cities works from anywhere
+    bool edge = dx < 0 ? x0 >= 200 - EDGE : x0 < EDGE;
+    if (s_view == A_WORLD && world_count() && !(edge && s_set.gest[dx < 0 ? 4 : 5])) {   // stepping between cities works from anywhere but a set edge swipe
       world_step(dx < 0 ? 1 : -1);   // same west-to-east order as the app's Up and Down
       open_view(A_WORLD);
       return;
@@ -2171,7 +2216,7 @@ static void sanitise_settings(void) {
   s_set.twilight_line = clampi(s_set.twilight_line, 0, 2, 2);   // 2 = auto: on for the no-colour map
   static const uint8_t def_rows[4] = {ROW_TIDE, ROW_WEATHER, ROW_SUN, ROW_HEALTH};
   for (int i = 0; i < 4; i++) s_set.rows[i] = clampi(s_set.rows[i], 0, ROW_N - 1, def_rows[i]);
-  static const uint8_t def_g[6] = {A_WORLD, A_NONE, A_CAL, A_SUN, A_WEATHER, A_COMPASS};
+  static const uint8_t def_g[6] = {A_WORLD, A_NONE, A_WEEKS, A_SUN, A_ROTATE, A_HEALTH};
   for (int i = 0; i < 6; i++) s_set.gest[i] = clampi(s_set.gest[i], 0, A_N - 1, def_g[i]);
   s_set.tap_rows = clampi(s_set.tap_rows, 0, 1, 1);
   s_set.view_secs = clampi(s_set.view_secs, 5, 120, 60);
@@ -2446,7 +2491,7 @@ static void show_screen(int a) {
 // On the world time screen only, Up and Down step west and east through the cities, and Select jumps to London.
 static void up_click(ClickRecognizerRef r, void *c) { app_quit_kick(); if (s_view == A_WORLD) { world_step(-1); open_view(A_WORLD); } }
 static void down_click(ClickRecognizerRef r, void *c) { app_quit_kick(); if (s_view == A_WORLD) { world_step(1); open_view(A_WORLD); } }
-static void select_click(ClickRecognizerRef r, void *c) { app_quit_kick(); if (s_view == A_WORLD) { world_to_code("LON"); open_view(A_WORLD); } }
+static void select_click(ClickRecognizerRef r, void *c) { app_quit_kick(); if (s_view == A_WORLD) { world_to_utc(); open_view(A_WORLD); } }
 static void back_click(ClickRecognizerRef r, void *c) {
   if (current_screen() != A_NONE) show_screen(A_NONE); else window_stack_pop(true);
 }

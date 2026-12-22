@@ -78,9 +78,10 @@ static inline uint8_t *px_ptr(int x, int y) {
   return &ri.data[x];
 }
 
+int g_gfx_force = -1;   // when 0..255, everything drawn uses this one colour (outlines behind text)
 void gfx_pixel(int x, int y, uint8_t c) {
   uint8_t *p = px_ptr(x, y);
-  if (p) *p = c;
+  if (p) *p = g_gfx_force >= 0 ? (uint8_t)g_gfx_force : c;
 }
 
 uint8_t gfx_get(int x, int y) {
@@ -168,7 +169,7 @@ int gfx_text(int font, int x_q, int cap_y, const char *s, uint8_t colour) {
           int a = (d[y * rb + (x >> 2)] >> (6 - 2 * (x & 3))) & 3;
           if (!a) continue;
           uint8_t *p = px_ptr(gx + x, gy + y);
-          if (p) *p = gfx_blend(*p, colour, a);
+          if (p) *p = g_gfx_force >= 0 ? (a >= 2 ? (uint8_t)g_gfx_force : *p) : gfx_blend(*p, colour, a);
         }
       }
     }

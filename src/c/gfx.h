@@ -24,6 +24,7 @@ void gfx_icon_tinted(int id, int x, int y, uint8_t tint);   // every visible pix
 int gfx_icon_w(int id);
 int gfx_icon_h(int id);
 
+extern int g_gfx_force;   // >= 0: every pixel drawn takes this colour (for outlines)
 void gfx_pixel(int x, int y, uint8_t c);
 uint8_t gfx_get(int x, int y);
 void gfx_hline(int x0, int x1, int y, uint8_t c);

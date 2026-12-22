@@ -25,7 +25,7 @@ var TL_OPTIONS = [{ label: 'Watch battery', value: '0' }, { label: 'Watch batter
 var ACTIONS = [
   { label: 'Nothing', value: '0' }, { label: 'World clocks (big map)', value: '3' }, { label: 'Calendar', value: '8' },
   { label: 'Last, this and next week', value: '1' }, { label: 'Sun and moon', value: '4' }, { label: 'Weather', value: '5' },
-  { label: 'Health', value: '6' }, { label: 'Tides', value: '7' }, { label: 'Compass', value: '2' }, { label: 'Full-screen compass', value: '10' }, { label: 'App grid (Last Light app only)', value: '9' }];
+  { label: 'Health', value: '6' }, { label: 'Tides', value: '7' }, { label: 'Compass', value: '2' }, { label: 'Full-screen compass', value: '10' }, { label: 'App grid (Last Light app only)', value: '9' }, { label: 'Rotate through all views', value: '11' }];
 var CITY_OPTIONS = [{ label: 'None', value: '' }].concat(TZ_OPTIONS.filter(function (o) { return o.value !== 'UTC'; }));
 
 var CONFIG = [
@@ -76,9 +76,9 @@ var CONFIG = [
       { type: 'select', messageKey: 'POS_MAP', label: 'Map position (top to bottom)', defaultValue: '0', options: POS },
       { type: 'select', messageKey: 'POS_TIME', label: 'Time position (top to bottom)', defaultValue: '2', options: POS,
         description: 'The four rows below fill the other places, in order.' },
-      { type: 'select', messageKey: 'ROW1', label: 'Row 1', defaultValue: '3', options: ROWS },
-      { type: 'select', messageKey: 'ROW2', label: 'Row 2', defaultValue: '2', options: ROWS },
-      { type: 'select', messageKey: 'ROW3', label: 'Row 3', defaultValue: '1', options: ROWS },
+      { type: 'select', messageKey: 'ROW1', label: 'Row 1', defaultValue: '1', options: ROWS },
+      { type: 'select', messageKey: 'ROW2', label: 'Row 2', defaultValue: '3', options: ROWS },
+      { type: 'select', messageKey: 'ROW3', label: 'Row 3', defaultValue: '2', options: ROWS },
       { type: 'select', messageKey: 'ROW4', label: 'Row 4', defaultValue: '4', options: ROWS },
       { type: 'select', messageKey: 'TLA', label: 'Top-left first line', defaultValue: '0', options: TL_OPTIONS },
       { type: 'select', messageKey: 'TLB', label: 'Top-left second line', defaultValue: '1', options: TL_OPTIONS,
@@ -111,7 +111,7 @@ var CONFIG = [
         options: [{ label: 'Only on the no-colour map', value: '2' }, { label: 'Always', value: '1' }, { label: 'Never', value: '0' }] },
       { type: 'select', messageKey: 'MAP_BORDER', label: 'Border', defaultValue: '0',
         options: [{ label: 'None', value: '0' }, { label: 'White', value: '1' }, { label: 'Grey', value: '2' }] },
-      { type: 'toggle', messageKey: 'MAP_ROUND', label: 'Rounded corners', defaultValue: false }
+      { type: 'toggle', messageKey: 'MAP_ROUND', label: 'Rounded corners', defaultValue: true }
     ]
   },
   {
@@ -130,7 +130,7 @@ var CONFIG = [
       { type: 'select', messageKey: 'POP_ORDER', label: 'Fill order', defaultValue: '0',
         options: [{ label: 'Bottom to top, left to right', value: '0' }, { label: 'Bottom to top, right to left', value: '1' }, { label: 'Left stack first, then the rest', value: '2' }, { label: 'Right stack first, then the rest', value: '3' }] },
       { type: 'select', messageKey: 'POP_STYLE', label: 'Pop-up look', defaultValue: '0',
-        options: [{ label: 'Black box', value: '0' }, { label: 'No box, white text', value: '1' }, { label: 'No box, black text', value: '2' }] },
+        options: [{ label: 'Black box', value: '0' }, { label: 'No box: white with a black outline', value: '1' }, { label: 'No box: black with a white outline', value: '2' }] },
       { type: 'toggle', messageKey: 'POP_JOIN', label: 'Join neighbouring pop-ups into one black block', defaultValue: false,
         description: 'Off keeps the 2 px gap of the rows between them.' },
     ]
@@ -178,7 +178,7 @@ var CONFIG = [
     type: 'section',
     items: [
       { type: 'heading', defaultValue: 'Health' },
-      { type: 'slider', messageKey: 'STEP_GOAL', label: 'Steps target', defaultValue: 10000, min: 2000, max: 30000, step: 500 },
+      { type: 'slider', messageKey: 'STEP_GOAL', label: 'Steps target', defaultValue: 8000, min: 2000, max: 30000, step: 500 },
       { type: 'slider', messageKey: 'SLEEP_GOAL', label: 'Sleep target (hours)', defaultValue: 8, min: 4, max: 12, step: 0.25 }
     ]
   },
@@ -198,7 +198,7 @@ var CONFIG = [
     type: 'section',
     items: [
       { type: 'heading', defaultValue: 'Wrist flick' },
-      { type: 'select', messageKey: 'FLICK1', label: 'Flicking your wrist opens', defaultValue: '3',
+      { type: 'select', messageKey: 'FLICK1', label: 'Flicking your wrist opens', defaultValue: '0',
         description: 'Flick again to close it. Set to Nothing to turn flicks off.', options: ACTIONS },
       { type: 'select', messageKey: 'VIEW_SECS', label: 'Views stay open for', defaultValue: '60',
         description: 'Watch faces get no buttons, so Back can\'t close it: flick again, or wait.',
@@ -222,10 +222,10 @@ var CONFIG = [
       { type: 'select', messageKey: 'G_TAPMAP', label: 'Tap the map', defaultValue: '3', options: ACTIONS },
       { type: 'select', messageKey: 'G_TAPTIME', label: 'Tap the time', defaultValue: '0', options: ACTIONS },
       { type: 'toggle', messageKey: 'TAP_ROWS', label: 'Tap a row to open its full view', defaultValue: true },
-      { type: 'select', messageKey: 'G_UP', label: 'Swipe up', defaultValue: '8', options: ACTIONS },
-      { type: 'select', messageKey: 'G_DOWN', label: 'Swipe down', defaultValue: '4', options: ACTIONS },
-      { type: 'select', messageKey: 'G_LEFT', label: 'Swipe left', defaultValue: '5', options: ACTIONS },
-      { type: 'select', messageKey: 'G_RIGHT', label: 'Swipe right', defaultValue: '2', options: ACTIONS }
+      { type: 'select', messageKey: 'G_UP', label: 'Swipe up from the bottom edge', defaultValue: '1', options: ACTIONS },
+      { type: 'select', messageKey: 'G_DOWN', label: 'Swipe down from the top edge', defaultValue: '4', options: ACTIONS },
+      { type: 'select', messageKey: 'G_LEFT', label: 'Swipe left from the right edge', defaultValue: '11', options: ACTIONS },
+      { type: 'select', messageKey: 'G_RIGHT', label: 'Swipe right from the left edge', defaultValue: '6', options: ACTIONS }
     ]
   },
   {
@@ -234,7 +234,7 @@ var CONFIG = [
       { type: 'heading', defaultValue: 'World clocks' },
       { type: 'text', defaultValue: 'The world time screen\'s first row always shows the city, its UTC offset and the difference from you.' },
       { type: 'select', messageKey: 'WROW2', label: 'World time screen: row 2', defaultValue: '23', options: WROWS },
-      { type: 'select', messageKey: 'WROW3', label: 'World time screen: row 3', defaultValue: '21', options: WROWS },
+      { type: 'select', messageKey: 'WROW3', label: 'World time screen: row 3', defaultValue: '8', options: WROWS },
       { type: 'select', messageKey: 'WORLD1', label: 'City 1', defaultValue: 'LON', options: CITY_OPTIONS },
       { type: 'select', messageKey: 'WORLD2', label: 'City 2', defaultValue: 'NYC', options: CITY_OPTIONS },
       { type: 'select', messageKey: 'WORLD3', label: 'City 3', defaultValue: 'LAX', options: CITY_OPTIONS },

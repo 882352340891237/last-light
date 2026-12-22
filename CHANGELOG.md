@@ -71,6 +71,16 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - The world time screen opens on a city in your own time zone.
 - In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
 
+## v0.6.7 (22 December 2026)
+
+- **World time:** stepping shows one city per time zone (the offsets in force now, so zones follow daylight saving), always moving one zone west or east. Your own world clocks win their zone, otherwise the best-known city does. Select jumps to UTC, which isn't a stop when stepping. The text under the time is white, and the bottom row now shows battery, Bluetooth and heart rate by default.
+- **Rotate through all views:** a new choice for the flick, taps and swipes. Each use opens the next view (world clocks, calendar, sun and moon, weather, health, tides, compass), then goes back to the face. It's the default for swipe left.
+- **Swipe settings** now say which edge each swipe starts from.
+- **Battery row first:** if a map size takes away the row you picked for battery, Bluetooth and heart rate, it moves to the lowest row still showing. A two-row weather graph never covers it.
+- **Map pop-ups without a box** get a 1 px outline in the opposite colour, so they read over any part of the map.
+- **New defaults** (new installs and after a reset): rows sun, tides, weather, health; rounded map corners; 8000 steps; no wrist flick; swipe up for the weeks, left to rotate, right for health.
+- **Presets have their own looks:** Work (big map, the weeks, pop-ups up the left), Travel (huge Robinson with battery and heart pop-ups) and Beach (tides first, weather graph, daylight left) start from these the first time they're opened and after a reset. Presets you've already saved keep your values.
+
 ## v0.6.6 (22 December 2026)
 
 - **App grid:** with no apps picked, it fills with the first nine watch apps in the order the Pebble app lists them (no longer sorted by name), and the settings page now shows those nine so they can be changed. The order is logged so it can be checked against the watch's app menu.

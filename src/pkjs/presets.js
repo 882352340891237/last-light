@@ -6,6 +6,15 @@
 
 var GLOBAL = /^(PRESET_|SCHED_|R[1-4]_|SAVE_WORK|SAVE_HOME|RESET$)/;   // page items that belong to all presets
 var NAMES = ['Main', 'Work', 'Travel', 'Beach'];
+// Starting looks for the other presets: the first time one is opened (and after a reset) it starts as a
+// copy of the current settings with these changes. A preset you've already saved keeps your values.
+var STARTS = {
+  2: { BIG_MAP: '1', BIG_STATUS: false, POS_TIME: '1', ROW1: '5', ROW2: '6', ROW3: '7', POP_ORDER: '2',   // Work: weeks, pop-ups up the left
+       MAP_ITEM1: '1', MAP_ITEM2: '5', MAP_ITEM3: '9', MAP_ITEM4: '6' },
+  3: { BIG_MAP: '2', MAP_PROJ: '1', BIG_STATUS: false, ROW2: '2',                                             // Travel: huge Robinson
+       MAP_ITEM1: '1', MAP_ITEM2: '3', MAP_ITEM3: '6', MAP_ITEM4: '5' },
+  4: { ROW1: '3', ROW2: '2', ROW3: '9', ROW4: '1', SUN_MID: '1' }                                              // Beach: tides first
+};
 var PLACE_KM = 1;       // "at work" / "at home" within this distance
 var COAST_KM = 3;       // "near the coast": this close to the water the tides use
 
@@ -30,6 +39,7 @@ function strip(s, keepGlobal) {   // the page values that belong to one preset
 function activate(p, n, page) {
   p.snaps[p.active] = strip(page, false);
   var next = p.snaps[n] ? JSON.parse(JSON.stringify(p.snaps[n])) : strip(page, false);   // a new preset starts as a copy
+  if (!p.snaps[n] && STARTS[n]) Object.keys(STARTS[n]).forEach(function (k) { next[k] = STARTS[n][k]; });   // plus its own look
   var shared = strip(page, true);
   Object.keys(shared).forEach(function (k) { next[k] = shared[k]; });
   next.PRESET_ACTIVE = String(n);
@@ -99,4 +109,6 @@ function tick(page, now, here, seaKm, distKm) {
   return out;
 }
 
-module.exports = { afterSave: afterSave, tick: tick, names: NAMES, load: load };
+// After a reset: forget the presets' saved values (so they start fresh with their own looks), keep the saved places.
+function reset() { var p = load(); save({ active: 1, snaps: {}, places: p.places }); }
+module.exports = { afterSave: afterSave, tick: tick, names: NAMES, load: load, reset: reset };

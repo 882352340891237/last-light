@@ -867,6 +867,7 @@ Pebble.addEventListener('webviewclosed', function (e) {
   try { clay.getSettings(e.response); } catch (err) { log('settings not saved: ' + err); return; }   // also stores clay-settings
   if (settings().RESET) {   // back to the defaults: keep only the markers that stop old migrations re-running
     localStorage.setItem('clay-settings', JSON.stringify({ DEFAULTS_V4: true, DEFAULTS_V6: true }));
+    presets.reset();
     send({ RESET: 1 });
     log('settings reset to defaults');
   }
