@@ -71,6 +71,10 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - The world time screen opens on a city in your own time zone.
 - In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
 
+## v0.6.9 (22 December 2026)
+
+- Updating from an older version keeps your look. Settings you never changed now stay at the old defaults instead of switching to the new ones when you first press Save: rows, rounded map corners, step goal, flick, swipes, world time rows, and the app opening on the face. The battery row isn't added to a big map you already had.
+
 ## v0.6.8 (22 December 2026)
 
 - Map pop-ups: new "Smart" fill order (the default): one per line up the left side, widest at the bottom, then along the bottom, then up the right. Each item keeps a place wide enough for its widest value, so nothing jumps around when a number grows. New "Up both sides" order.

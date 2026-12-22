@@ -26,6 +26,18 @@ function log(m) { console.log('[last-light] ' + m); }
 
 function migrateSettings() {   // version 1 had a row order and a two-week calendar switch
   var s = settings();
+  var oldInstall = !!s.DEFAULTS_V4;   // set by every version since 0.4.0, so this phone ran an older one
+  // 0.6.8: the defaults changed, but someone updating keeps the look they had. Any setting they never
+  // touched still holds the old default on the watch, so pin it on the settings page too; otherwise a
+  // first Save would quietly switch their layout. (Applies once, only to installs from before 0.6.)
+  if (oldInstall && !s.DEFAULTS_V8 && !s.DEFAULTS_V6) {
+    var was = { MAP_ROUND: false, ROW1: '3', ROW2: '2', ROW3: '1', STEP_GOAL: 10000, FLICK1: '3', APP_START: '0',
+                G_UP: '8', G_LEFT: '5', G_RIGHT: '2', WROW2: '21', WROW3: '22', BIG_STATUS: false };
+    Object.keys(was).forEach(function (k) { if (s[k] === undefined || k === 'BIG_STATUS') s[k] = was[k]; });
+    if (s.BIG_MAP === true || s.BIG_MAP === false) s.BIG_MAP = s.BIG_MAP ? '1' : '0';   // was an on/off switch
+    s.DEFAULTS_V6 = true;   // its once-only changes (app opens on the compass, new world rows) are new-install defaults now
+  }
+  if (!s.DEFAULTS_V8) { s.DEFAULTS_V8 = true; localStorage.setItem('clay-settings', JSON.stringify(s)); }
   // 21 Dec 2026: the atlas look and the twilight line became the defaults; apply them once to existing setups
   if (!s.DEFAULTS_V4) {
     s.MAP_STYLE = '2'; s.TWILIGHT_LINE = '1'; s.DEFAULTS_V4 = true;
