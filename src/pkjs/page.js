@@ -202,8 +202,11 @@ module.exports = function () {
 
     // ------------------------------------------------------------ page furniture
     var css = document.createElement('style');
-    css.textContent = 'body{background:#0b0d10;padding-bottom:84px}form.inputs{max-width:560px;margin:0 auto}' +
-      'button{font:inherit;color:inherit;margin:0;min-width:0;text-transform:none;box-shadow:none}' +
+    css.textContent = 'html body{background:#0b0d10;padding-bottom:84px;overflow-x:hidden}form.inputs{max-width:560px;margin:0 auto}' +
+      // Clay's own buttons are at least 12rem wide, in capitals and with a margin. In the real Pebble app its style
+      // sheet can come after this one, so these must win whatever the order (else the page is wider than the phone).
+      'button[data-a]{min-width:0!important;max-width:100%;margin:0!important;text-transform:none!important;font-family:inherit!important;letter-spacing:normal!important;box-shadow:none}' +
+      'button{font:inherit;color:inherit}' +
       '[data-a]{cursor:pointer;-webkit-tap-highlight-color:rgba(255,255,255,.15)}button:focus-visible,[tabindex]:focus-visible{outline:3px solid #ffeaa8;outline-offset:2px}' +
       '#main-form .hide,.ll-hide,.ll-off,.component-submit{display:none!important}' +
       '.ll-top{padding:4px 0 6px;text-align:center}.ll-tabs{display:-webkit-flex;display:flex;gap:6px;margin:4px 0 16px}' +
@@ -247,6 +250,19 @@ module.exports = function () {
     form.insertBefore(top, form.firstChild);
     var mini = el('ll-mini', '<div class="v"><div class="f"></div></div><div class="t"></div>'), bar = el('ll-bar', '<span role="status"></span><button type="button" class="go" data-a="save">Save</button>');
     document.body.appendChild(mini); document.body.appendChild(bar);
+    // Some web views lay the page out wider than the screen. Then keep it, and the bars fixed to it, as wide as what shows.
+    function fit() {
+      var v = window.visualViewport, root = document.documentElement, w;
+      root.style.width = fitCss.textContent = '';
+      w = v ? Math.floor(v.width) : 0;
+      if (!w || w >= root.clientWidth - 1) return;
+      root.style.width = w + 'px';
+      fitCss.textContent = '.ll-bar,.ll-mini,.shade{right:auto!important;width:' + w + 'px}';
+    }
+    var fitCss = document.createElement('style');
+    document.head.appendChild(fitCss);
+    fit();
+    window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
 
     // ------------------------------------------------------------ widgets
     function after(prev, w) { prev.parentNode.insertBefore(w, prev.nextSibling); return w; }
