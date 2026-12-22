@@ -74,6 +74,7 @@ typedef struct {
   uint8_t custom[4][4];   // custom rows 1-4: up to four items each (IT_*), 0 = empty slot
   uint8_t corner[4];      // Robinson map corners (top left, top right, bottom left, bottom right): an item each (IT_*)
   uint8_t ocean[3];       // flat map: items along the Southern Ocean at the bottom (left, middle, right)
+  uint8_t date_l, date_r; // date row: left and right slots (DP_* date pieces, or DATE_ITEM + IT_*)
 } Settings;
 
 typedef struct {
@@ -115,14 +116,14 @@ typedef struct {
 
 enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_WX = 6, K_TIDE_CM = 7, K_SETLEN = 8, K_CASIO_N = 19, K_CASIO0 = 20, K_LAUNCH = 30 };
 // bytes of Settings that hold settings (the last field's end, not the padded size); update with each new field
-#define SETTINGS_LEN ((int)(offsetof(Settings, ocean) + 3))
+#define SETTINGS_LEN ((int)(offsetof(Settings, date_r) + 1))
 #define DATA_VERSION 1
 
 static const Settings DEFAULT_SETTINGS = {
   .cross = 1, .tla = 0, .tlb = 1, .sun_mid = 0, .hour_buzz = 0, .status_x = 0, .compass = 0, .compass_secs = 10, .map_style = 2, .map_proj = 0, .map_border = 0, .map_round = 0,
   .relief = 2, .snow = 1, .twilight_line = 1, .rows = {3, 2, 1, 4}, .gest = {3, 0, 8, 4, 5, 2}, .tap_rows = 1, .view_secs = 60, .view_light = 1, .flick = {3}, .night = 4, .clouds = 0, .cloud_style = 0, .big_map = 0, .wrows = {20, 23, 21}, .pos_map = 0, .pos_time = 2, .tl1 = 0, .tl2 = 0, .tide_graph = 1, .feels = 0, .clock24 = 1, .vibe_bt = 1,
   .second_off = 0, .second_off2 = 0, .second_next = 0, .step_goal = 10000, .sleep_goal = 480,
-  .app_start = 2 /* A_COMPASS */, .app_quit = 30,
+  .app_start = 2 /* A_COMPASS */, .app_quit = 30, .date_l = 1 /* DP_WDAY */, .date_r = 3 /* DP_ISO */,
   .custom = {{1, 5, 7, 6}, {9, 10, 11, 12}, {13, 17, 14, 0}, {18, 8, 16, 0}},   // see IT_* in the custom rows section
 };
 static Settings s_set;   // starts as DEFAULT_SETTINGS (see init)
@@ -531,6 +532,7 @@ static void draw_sun_row(int cap) {
 
 // The time and date box at y (its white background is drawn first). tm is the time to show,
 // local for the face, a city's for the world time screen.
+static void draw_date_row(int y, const struct tm *tm);   // see the date row section below
 static void draw_time_box_tm(int y, struct tm *tm) {
   char t[8];
   int h = tm->tm_hour;
@@ -539,27 +541,11 @@ static void draw_time_box_tm(int y, struct tm *tm) {
   int right = gfx_text_ink_right(FONT_TIME, "88:88");
   gfx_text(FONT_TIME, (195 - right) * 4, y + BOX_TIME_Y, t, C_BLACK);
   if (!s_set.clock24) gfx_text(FONT_SMALL, 4 * 4, y + BOX_TIME_Y + 1, h < 12 ? "AM" : "PM", C_BLACK);
-  static const char *days[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
-  int wd = tm->tm_wday, yr = tm->tm_year + 1900, mo = tm->tm_mon + 1, md = tm->tm_mday;
-  gfx_text(FONT_DATE, 4 * 4, y + BOX_DATE_Y, days[wd], C_BLACK);
-  char d[12];
-  snprintf(d, sizeof d, "%04d-%02d-%02d", yr, mo, md);
-  gfx_text(FONT_DATE, 195 * 4 - gfx_text_width_q(FONT_DATE, d), y + BOX_DATE_Y, d, C_BLACK);
+  draw_date_row(y, tm);
 }
 static void draw_time_box(void) {
   time_t now = time(NULL);
-  char t[8];
-  fmt_clock(t, sizeof t, now, true);
-  if (!s_set.clock24 && t[0] == ' ') t[0] = '!';
-  int right = gfx_text_ink_right(FONT_TIME, "88:88");
-  gfx_text(FONT_TIME, (195 - right) * 4, s_box_y + BOX_TIME_Y, t, C_BLACK);
-  if (!s_set.clock24) gfx_text(FONT_SMALL, 4 * 4, s_box_y + BOX_TIME_Y + 1, localtime(&now)->tm_hour < 12 ? "AM" : "PM", C_BLACK);
-  struct tm *tm = localtime(&now);
-  static const char *days[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
-  gfx_text(FONT_DATE, 4 * 4, s_box_y + BOX_DATE_Y, days[tm->tm_wday], C_BLACK);
-  char d[12];
-  snprintf(d, sizeof d, "%04d-%02d-%02d", tm->tm_year + 1900, tm->tm_mon + 1, tm->tm_mday);
-  gfx_text(FONT_DATE, 195 * 4 - gfx_text_width_q(FONT_DATE, d), s_box_y + BOX_DATE_Y, d, C_BLACK);
+  draw_time_box_tm(s_box_y, localtime(&now));
 }
 // the box's white background with 4 px rounded corners and the line above the date, in the frame buffer
 static void box_bg(int y) {
@@ -1123,17 +1109,66 @@ static int item_w(int id, const RowItem *it) {
   int iw = it->kind == 2 || it->kind == 3 ? 10 : it->kind == 1 ? gfx_text_width_q(FONT_SMALL, item_label(id)) / 4 + 1 : gfx_icon_w(it->icon) + (it->kind == 4 ? 0 : 1);
   return iw + (it->kind == 4 ? 0 : gfx_text_width_q(FONT_ROW, it->txt) / 4);
 }
-static void item_draw(int id, const RowItem *it, int x, int cap) {
+// fg is the text colour: white on the black rows, black on the white date row (icons then turn black too,
+// except coloured ones such as the red heart; grey "old data" turns dark grey so it still reads on white).
+static void item_draw_fg(int id, const RowItem *it, int x, int cap, uint8_t fg) {
   int iw;
+  bool onw = fg == C_BLACK;
+  uint8_t tc = onw && it->kind == 0 && it->icol == C_LGREY ? C_DGREY : fg;
   if (it->kind == 2) { draw_battery_icon(x, cap, s_batt.charge_percent, s_batt.is_charging); iw = 10; }
   else if (it->kind == 3) { draw_phone_icon(x, cap, s_phone_pct, s_phone_chg); iw = 10; }
-  else if (it->kind == 1) { gfx_text(FONT_SMALL, x * 4, cap + 3, item_label(id), C_WHITE); iw = gfx_text_width_q(FONT_SMALL, item_label(id)) / 4 + 1; }
+  else if (it->kind == 1) { gfx_text(FONT_SMALL, x * 4, cap + 3, item_label(id), fg); iw = gfx_text_width_q(FONT_SMALL, item_label(id)) / 4 + 1; }
   else {
-    if (it->icol) gfx_icon_tinted(it->icon, x, it->icon == IC_HEART ? cap + 1 : cap, it->icol);
+    if (onw) gfx_icon_tinted(it->icon, x, it->icon == IC_HEART ? cap + 1 : cap, it->icol && it->icol != C_LGREY ? it->icol : tc);
+    else if (it->icol) gfx_icon_tinted(it->icon, x, it->icon == IC_HEART ? cap + 1 : cap, it->icol);
     else gfx_icon(it->icon, x, it->icon == IC_HEART ? cap + 1 : cap);
     iw = gfx_icon_w(it->icon) + 1;
   }
-  if (it->kind != 4) gfx_text(FONT_ROW, (x + iw) * 4, cap, it->txt, C_WHITE);
+  if (it->kind != 4) gfx_text(FONT_ROW, (x + iw) * 4, cap, it->txt, tc);
+}
+static void item_draw(int id, const RowItem *it, int x, int cap) { item_draw_fg(id, it, x, cap, C_WHITE); }
+// ---- the date row under the time: a left and a right slot, each a date piece (DP_*) or any item
+// from the custom row list (DATE_ITEM + IT_*), drawn black on white. Values come from the settings page.
+enum { DP_NONE, DP_WDAY, DP_WEEKDAY, DP_ISO, DP_D_MON, DP_MON_D, DP_DMY, DP_MDY, DP_D_MON_Y, DP_WDAY_D, DP_WEEK, DP_DOY, DP_N };
+#define DATE_ITEM 100
+static void date_piece(int p, const struct tm *tm, char *b, size_t n) {
+  static const char *days[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+  static const char *daysl[] = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
+  static const char *mons[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+  int yr = tm->tm_year + 1900, mo = tm->tm_mon + 1, md = tm->tm_mday;
+  b[0] = 0;
+  switch (p) {
+    case DP_WDAY: snprintf(b, n, "%s", days[tm->tm_wday]); break;
+    case DP_WEEKDAY: snprintf(b, n, "%s", daysl[tm->tm_wday]); break;
+    case DP_ISO: snprintf(b, n, "%04d-%02d-%02d", yr, mo, md); break;
+    case DP_D_MON: snprintf(b, n, "%d %s", md, mons[mo - 1]); break;
+    case DP_MON_D: snprintf(b, n, "%s %d", mons[mo - 1], md); break;
+    case DP_DMY: snprintf(b, n, "%02d/%02d/%02d", md, mo, yr % 100); break;
+    case DP_MDY: snprintf(b, n, "%02d/%02d/%02d", mo, md, yr % 100); break;
+    case DP_D_MON_Y: snprintf(b, n, "%d %s %04d", md, mons[mo - 1], yr); break;
+    case DP_WDAY_D: snprintf(b, n, "%s %d", days[tm->tm_wday], md); break;
+    case DP_WEEK: { char w[4]; strftime(w, sizeof w, "%V", tm); snprintf(b, n, "W%s", w); break; }   // ISO week number
+    case DP_DOY: snprintf(b, n, "D%03d", tm->tm_yday + 1); break;
+  }
+}
+// width in quarter pixels of one slot, and drawing it; items use the row font, date pieces the date font
+static int date_slot_w_q(int v, const struct tm *tm) {
+  if (v >= DATE_ITEM) { RowItem it; return item_get(v - DATE_ITEM, &it) ? item_w(v - DATE_ITEM, &it) * 4 : 0; }
+  char b[24]; date_piece(v, tm, b, sizeof b);
+  return b[0] ? gfx_text_width_q(FONT_DATE, b) : 0;
+}
+static void date_slot_draw(int v, const struct tm *tm, int x_q, int y) {
+  if (v >= DATE_ITEM) { RowItem it; if (item_get(v - DATE_ITEM, &it)) item_draw_fg(v - DATE_ITEM, &it, x_q / 4, y + BOX_DATE_Y + 2, C_BLACK); return; }
+  char b[24]; date_piece(v, tm, b, sizeof b);
+  if (b[0]) gfx_text(FONT_DATE, x_q, y + BOX_DATE_Y, b, C_BLACK);
+}
+static void draw_date_row(int y, const struct tm *tm) {
+  int l = s_set.date_l, r = s_set.date_r;
+  int wl = date_slot_w_q(l, tm), wr = date_slot_w_q(r, tm);
+  if (wl + wr + 8 * 4 > (195 - 4) * 4 && l == DP_WEEKDAY) { l = DP_WDAY; wl = date_slot_w_q(l, tm); }   // long weekday falls back to short
+  if (wl + wr + 8 * 4 > (195 - 4) * 4) l = DP_NONE;   // still too wide: the right slot wins
+  date_slot_draw(l, tm, 4 * 4, y);
+  date_slot_draw(r, tm, 195 * 4 - wr, y);
 }
 // Lays out up to n items between x0 and x1 (used by custom rows and the small map corner items).
 static void draw_items(const uint8_t *ids, int n, int x0, int x1, int cap) {
@@ -1953,6 +1988,8 @@ static void sanitise_settings(void) {
   for (int i = 0; i < 4; i++) s_set.flick[i] = clampi(s_set.flick[i], 0, A_N - 1, 0);
   s_set.night = clampi(s_set.night, 0, 5, 4);
   s_set.cloud_style = clampi(s_set.cloud_style, 0, 3, 0);
+  if (!(s_set.date_l < DP_N || (s_set.date_l > DATE_ITEM && s_set.date_l < DATE_ITEM + IT_N))) s_set.date_l = DP_WDAY;
+  if (!(s_set.date_r < DP_N || (s_set.date_r > DATE_ITEM && s_set.date_r < DATE_ITEM + IT_N))) s_set.date_r = DP_ISO;
   s_set.big_map = clampi(s_set.big_map, 0, 2, 0);
   for (int i = 0; i < 4; i++) if (s_set.corner[i] >= IT_N) s_set.corner[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (s_set.ocean[i] >= IT_N) s_set.ocean[i] = IT_NONE;
@@ -1986,6 +2023,9 @@ static void sanitise_weather(void) {
   s_data.cond = clampi(s_data.cond, -1, 8, -1);
 }
 
+#if __has_include("test_rig.h")
+#include "test_rig.h"   // emulator test builds only: steps through settings for screenshots
+#endif
 static void inbox(DictionaryIterator *it, void *ctx) {
   Tuple *t;
   s_hello_ok = true;
@@ -1997,6 +2037,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   SET(WROW1, wrows[0]) SET(WROW2, wrows[1]) SET(WROW3, wrows[2])
   SET(FLICK1, flick[0]) SET(FLICK2, flick[1]) SET(FLICK3, flick[2]) SET(FLICK4, flick[3])
   SET(FEELS, feels) SET(CLOCK24, clock24) SET(VIBE_BT, vibe_bt) SET(SECOND_OFF, second_off) SET(SECOND_OFF2, second_off2) SET(SECOND_NEXT, second_next)
+  SET(DATE_L, date_l) SET(DATE_R, date_r)
   SET(STEP_GOAL, step_goal) SET(SLEEP_GOAL, sleep_goal)
 #undef SET
 #define SETM(key, field) if ((t = dict_find(it, MESSAGE_KEY_##key))) { s_set.field = tint(t); settings = map_changed = true; }

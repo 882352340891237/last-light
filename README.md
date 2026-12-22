@@ -57,7 +57,7 @@ Weather comes from the Pebble app's own weather settings, so the units and locat
 
 ## Settings
 
-The settings page has these sections: Presets, Map, Location, Layout, Custom rows, Time and units, Health, Wrist flick, Taps and swipes, App grid, World clocks and Bluetooth. A switch at the top resets everything to the defaults.
+The settings page has these sections, in screen order: Presets, Layout, Map, Time, date and units (including the date row), Custom rows, Health, Location, Wrist flick, Taps and swipes, World clocks, App grid and Bluetooth. A switch at the top resets everything to the defaults.
 
 ## Privacy
 

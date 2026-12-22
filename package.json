@@ -1,7 +1,7 @@
 {
   "name": "last-light",
   "author": "Last Light",
-  "version": "0.6.0",
+  "version": "0.6.2",
   "keywords": [
     "pebble-app"
   ],
@@ -207,7 +207,9 @@
       "APP6",
       "APP7",
       "APP8",
-      "APP9"
+      "APP9",
+      "DATE_L",
+      "DATE_R"
     ],
     "resources": {
       "media": [

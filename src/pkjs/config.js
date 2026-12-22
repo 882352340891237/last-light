@@ -12,6 +12,9 @@ var ROWS = [
 var WROWS = [{ label: 'Daylight saving: on or off, and the next change', value: '23' }, { label: 'Other cities 1 and 2', value: '21' },
   { label: 'Other cities 3 and 4', value: '22' }].concat(ROWS);
 var ITEMS = [{ label: 'Nothing', value: '0' }, { label: 'Watch battery', value: '1' }, { label: 'Watch battery time left', value: '2' }, { label: 'Phone battery (Android)', value: '3' }, { label: 'Phone battery time left (Android)', value: '4' }, { label: 'Bluetooth (shown when connected)', value: '5' }, { label: 'Heart rate', value: '6' }, { label: 'Steps', value: '7' }, { label: 'Last night\'s sleep', value: '8' }, { label: 'Temperature with weather icon', value: '9' }, { label: 'UV index', value: '10' }, { label: 'Wind', value: '11' }, { label: 'Chance of rain', value: '12' }, { label: 'Sunrise', value: '13' }, { label: 'Sunset', value: '14' }, { label: 'Next sunrise or sunset', value: '15' }, { label: 'Daylight left (or time to sunrise)', value: '16' }, { label: 'Second time', value: '17' }, { label: 'Next tide', value: '18' }, { label: 'Next high tide', value: '19' }, { label: 'Next low tide', value: '20' }, { label: 'Elevation (GPS)', value: '21' }];
+// the date row's slots: date pieces, then the custom row items (value 100 + item; battery icons are left out, they don't read on white)
+var DATE_PIECES = [{ label: 'Nothing', value: '0' }, { label: 'Weekday (Tue)', value: '1' }, { label: 'Weekday in full (Tuesday)', value: '2' }, { label: '2026-12-22 (ISO)', value: '3' }, { label: '22 Dec', value: '4' }, { label: 'Dec 22', value: '5' }, { label: '22/12/26', value: '6' }, { label: '12/22/26', value: '7' }, { label: '22 Dec 2026', value: '8' }, { label: 'Tue 22', value: '9' }, { label: 'Week number (W52)', value: '10' }, { label: 'Day of the year (D356)', value: '11' }]
+  .concat(ITEMS.filter(function (o) { return +o.value > 4; }).map(function (o) { return { label: o.label, value: String(100 + +o.value) }; }));
 var PRESETS = [1, 2, 3, 4].map(function (n) { return { label: 'Preset ' + n, value: String(n) }; });
 var WHEN = [{ label: 'Off', value: '0' }, { label: 'Every day', value: '1' }, { label: 'Weekdays', value: '2' }, { label: 'Weekends', value: '3' }, { label: 'When I\'m at work', value: '4' }, { label: 'When I\'m at home', value: '5' }, { label: 'When I\'m near the coast', value: '6' }];
 var APP_OPTIONS = [{ label: 'Empty', value: '' }];   // filled in from the phone's app list before the page opens
@@ -64,43 +67,6 @@ var CONFIG = [
   {
     type: 'section',
     items: [
-      { type: 'heading', defaultValue: 'Map' },
-      { type: 'select', messageKey: 'MAP_STYLE', label: 'Colours', defaultValue: '2',
-        options: [{ label: 'Colour', value: '0' }, { label: 'Atlas: forests, deserts, sea depth, city lights', value: '2' }, { label: 'Height colours: green lowlands, khaki hills, brown mountains', value: '3' }, { label: 'No colour', value: '1' }] },
-      { type: 'select', messageKey: 'NIGHT', label: 'Night darkness', defaultValue: '4',
-        options: [{ label: 'A: lighter', value: '0' }, { label: 'B: darker twilight', value: '1' }, { label: 'C: black night sea', value: '2' }, { label: 'D: darkest', value: '3' }, { label: 'E: black sea, twilight between C and D (default)', value: '4' }, { label: 'F: navy through twilight, black at night', value: '5' }] },
-      { type: 'toggle', messageKey: 'CLOUDS', label: 'Cloud cover', description: 'Live clouds from Open-Meteo, updated every 6 hours.', defaultValue: false },
-      { type: 'select', messageKey: 'CLOUD_STYLE', label: 'Cloud look', defaultValue: '0',
-        options: [{ label: '1: dithered', value: '0' }, { label: '2: light veil', value: '1' }, { label: '3: see-through checker', value: '2' }, { label: '4: soft, solid only where thick', value: '3' }] },
-      { type: 'select', messageKey: 'MAP_PROJ', label: 'Projection', defaultValue: '0',
-        options: [{ label: 'Flat', value: '0' }, { label: 'Robinson', value: '1' }] },
-      { type: 'select', messageKey: 'CROSS', label: 'Your location on the map', defaultValue: '1',
-        options: [{ label: 'Crosshair', value: '1' }, { label: 'Crosshair, straight up and down on Robinson', value: '2' }, { label: 'Nothing', value: '0' }] },
-      { type: 'select', messageKey: 'RELIEF', label: 'Mountains', defaultValue: '2',
-        options: [{ label: 'Off', value: '0' }, { label: 'Height tint', value: '1' }, { label: 'Height tint and sun shading', value: '2' }] },
-      { type: 'toggle', messageKey: 'SNOW', label: 'Seasonal snow', defaultValue: true },
-      { type: 'select', messageKey: 'TWILIGHT_LINE', label: 'Line through the middle of twilight', defaultValue: '1',
-        options: [{ label: 'Only on the no-colour map', value: '2' }, { label: 'Always', value: '1' }, { label: 'Never', value: '0' }] },
-      { type: 'select', messageKey: 'MAP_BORDER', label: 'Border', defaultValue: '0',
-        options: [{ label: 'None', value: '0' }, { label: 'White', value: '1' }, { label: 'Grey', value: '2' }] },
-      { type: 'toggle', messageKey: 'MAP_ROUND', label: 'Rounded corners', defaultValue: false }
-    ]
-  },
-  {
-    type: 'section',
-    items: [
-      { type: 'heading', defaultValue: 'Location' },
-      { type: 'select', messageKey: 'LOC_MODE', label: 'Where you are', defaultValue: '0',
-        options: [{ label: 'Phone location', value: '0' }, { label: 'Manual', value: '1' }] },
-      { type: 'input', messageKey: 'LOC_LAT', label: 'Manual latitude', defaultValue: '',
-        attributes: { placeholder: 'e.g. 51.48', type: 'text' } },
-      { type: 'input', messageKey: 'LOC_LON', label: 'Manual longitude', defaultValue: '',
-        attributes: { placeholder: 'e.g. -0.01', type: 'text' } }
-    ]
-  },
-  {
-    type: 'section',
-    items: [
       { type: 'heading', defaultValue: 'Layout' },
       { type: 'select', messageKey: 'BIG_MAP', label: 'Map size', defaultValue: '0',
         options: [{ label: 'Normal (with the top-left items)', value: '0' }, { label: 'Big: full width (row 4 makes way)', value: '1' }, { label: 'Huge Robinson: full width at its true shape (rows 3 and 4 make way)', value: '2' }],
@@ -131,52 +97,42 @@ var CONFIG = [
   {
     type: 'section',
     items: [
-      { type: 'heading', defaultValue: 'Time and units' },
+      { type: 'heading', defaultValue: 'Map' },
+      { type: 'select', messageKey: 'MAP_STYLE', label: 'Colours', defaultValue: '2',
+        options: [{ label: 'Colour', value: '0' }, { label: 'Atlas: forests, deserts, sea depth, city lights', value: '2' }, { label: 'Height colours: green lowlands, khaki hills, brown mountains', value: '3' }, { label: 'No colour', value: '1' }] },
+      { type: 'select', messageKey: 'NIGHT', label: 'Night darkness', defaultValue: '4',
+        options: [{ label: 'A: lighter', value: '0' }, { label: 'B: darker twilight', value: '1' }, { label: 'C: black night sea', value: '2' }, { label: 'D: darkest', value: '3' }, { label: 'E: black sea, twilight between C and D (default)', value: '4' }, { label: 'F: navy through twilight, black at night', value: '5' }] },
+      { type: 'toggle', messageKey: 'CLOUDS', label: 'Cloud cover', description: 'Live clouds from Open-Meteo, updated every 6 hours.', defaultValue: false },
+      { type: 'select', messageKey: 'CLOUD_STYLE', label: 'Cloud look', defaultValue: '0',
+        options: [{ label: '1: dithered', value: '0' }, { label: '2: light veil', value: '1' }, { label: '3: see-through checker', value: '2' }, { label: '4: soft, solid only where thick', value: '3' }] },
+      { type: 'select', messageKey: 'MAP_PROJ', label: 'Projection', defaultValue: '0',
+        options: [{ label: 'Flat', value: '0' }, { label: 'Robinson', value: '1' }] },
+      { type: 'select', messageKey: 'CROSS', label: 'Your location on the map', defaultValue: '1',
+        options: [{ label: 'Crosshair', value: '1' }, { label: 'Crosshair, straight up and down on Robinson', value: '2' }, { label: 'Nothing', value: '0' }] },
+      { type: 'select', messageKey: 'RELIEF', label: 'Mountains', defaultValue: '2',
+        options: [{ label: 'Off', value: '0' }, { label: 'Height tint', value: '1' }, { label: 'Height tint and sun shading', value: '2' }] },
+      { type: 'toggle', messageKey: 'SNOW', label: 'Seasonal snow', defaultValue: true },
+      { type: 'select', messageKey: 'TWILIGHT_LINE', label: 'Line through the middle of twilight', defaultValue: '1',
+        options: [{ label: 'Only on the no-colour map', value: '2' }, { label: 'Always', value: '1' }, { label: 'Never', value: '0' }] },
+      { type: 'select', messageKey: 'MAP_BORDER', label: 'Border', defaultValue: '0',
+        options: [{ label: 'None', value: '0' }, { label: 'White', value: '1' }, { label: 'Grey', value: '2' }] },
+      { type: 'toggle', messageKey: 'MAP_ROUND', label: 'Rounded corners', defaultValue: false }
+    ]
+  },
+  {
+    type: 'section',
+    items: [
+      { type: 'heading', defaultValue: 'Time, date and units' },
       { type: 'toggle', messageKey: 'CLOCK24', label: '24-hour time', defaultValue: true },
+      { type: 'select', messageKey: 'DATE_L', label: 'Date row: left', defaultValue: '1', options: DATE_PIECES },
+      { type: 'select', messageKey: 'DATE_R', label: 'Date row: right', defaultValue: '3', options: DATE_PIECES,
+        description: 'Black on white under the time. If both don\'t fit, a full weekday shortens, then the left side is dropped.' },
       { type: 'select', messageKey: 'SUN_MID', label: 'Middle of the sun row', defaultValue: '0',
         options: [{ label: 'Second time (globe)', value: '0' }, { label: 'Daylight left (DAY), or time to sunrise at night (NGT)', value: '1' }] },
       { type: 'select', messageKey: 'SECOND_TZ', label: 'Second time (globe)', defaultValue: 'UTC',
         description: 'Follows daylight saving for the city you pick.', options: TZ_OPTIONS },
       { type: 'select', messageKey: 'UNITS', label: 'Units', defaultValue: '0', options: [{ label: 'Metric (°C, km/h, km, m)', value: '0' }, { label: 'US (°F, mph, miles, feet)', value: '1' }] },
       { type: 'toggle', messageKey: 'FEELS', label: 'Show feels-like temperature', defaultValue: false }
-    ]
-  },
-  {
-    type: 'section',
-    items: [
-      { type: 'heading', defaultValue: 'Health' },
-      { type: 'slider', messageKey: 'STEP_GOAL', label: 'Steps target', defaultValue: 10000, min: 2000, max: 30000, step: 500 },
-      { type: 'slider', messageKey: 'SLEEP_GOAL', label: 'Sleep target (hours)', defaultValue: 8, min: 4, max: 12, step: 0.25 }
-    ]
-  },
-  {
-    type: 'section',
-    items: [
-      { type: 'heading', defaultValue: 'Wrist flick' },
-      { type: 'select', messageKey: 'FLICK1', label: 'Flicking your wrist opens', defaultValue: '3',
-        description: 'Flick again to close it. Set to Nothing to turn flicks off.', options: ACTIONS },
-      { type: 'select', messageKey: 'VIEW_SECS', label: 'Views stay open for', defaultValue: '60',
-        description: 'Watch faces get no buttons, so Back can\'t close it: flick again, or wait.',
-        options: [{ label: '15 seconds', value: '15' }, { label: '30 seconds', value: '30' }, { label: '1 minute', value: '60' }, { label: '2 minutes', value: '120' }] },
-      { type: 'toggle', messageKey: 'VIEW_LIGHT', label: 'Keep the backlight on while a view is open', defaultValue: true },
-      { type: 'select', messageKey: 'COMPASS_SECS', label: 'Compass and week calendar stay for', defaultValue: '10',
-        options: [{ label: '5 seconds', value: '5' }, { label: '10 seconds', value: '10' }, { label: '20 seconds', value: '20' }, { label: '30 seconds', value: '30' }] }
-    ]
-  },
-  {
-    type: 'section',
-    items: [
-      { type: 'heading', defaultValue: 'App grid (Last Light app)' },
-      { type: 'text', defaultValue: 'A screen of nine apps in the Last Light app: tap one to open it. Pick it as a flick, tap or swipe screen above. Leave all nine empty to show your first nine apps by name. The list comes from the Pebble app, so open the Last Light app once if it\'s empty.' },
-      { type: 'select', messageKey: 'APP1', label: 'App 1', defaultValue: '', options: APP_OPTIONS },
-      { type: 'select', messageKey: 'APP2', label: 'App 2', defaultValue: '', options: APP_OPTIONS },
-      { type: 'select', messageKey: 'APP3', label: 'App 3', defaultValue: '', options: APP_OPTIONS },
-      { type: 'select', messageKey: 'APP4', label: 'App 4', defaultValue: '', options: APP_OPTIONS },
-      { type: 'select', messageKey: 'APP5', label: 'App 5', defaultValue: '', options: APP_OPTIONS },
-      { type: 'select', messageKey: 'APP6', label: 'App 6', defaultValue: '', options: APP_OPTIONS },
-      { type: 'select', messageKey: 'APP7', label: 'App 7', defaultValue: '', options: APP_OPTIONS },
-      { type: 'select', messageKey: 'APP8', label: 'App 8', defaultValue: '', options: APP_OPTIONS },
-      { type: 'select', messageKey: 'APP9', label: 'App 9', defaultValue: '', options: APP_OPTIONS },
     ]
   },
   {
@@ -200,6 +156,40 @@ var CONFIG = [
       { type: 'select', messageKey: 'CR42', label: 'Custom row 4: item 2', defaultValue: '8', options: ITEMS },
       { type: 'select', messageKey: 'CR43', label: 'Custom row 4: item 3', defaultValue: '16', options: ITEMS },
       { type: 'select', messageKey: 'CR44', label: 'Custom row 4: item 4', defaultValue: '0', options: ITEMS },
+    ]
+  },
+  {
+    type: 'section',
+    items: [
+      { type: 'heading', defaultValue: 'Health' },
+      { type: 'slider', messageKey: 'STEP_GOAL', label: 'Steps target', defaultValue: 10000, min: 2000, max: 30000, step: 500 },
+      { type: 'slider', messageKey: 'SLEEP_GOAL', label: 'Sleep target (hours)', defaultValue: 8, min: 4, max: 12, step: 0.25 }
+    ]
+  },
+  {
+    type: 'section',
+    items: [
+      { type: 'heading', defaultValue: 'Location' },
+      { type: 'select', messageKey: 'LOC_MODE', label: 'Where you are', defaultValue: '0',
+        options: [{ label: 'Phone location', value: '0' }, { label: 'Manual', value: '1' }] },
+      { type: 'input', messageKey: 'LOC_LAT', label: 'Manual latitude', defaultValue: '',
+        attributes: { placeholder: 'e.g. 51.48', type: 'text' } },
+      { type: 'input', messageKey: 'LOC_LON', label: 'Manual longitude', defaultValue: '',
+        attributes: { placeholder: 'e.g. -0.01', type: 'text' } }
+    ]
+  },
+  {
+    type: 'section',
+    items: [
+      { type: 'heading', defaultValue: 'Wrist flick' },
+      { type: 'select', messageKey: 'FLICK1', label: 'Flicking your wrist opens', defaultValue: '3',
+        description: 'Flick again to close it. Set to Nothing to turn flicks off.', options: ACTIONS },
+      { type: 'select', messageKey: 'VIEW_SECS', label: 'Views stay open for', defaultValue: '60',
+        description: 'Watch faces get no buttons, so Back can\'t close it: flick again, or wait.',
+        options: [{ label: '15 seconds', value: '15' }, { label: '30 seconds', value: '30' }, { label: '1 minute', value: '60' }, { label: '2 minutes', value: '120' }] },
+      { type: 'toggle', messageKey: 'VIEW_LIGHT', label: 'Keep the backlight on while a view is open', defaultValue: true },
+      { type: 'select', messageKey: 'COMPASS_SECS', label: 'Compass and week calendar stay for', defaultValue: '10',
+        options: [{ label: '5 seconds', value: '5' }, { label: '10 seconds', value: '10' }, { label: '20 seconds', value: '20' }, { label: '30 seconds', value: '30' }] }
     ]
   },
   {
@@ -235,6 +225,22 @@ var CONFIG = [
       { type: 'select', messageKey: 'WORLD4', label: 'City 4', defaultValue: 'TYO', options: CITY_OPTIONS },
       { type: 'select', messageKey: 'WORLD5', label: 'City 5', defaultValue: 'SYD', options: CITY_OPTIONS },
       { type: 'select', messageKey: 'WORLD6', label: 'City 6', defaultValue: 'DXB', options: CITY_OPTIONS }
+    ]
+  },
+  {
+    type: 'section',
+    items: [
+      { type: 'heading', defaultValue: 'App grid (Last Light app)' },
+      { type: 'text', defaultValue: 'A screen of nine apps in the Last Light app: tap one to open it. Pick it as a flick, tap or swipe screen above. Leave all nine empty to show your first nine apps by name. The list comes from the Pebble app, so open the Last Light app once if it\'s empty.' },
+      { type: 'select', messageKey: 'APP1', label: 'App 1', defaultValue: '', options: APP_OPTIONS },
+      { type: 'select', messageKey: 'APP2', label: 'App 2', defaultValue: '', options: APP_OPTIONS },
+      { type: 'select', messageKey: 'APP3', label: 'App 3', defaultValue: '', options: APP_OPTIONS },
+      { type: 'select', messageKey: 'APP4', label: 'App 4', defaultValue: '', options: APP_OPTIONS },
+      { type: 'select', messageKey: 'APP5', label: 'App 5', defaultValue: '', options: APP_OPTIONS },
+      { type: 'select', messageKey: 'APP6', label: 'App 6', defaultValue: '', options: APP_OPTIONS },
+      { type: 'select', messageKey: 'APP7', label: 'App 7', defaultValue: '', options: APP_OPTIONS },
+      { type: 'select', messageKey: 'APP8', label: 'App 8', defaultValue: '', options: APP_OPTIONS },
+      { type: 'select', messageKey: 'APP9', label: 'App 9', defaultValue: '', options: APP_OPTIONS },
     ]
   },
   {

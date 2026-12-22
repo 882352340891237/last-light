@@ -71,6 +71,11 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - The world time screen opens on a city in your own time zone.
 - In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
 
+## v0.6.2 (22 December 2026)
+
+- **Date row:** pick what goes on the left and right under the time: weekday (short or full), the date in eight formats, week number, day of the year, or any small item from the custom row list, all in black on white. If both sides don't fit, a full weekday shortens, then the left side makes way.
+- The settings page now runs in screen order: presets, layout, map, time and date, custom rows, health, location, then the screens and Bluetooth.
+
 ## v0.6.1 (22 December 2026)
 
 - Map items now sit on small black pop-ups with the same rounded corners as the time box, inside the map's border.
