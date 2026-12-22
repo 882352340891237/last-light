@@ -73,11 +73,7 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 
 ## v0.8.0 (23 December 2026)
 
-- Settings page: "Reset to defaults" is now under the watch at the top as well as at the end. The Save bar was covering the one at the end.
-
-## v0.7.9 (23 December 2026)
-
-Store release of everything since 0.5.4 (see the 0.6.0 to 0.7.8 entries for the details), for both the watchface and the app version.
+Store release of everything since 0.5.4 (see the 0.6.0 to 0.8.0 entries for the details), for both the watchface and the app version.
 
 - New settings page with a live watch preview that stays on screen, and a Reset to defaults button.
 - Presets (Main, Work, Travel, Beach) that can switch by time of day or by place.
@@ -87,10 +83,17 @@ Store release of everything since 0.5.4 (see the 0.6.0 to 0.7.8 entries for the 
 - App version: made for a Quick Launch button. It opens on the compass, goes back to the face after 30 seconds, and has an app grid for nine watch apps.
 - Updating keeps your current look.
 - The compasses keep turning for as long as they are open.
-- App version: swipes work anywhere on the screen, tapping the time opens the app grid, and the app grid is part of "rotate through all views".
+- App version: swipes work anywhere on the screen, tapping the time opens the app grid, and the app grid is part of "rotate through all views". On world time, Up and Down step through the time zones, with dashed lines marking the zone on the map.
 
-New since 0.7.8 (app version):
+New since 0.7.9:
 
+- World time: swipes move between screens like everywhere else; Up and Down step through the time zones. Once you step away from your own zone, dashed lines on the map mark that zone (its standard 15-degree slice).
+- Turning the preset schedule on during a scheduled time applies as soon as you save.
+- Settings page: "Reset to defaults" is now under the watch at the top as well as at the end. The Save bar was covering the one at the end.
+
+## v0.7.9 (23 December 2026)
+
+- Release candidate, replaced by 0.8.0 before it reached the store. The store summary moved to 0.8.0.
 - Swipes work anywhere on the screen instead of only from an edge. Inside a screen, swipe right goes back one screen; on world time, left and right step through the time zones.
 - Tapping the time opens the app grid by default (the "Tap the time" setting).
 - The app grid is the last stop in "rotate through all views", and its tiles are black with a thin grey outline.
