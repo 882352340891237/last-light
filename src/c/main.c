@@ -84,7 +84,7 @@ typedef struct {
   uint8_t pop_corner;     // 0 round corners (3, 1, 1 px cut), 1 small (1 px); the map's rounded corners match
   uint8_t icon_style;     // 0 3D (lit from the sun), 1 flat
   uint8_t grey_labels;    // 1: HI, LO, UV, units and the small row icons in grey
-  uint8_t box_col;        // time box colour: 0 white, 1 pale yellow, 2 peach, 3 pale green, 4 LCD olive, 5 pale blue, 6 grey, 7 black
+  uint8_t box_col;        // time box colour: 0 white, 1 pale yellow, 2 peach, 3 mint, 4 LCD olive, 5 sky blue, 6 grey, 7 black
   uint8_t box_sun;        // 1: the box follows the sun (your colour by day, pale yellow in golden hour, black at night)
 } Settings;
 
@@ -647,7 +647,7 @@ static void box_bg(int y) {
 // Time box colour. The box is drawn black on white; this repaints its greys as a mix of the chosen ink and
 // paper, leaving coloured pixels and the black corners alone.
 static uint8_t box_paper(void) {
-  static const uint8_t pal[8] = {0xFF, 0xFE, 0xF9, 0xEE, 0xE9, 0xEF, 0xEA, 0xC0};
+  static const uint8_t pal[8] = {0xFF, 0xFE, 0xF9, 0xDE, 0xE9, 0xDB, 0xEA, 0xC0};   // mint and sky blue: the paler greens and blues look white on the watch
   uint8_t p = pal[s_set.box_col & 7];
   if (s_set.box_sun && s_data.have_loc) {
     double lat = s_data.lat_e4 / 1e4, lon = s_data.lon_e4 / 1e4;
