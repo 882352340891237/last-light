@@ -315,7 +315,8 @@ static void moon_draw(int cx, int cy, const AstroState *a) {
 static void map_frame(int x0, int y0, int w, int h) {
   int x1 = x0 + w - 1, y1 = y0 + h - 1;
   if (s_opt.rounded) {
-    static const uint8_t cut[3] = {3, 1, 1};   // pixels cut from each corner row
+    static const uint8_t round_cut[3] = {3, 1, 1}, small_cut[3] = {1, 0, 0};   // pixels cut from each corner row
+    const uint8_t *cut = s_opt.small_corners ? small_cut : round_cut;
     for (int j = 0; j < 3; j++)
       for (int i = 0; i < cut[j]; i++) {
         gfx_pixel(x0 + i, y0 + j, C_BLACK); gfx_pixel(x1 - i, y0 + j, C_BLACK);
@@ -324,10 +325,10 @@ static void map_frame(int x0, int y0, int w, int h) {
   }
   if (s_opt.border && !s_opt.proj) {
     uint8_t c = s_opt.border == 1 ? C_WHITE : C_LGREY;
-    int k = s_opt.rounded ? 2 : 0;
+    int k = s_opt.rounded ? (s_opt.small_corners ? 1 : 2) : 0;
     gfx_hline(x0 + k, x1 - k, y0, c); gfx_hline(x0 + k, x1 - k, y1, c);
     gfx_vline(x0, y0 + k, y1 - k, c); gfx_vline(x1, y0 + k, y1 - k, c);
-    if (k) {
+    if (k == 2) {
       gfx_pixel(x0 + 1, y0 + 1, c); gfx_pixel(x1 - 1, y0 + 1, c);
       gfx_pixel(x0 + 1, y1 - 1, c); gfx_pixel(x1 - 1, y1 - 1, c);
     }

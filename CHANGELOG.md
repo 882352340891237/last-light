@@ -71,6 +71,14 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - The world time screen opens on a city in your own time zone.
 - In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
 
+## v0.6.8 (22 December 2026)
+
+- Map pop-ups: new "Smart" fill order (the default): one per line up the left side, widest at the bottom, then along the bottom, then up the right. Each item keeps a place wide enough for its widest value, so nothing jumps around when a number grows. New "Up both sides" order.
+- The default pop-up look is now white text with a 2 px black outline (outlines are drawn under all the text so lines never cover each other). The black-text look keeps a 1 px white outline.
+- Black boxes: Box size setting (Roomy, Compact, Joined; Joined replaces the old Join switch) and Corner size (Round or Small, which also sets the map's rounded corners).
+- Presets: Work stacks temperature, battery, heart rate and Bluetooth up the left. Travel uses the huge Robinson map. The big Robinson on the right shows the top-left items beside it.
+- Weather graph row leaves out the icon and temperature when a weather row is also on screen.
+
 ## v0.6.7 (22 December 2026)
 
 - **World time:** stepping shows one city per time zone (the offsets in force now, so zones follow daylight saving), always moving one zone west or east. Your own world clocks win their zone, otherwise the best-known city does. Select jumps to UTC, which isn't a stop when stepping. The text under the time is white, and the bottom row now shows battery, Bluetooth and heart rate by default.

@@ -9,8 +9,8 @@ var NAMES = ['Main', 'Work', 'Travel', 'Beach'];
 // Starting looks for the other presets: the first time one is opened (and after a reset) it starts as a
 // copy of the current settings with these changes. A preset you've already saved keeps your values.
 var STARTS = {
-  2: { BIG_MAP: '1', BIG_STATUS: false, POS_TIME: '1', ROW1: '5', ROW2: '6', ROW3: '7', POP_ORDER: '2',   // Work: weeks, pop-ups up the left
-       MAP_ITEM1: '1', MAP_ITEM2: '5', MAP_ITEM3: '9', MAP_ITEM4: '6' },
+  2: { BIG_MAP: '1', BIG_STATUS: false, POS_TIME: '1', ROW1: '5', ROW2: '6', ROW3: '7',                     // Work: weeks, pop-ups up the left
+       MAP_ITEM1: '9', MAP_ITEM2: '1', MAP_ITEM3: '6', MAP_ITEM4: '5' },
   3: { BIG_MAP: '2', MAP_PROJ: '1', BIG_STATUS: false, ROW2: '2',                                             // Travel: huge Robinson
        MAP_ITEM1: '1', MAP_ITEM2: '3', MAP_ITEM3: '6', MAP_ITEM4: '5' },
   4: { ROW1: '3', ROW2: '2', ROW3: '9', ROW4: '1', SUN_MID: '1' }                                              // Beach: tides first

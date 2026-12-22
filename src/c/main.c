@@ -77,9 +77,11 @@ typedef struct {
   uint8_t date_l, date_r; // date row: left and right slots (DP_* date pieces, or DATE_ITEM + IT_*)
   uint8_t big_status;     // big and huge maps: 1 = the last row turns into the status row when no row shows it
   uint8_t map_items[8];   // items shown in pop-ups over the map, in the order they fill its spaces (IT_*, 0 = none)
-  uint8_t pop_order;      // fill order of the map's spaces: 0 left to right, 1 right to left (both bottom to top), 2 left stack first, 3 right stack first
+  uint8_t pop_order;      // fill order of the map's spaces: 0 left to right, 1 right to left (both bottom to top), 2 left stack first, 3 right stack first, 4 smart
   uint8_t pop_style;      // 0 black pop-ups, 1 no background with white text, 2 no background with black text
   uint8_t pop_join;       // 1 = fill the 2 px gaps between neighbouring pop-ups with black
+  uint8_t pop_box;        // black boxes: 0 roomy (5 px sides, 2 px above, 1 below), 1 compact (3 px sides, 1 and 1), 2 joined (no gaps)
+  uint8_t pop_corner;     // 0 round corners (3, 1, 1 px cut), 1 small (1 px); the map's rounded corners match
 } Settings;
 
 typedef struct {
@@ -121,14 +123,14 @@ typedef struct {
 
 enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_WX = 6, K_TIDE_CM = 7, K_SETLEN = 8, K_CASIO_N = 19, K_CASIO0 = 20, K_LAUNCH = 30 };
 // bytes of Settings that hold settings (the last field's end, not the padded size); update with each new field
-#define SETTINGS_LEN ((int)(offsetof(Settings, pop_join) + 1))
+#define SETTINGS_LEN ((int)(offsetof(Settings, pop_corner) + 1))
 #define DATA_VERSION 1
 
 static const Settings DEFAULT_SETTINGS = {
   .cross = 1, .tla = 0, .tlb = 1, .sun_mid = 0, .hour_buzz = 0, .status_x = 0, .compass = 0, .compass_secs = 10, .map_style = 2, .map_proj = 0, .map_border = 0, .map_round = 1,
   .relief = 2, .snow = 1, .twilight_line = 1, .rows = {1, 3, 2, 4}, .gest = {3, 0, 1, 4, 11 /* A_ROTATE */, 6}, .tap_rows = 1, .view_secs = 60, .view_light = 1, .flick = {0}, .night = 4, .clouds = 0, .cloud_style = 0, .big_map = 0, .wrows = {20, 23, 8 /* ROW_STATUS */}, .pos_map = 0, .pos_time = 2, .tl1 = 0, .tl2 = 0, .tide_graph = 1, .feels = 0, .clock24 = 1, .vibe_bt = 1,
   .second_off = 0, .second_off2 = 0, .second_next = 0, .step_goal = 8000, .sleep_goal = 480,
-  .app_start = 2 /* A_COMPASS */, .app_quit = 30, .date_l = 1 /* DP_WDAY */, .date_r = 3 /* DP_ISO */, .big_status = 1,
+  .app_start = 2 /* A_COMPASS */, .app_quit = 30, .date_l = 1 /* DP_WDAY */, .date_r = 3 /* DP_ISO */, .big_status = 1, .pop_order = 4 /* smart */, .pop_style = 1 /* outlined text */,
   .custom = {{1, 5, 7, 6}, {9, 10, 11, 12}, {13, 17, 14, 0}, {18, 8, 16, 0}},   // see IT_* in the custom rows section
 };
 static Settings s_set;   // starts as DEFAULT_SETTINGS (see init)
@@ -152,7 +154,7 @@ static bool s_have_heading;
 // ---------------------------------------------------------------- helpers
 static void apply_map_options(void) {
   MapOptions o = {.proj = s_set.map_proj, .style = s_set.map_style, .border = s_set.map_border,
-                  .rounded = s_set.map_round, .relief = s_set.relief, .snow = s_set.snow, .line = s_set.twilight_line == 1 || (s_set.twilight_line == 2 && s_set.map_style == 1),
+                  .rounded = s_set.map_round, .small_corners = s_set.pop_corner, .relief = s_set.relief, .snow = s_set.snow, .line = s_set.twilight_line == 1 || (s_set.twilight_line == 2 && s_set.map_style == 1),
                   .dark = s_set.night, .clouds = s_set.clouds, .cross = s_set.cross};
   extern int g_cloud_style; g_cloud_style = s_set.cloud_style;
   map_set_options(&o);
@@ -308,10 +310,13 @@ static void compute_layout(void) {
   g_map_y = s_block_y + MAP_Y;
 }
 
-static void draw_top_left(void) {
-  // rows spread evenly down the block (cap tops), 3 rows or 2
-  int bh = MAP_H + MAP_Y + 1, step = TL_ROWS == 3 ? (bh - 10) / 3 : (bh - 10) / 2;
-  int c0 = s_block_y + (bh - (TL_ROWS - 1) * step - 12) / 2 + 1;
+#define TL_W 46   // width of the top-left items' column (left of the small map)
+static void pop_bg(int x0, int y0, int x1, int y1);
+// The top-left items: battery, line 2 and heart rate, spread down a block bh tall. boxes: on black
+// pop-ups, for the true-shape Robinson whose ocean reaches under them.
+static void draw_top_left_at(int bh, bool boxes, int ox, int oy) {
+  int step = TL_ROWS == 3 ? (bh - 10) / 3 : (bh - 10) / 2;
+  int c0 = s_block_y + (bh - (TL_ROWS - 1) * step - 12) / 2 + 1 + oy;
   const int caps[3] = {c0, c0 + step, c0 + 2 * step};
   static char b0[12], b1[12], b2[12];
   tl_text(s_set.tla, b0, sizeof b0);
@@ -325,7 +330,8 @@ static void draw_top_left(void) {
   for (int i = 0; i < TL_ROWS; i++) { int w = gfx_text_width_q(FONT_ROW, bs[i]); if (w > tw) tw = w; }
   int x0 = ((MAP_X - 1) * 4 - (10 * 4 + tw)) / 8;   // left edge of the icons, whole pixels
   if (x0 < 1) x0 = 1;
-  int dx = x0 - 3;
+  int dx = x0 - 3 + ox;
+  if (boxes) for (int i = 0; i < TL_ROWS; i++) pop_bg(dx, caps[i] - 2, 13 + dx + gfx_text_width_q(FONT_ROW, bs[i]) / 4 + 2, caps[i] + 12);
   if (s_set.tla >= 2) draw_phone_icon(3 + dx, caps[0], s_phone_pct, s_phone_chg);
   else draw_battery_icon(3 + dx, caps[0], s_batt.charge_percent, s_batt.is_charging);
   gfx_text(FONT_ROW, (13 + dx) * 4, caps[0], b0, C_WHITE);
@@ -338,6 +344,16 @@ static void draw_top_left(void) {
   gfx_icon(IC_HEART, 2 + dx, caps[2] + 1);
   gfx_text(FONT_ROW, (13 + dx) * 4, caps[2], b2, C_WHITE);
 }
+// Over the map (true-shape Robinson) they follow the pop-up look: black boxes, or text with an outline.
+static void draw_top_left_in(int bh, bool over_map) {
+  if (over_map && s_set.pop_style) {   // always white with a black outline (their icons are white)
+    g_gfx_force = C_BLACK;
+    for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (dx || dy) draw_top_left_at(bh, false, dx, dy);
+    g_gfx_force = -1;
+  }
+  draw_top_left_at(bh, over_map && !s_set.pop_style, 0, 0);
+}
+static void draw_top_left(void) { draw_top_left_in(MAP_H + MAP_Y + 1, false); }
 
 // Status row for the big-map face: battery, Bluetooth and battery time left, heart rate
 static struct { int32_t steps, steps_avg, sleep, sleep_avg; time_t at; bool dirty; } s_hc = {.dirty = true};
@@ -478,7 +494,7 @@ static int row_shown(int i) {
     if (s_set.rows[j] == ROW_STATUS) return s_set.rows[i];
     if (last < 0 || s_row_cap[j] > s_row_cap[last]) last = j;
   }
-  bool want = lost || (s_set.big_map && s_set.big_status);
+  bool want = lost || (s_set.big_map && s_set.big_status && big_mode() != 3);   // the true-shape Robinson keeps the top-left items
   return want && i == last ? ROW_STATUS : s_set.rows[i];
 }
 static bool s_cal_on;          // swipe-up calendar showing
@@ -1005,6 +1021,7 @@ static void wx_graph(int x0, int x1, int top, int bot, bool labels, bool stale) 
 }
 
 // tall = two rows high: current temperature with today's rain chance under it, then a taller graph with high and low
+static bool s_wx_dup;   // a weather row is also on screen: the graph leaves out what it repeats
 static void draw_wx_graph_row(int cap, bool tall) {
   static char tb[10], rb[8];
   time_t now = time(NULL);
@@ -1017,6 +1034,7 @@ static void draw_wx_graph_row(int cap, bool tall) {
   uint8_t ic = stale ? C_LGREY : 0;
   Item a = {.p = {ICONC(weather_icon(), ic), TEXTC(FONT_ROW, tb, col)}, .n = 2};
   Item wmax = {.p = {ICONC(weather_icon(), ic), TEXTC(FONT_ROW, "-88°", col)}, .n = 2};
+  if (s_wx_dup) { wx_graph(P, R, cap, tall ? cap + 26 : cap + 9, tall, stale); return; }   // full width
   draw_item(P * 4, cap, &a);
   int gx0 = (P * 4 + item_w_q(&wmax)) / 4 + 4;
   if (!tall) { wx_graph(gx0, R, cap, cap + 9, false, stale); return; }
@@ -1219,9 +1237,10 @@ static void draw_custom_row(int cap, int which) { draw_items(s_set.custom[which]
 // One item at x, or ending at x when right is set.
 // A black pop-up behind each map item, with the same 4 px rounded corners as the time box and map.
 static void pop_bg(int x0, int y0, int x1, int y1) {
-  static const uint8_t cut[3] = {3, 1, 1};
+  static const uint8_t round_cut[3] = {3, 1, 1}, small_cut[3] = {1, 0, 0};   // Corner size setting
+  const uint8_t *cut = s_set.pop_corner ? small_cut : round_cut;
   for (int y = y0; y <= y1; y++) {
-    int r = y - y0 < 3 ? y - y0 : (y1 - y < 3 ? y1 - y : 3), k = r < 3 ? cut[r] : 0;
+    int r = y - y0 < y1 - y ? y - y0 : y1 - y, k = r < 3 ? cut[r] : 0;
     gfx_hline(x0 + k, x1 - k, y, C_BLACK);
   }
 }
@@ -1235,78 +1254,162 @@ static const PopSlot SLOTS_BIG_ROB[] = {{0,70,66},{77,70,123},{0,53,56},{175,53,
 static const PopSlot SLOTS_RIGHT_ROB[] = {{0,70,85},{86,70,114},{0,53,80},{0,36,71},{180,36,20},{0,19,59},{172,19,28},{0,2,54},{176,2,24}};
 static const PopSlot SLOTS_HUGE[] = {{0,87,200},{0,70,56},{0,53,49},{176,53,24},{0,36,37},{164,36,36},{0,19,31},{167,19,33},{0,2,25},{172,2,28}};
 #define POP_H 15
+// Space between a pop-up's text and its sides: roomy black boxes 5 px, compact boxes and outlined text 3 px.
+#define POP_PAD (s_set.pop_style == 0 && s_set.pop_box != 1 ? 5 : 3)
+// Box edges relative to the 17 px line (text stays put): roomy rows 0-15, compact 1-15, joined 0-16.
+#define BOX_T (s_set.pop_box == 1 ? 1 : 0)
+#define BOX_B (s_set.pop_box == 2 ? 16 : 15)
 #define MAX_SLOTS 10
 // With no box, the item gets a 1 px outline in the opposite colour so it reads over any part of the map.
+// White text gets a 2 px black outline (the far corner pixels left out, so it looks rounded); black text a
+// 1 px white one. All outlines are drawn before any text, so one line's outline never covers the next.
+static void pop_outline(int id, const RowItem *it, int l, int cap) {
+  if (!s_set.pop_style) return;
+  int rr = s_set.pop_style == 1 ? 2 : 1;
+  g_gfx_force = s_set.pop_style == 2 ? C_WHITE : C_BLACK;
+  for (int dy = -rr; dy <= rr; dy++) for (int dx = -rr; dx <= rr; dx++)
+    if ((dx || dy) && !(abs(dx) == 2 && abs(dy) == 2)) item_draw_fg(id, it, l + dx, cap + dy, C_WHITE);
+  g_gfx_force = -1;
+}
 static void pop_text(int id, const RowItem *it, int l, int cap) {
-  if (s_set.pop_style) {
-    g_gfx_force = s_set.pop_style == 2 ? C_WHITE : C_BLACK;
-    for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (dx || dy) item_draw_fg(id, it, l + dx, cap + dy, C_WHITE);
-    g_gfx_force = -1;
-  }
   if (s_set.pop_style == 2) item_draw_fg(id, it, l, cap, C_BLACK); else item_draw(id, it, l, cap);
 }
+// The widest text an item normally shows, so a pop-up's place doesn't change when a number grows.
+static const char *item_widest(int id) {
+  switch (id) {
+    case IT_BATT: case IT_PHONE: return "100";
+    case IT_HEART: return "188";
+    case IT_STEPS: return "88.8k";
+    case IT_SLEEP: return "18h88";
+    case IT_TEMP: return "-88°";
+    case IT_UV: return "18";
+    case IT_WIND: return "188";
+    case IT_RAIN: return "100%";
+    case IT_SUNRISE: case IT_SUNSET: case IT_SUN_NEXT: case IT_SECOND: case IT_TIDE_NEXT: case IT_TIDE_HI: case IT_TIDE_LO: return "88:88";
+    default: return NULL;
+  }
+}
+static int item_w_fixed(int id, const RowItem *it) {
+  int w = item_w(id, it);
+  const char *wide = item_widest(id);
+  if (wide && it->kind != 4) {
+    RowItem t = *it;
+    strncpy(t.txt, wide, sizeof t.txt - 1); t.txt[sizeof t.txt - 1] = 0;
+    int w2 = item_w(id, &t);
+    if (w2 > w) w = w2;
+  }
+  return w;
+}
+#define POP_OVER 4   // Smart order: a pop-up may poke this far past its space (a few pixels of land)
 static void draw_map_extras(int x0, int y0, int w, int h) {
   const PopSlot *t; int n;
   int m = big_mode();
+  static PopSlot right_tl[9];   // true-shape Robinson with the top-left items on its left: the left spaces start after them
   if (m == 0) { t = s_set.map_proj ? SLOTS_SMALL_ROB : SLOTS_SMALL_FLAT; n = s_set.map_proj ? 8 : 6; }
   else if (m == 1) { t = s_set.map_proj ? SLOTS_BIG_ROB : SLOTS_BIG_FLAT; n = s_set.map_proj ? 10 : 8; }
-  else if (m == 3) { t = SLOTS_RIGHT_ROB; n = 9; }
+  else if (m == 3) {
+    n = 0;
+    for (int i = 0; i < 9; i++) {
+      PopSlot q = SLOTS_RIGHT_ROB[i];
+      if (q.x == 0) { if (q.w <= TL_W + 20) continue; q.x = TL_W; q.w -= TL_W; }
+      right_tl[n++] = q;
+    }
+    t = right_tl;
+  }
   else { t = SLOTS_HUGE; n = 10; }
   bool any = false;
   for (int i = 0; i < 8; i++) if (s_set.map_items[i]) any = true;
   if (!any) return;
   int in = s_set.map_border && !s_set.map_proj ? 1 : 0;   // inside the border when there is one
-  // Order the spaces: always bottom to top; within a band left to right or right to left; or one side's stack first.
+  int order = s_set.pop_order;   // 0 left to right, 1 right to left, 2 left stack first, 3 right stack first, 4 smart
+  // Lines: a space touching the left edge (or, with the top-left items, starting right after them) is on the
+  // left stack, one touching the right edge on the right stack; the rest sit along the bottom.
   int ord[MAX_SLOTS], key[MAX_SLOTS];
   for (int i = 0; i < n; i++) {
-    bool onl = t[i].x == 0, onr = t[i].x + t[i].w >= w;
+    bool onl = t[i].x == 0 || (m == 3 && t[i].x == TL_W), onr = t[i].x + t[i].w >= w;
     int band = 100 - t[i].y, xl = t[i].x, xr = 255 - (t[i].x + t[i].w);
-    switch (s_set.pop_order) {
+    switch (order) {
       case 1: key[i] = band * 512 + xr; break;
       case 2: key[i] = (onl ? 0 : 1) * 65536 + band * 512 + xl; break;
       case 3: key[i] = (onr ? 0 : 1) * 65536 + band * 512 + xr; break;
+      case 4: case 5: key[i] = (onl ? 0 : onr ? 2 : 1) * 65536 + band * 512 + xl; break;   // up the left, along the bottom, up the right
       default: key[i] = band * 512 + xl; break;
     }
     ord[i] = i;
   }
   for (int i = 1; i < n; i++) { int v = ord[i], j = i - 1; while (j >= 0 && key[ord[j]] > key[v]) { ord[j + 1] = ord[j]; j--; } ord[j + 1] = v; }
-  // Fill: each item goes into the first space in order with room left for it.
-  int lo[MAX_SLOTS], hi[MAX_SLOTS];   // free span still left in each space, screen x
+  int lo[MAX_SLOTS], hi[MAX_SLOTS], used[MAX_SLOTS];   // free span still left in each space (screen x), items in it
   int gap = 2;   // the rows' gap; joining fills it black afterwards
   for (int i = 0; i < n; i++) {
     int a = x0 + t[i].x, b = x0 + t[i].x + t[i].w - 1;
     if (t[i].x == 0) a += in;
     if (t[i].x + t[i].w >= w) b -= in;
-    lo[i] = a; hi[i] = b;
+    lo[i] = a; hi[i] = b; used[i] = 0;
   }
-  int bx0[8], bx1[8], by[8], bid[8], np = 0;
+  // The items to place, each with its widest usual width. Smart puts the widest lowest.
+  int ids[8], bw[8], ni = 0;
   for (int k = 0; k < 8; k++) {
     int id = s_set.map_items[k];
     RowItem it;
-    if (!id || !item_get(id, &it)) continue;
-    int bw = item_w(id, &it) + 4;
-    for (int q = 0; q < n; q++) {
-      int i = ord[q];
-      if (hi[i] - lo[i] + 1 < bw) continue;
-      bool fromR = t[i].x + t[i].w >= w && t[i].x != 0;   // right-hand stacks fill from the map's right edge
-      int l = fromR ? hi[i] - bw + 1 : lo[i];
-      if (fromR) hi[i] = l - 1 - gap; else lo[i] = l + bw + gap;
-      int y = y0 + t[i].y + (t[i].y + POP_H >= h ? -in : (t[i].y < 3 ? in : 0));
-      bx0[np] = l; bx1[np] = l + bw - 1; by[np] = y; bid[np] = id; np++;
-      break;
+    if (!id || !item_get(id, &it)) continue;   // no data (no phone battery, Bluetooth off): its line goes to the rest
+    ids[ni] = id; bw[ni] = item_w_fixed(id, &it) + 2 * POP_PAD; ni++;
+  }
+  if (order >= 4)
+    for (int i = 1; i < ni; i++) { int vi = ids[i], vw = bw[i], j = i - 1; while (j >= 0 && bw[j] < vw) { ids[j + 1] = ids[j]; bw[j + 1] = bw[j]; j--; } ids[j + 1] = vi; bw[j + 1] = vw; }
+  int over = order >= 4 ? POP_OVER : 0;
+  bool one_per_line = order >= 2;
+  int nleft = (ni + 1) / 2;   // up both sides: the wider half goes up the left, the rest up the right   // stacks and Smart: one per line first, sharing a line only when the lines run out
+  int bx0[8], bx1[8], by[8], bid[8], np = 0;
+  for (int k = 0; k < ni; k++) {
+    int id = ids[k];
+    RowItem cur; item_get(id, &cur);
+    int now_w = item_w(id, &cur) + 2 * POP_PAD;
+    // passes: a free line at the widest width, a free line at today's width, then sharing a line (same two)
+    for (int pass = one_per_line ? 0 : 2; pass < 4; pass++) {
+      int need = pass & 1 ? now_w : bw[k];
+      if ((pass & 1) && now_w == bw[k]) continue;
+      int q, seq[MAX_SLOTS], ns = 0;
+      if (order == 5) {   // up both sides: this item's own side first, then the other side, then the bottom
+        int want = k < nleft ? 0 : 1;
+        for (int tier = 0; tier < 3; tier++) {
+          int sd = tier == 0 ? want : tier == 1 ? 1 - want : 2;
+          for (int j = 0; j < n; j++) {
+            int i = ord[j];
+            bool onl = t[i].x == 0 || (m == 3 && t[i].x == TL_W), onr = t[i].x + t[i].w >= w && !onl;
+            if ((onl ? 0 : onr ? 1 : 2) == sd) seq[ns++] = i;
+          }
+        }
+      } else for (int j = 0; j < n; j++) seq[ns++] = ord[j];
+      for (q = 0; q < ns; q++) {
+        int i = seq[q];
+        if (pass < 2 && used[i]) continue;
+        if (hi[i] - lo[i] + 1 + (used[i] ? 0 : over) < need) continue;
+        bool fromR = t[i].x + t[i].w >= w && t[i].x != 0 && !(m == 3 && t[i].x == TL_W);   // right-hand stacks fill from the right edge
+        int l = fromR ? hi[i] - need + 1 : lo[i];
+        if (fromR) hi[i] = l - 1 - gap; else lo[i] = l + need + gap;
+        used[i]++;
+        int y = y0 + t[i].y + (t[i].y + POP_H >= h ? -in : (t[i].y < 3 ? in : 0));
+        RowItem it; item_get(id, &it);
+        int aw = item_w(id, &it) + 2 * POP_PAD;   // the box fits today's value, on the edge side of its reserved place
+        if (fromR) l += need - aw;
+        bx0[np] = l; bx1[np] = l + aw - 1; by[np] = y; bid[np] = id; np++;
+        break;
+      }
+      if (q < ns) break;
     }
   }
   // Backgrounds first, then the black that joins neighbours (setting), then the text on top.
-  if (s_set.pop_style == 0) for (int i = 0; i < np; i++) pop_bg(bx0[i], by[i], bx1[i], by[i] + POP_H - 1);
-  if (s_set.pop_style == 0 && s_set.pop_join)
+  if (s_set.pop_style == 0) for (int i = 0; i < np; i++) pop_bg(bx0[i], by[i] + BOX_T, bx1[i], by[i] + BOX_B);
+  if (s_set.pop_style == 0 && s_set.pop_box == 2)
     for (int i = 0; i < np; i++) for (int j = 0; j < np; j++) {
       if (by[j] > by[i] && by[j] - by[i] <= POP_H + 2) {   // stacked above each other
         int a = bx0[i] > bx0[j] ? bx0[i] : bx0[j], b = bx1[i] < bx1[j] ? bx1[i] : bx1[j];
         if (b - a >= 0) gfx_fill(a, by[i] + POP_H - 3, b, by[j] + 2, C_BLACK);
       }
-      if (by[j] == by[i] && bx0[j] > bx1[i] && bx0[j] - bx1[i] <= 3) gfx_fill(bx1[i] - 3, by[i], bx0[j] + 3, by[i] + POP_H - 1, C_BLACK);   // side by side
+      if (by[j] == by[i] && bx0[j] > bx1[i] && bx0[j] - bx1[i] <= 3) gfx_fill(bx1[i] - 3, by[i], bx0[j] + 3, by[i] + BOX_B, C_BLACK);   // side by side
     }
-  for (int i = 0; i < np; i++) { RowItem it; if (item_get(bid[i], &it)) pop_text(bid[i], &it, bx0[i] + 2, by[i] + 2); }
+  for (int i = 0; i < np; i++) { RowItem it; if (item_get(bid[i], &it)) pop_outline(bid[i], &it, bx0[i] + POP_PAD, by[i] + 2); }
+  for (int i = 0; i < np; i++) { RowItem it; if (item_get(bid[i], &it)) pop_text(bid[i], &it, bx0[i] + POP_PAD, by[i] + 2); }
 }
 static void draw_row_type(int cap, int r) {
   switch (r) {
@@ -1421,6 +1524,7 @@ static void draw_world_view(void) {
   int others[5], no = 0;
   for (int i = 0; i < s_world.n && no < 5; i++) if (i != s_world_sel || s_world_utc) others[no++] = i;   // the chosen cities
   const int caps[3] = {BIG_H + BOX_H + 2, BIG_H + BOX_H + 2 + ROW_H, BIG_H + BOX_H + 2 + 2 * ROW_H};
+  s_wx_dup = s_set.wrows[1] == ROW_WEATHER || s_set.wrows[2] == ROW_WEATHER;
   for (int row = 0; row < 3; row++) {
     int r = row == 0 ? WROW_CITY : s_set.wrows[row], cap = caps[row];
     if (r == WROW_DST) { lr(cap, dst, "", C_WHITE, C_WHITE); continue; }
@@ -1939,10 +2043,12 @@ static void canvas_update(Layer *layer, GContext *ctx) {
     graphics_release_frame_buffer(ctx, fb);
     return;
   }
-  if (s_set.big_map) { map_draw_big(s_block_y); draw_map_extras(0, s_block_y, W, block_height() - 2); }
+  if (s_set.big_map) { map_draw_big(s_block_y); draw_map_extras(0, s_block_y, W, block_height() - 2); if (big_mode() == 3) draw_top_left_in(BIG_H - 1, true); }
   else { map_draw(&s_astro, s_data.have_loc, s_data.lat_e4 / 1e4, s_data.lon_e4 / 1e4); draw_map_extras(MAP_X, g_map_y, MAP_W, MAP_H); draw_top_left(); }
   draw_time_box();
   const int *caps = s_row_cap;
+  s_wx_dup = false;
+  for (int i = 0; i < 4; i++) if (caps[i] >= 0 && row_shown(i) == ROW_WEATHER && !s_cal_on) s_wx_dup = true;
   for (int i = 0; i < 4; i++) {
     if (caps[i] < 0) continue;
     uint8_t r = row_shown(i);
@@ -2229,7 +2335,7 @@ static void sanitise_settings(void) {
   if (!(s_set.date_r < DP_N || (s_set.date_r > DATE_ITEM && s_set.date_r < DATE_ITEM + IT_N))) s_set.date_r = DP_ISO;
   s_set.big_map = clampi(s_set.big_map, 0, 3, 0);
   for (int i = 0; i < 8; i++) if (s_set.map_items[i] >= IT_N) s_set.map_items[i] = IT_NONE;
-  s_set.pop_order = clampi(s_set.pop_order, 0, 3, 0); s_set.pop_style = clampi(s_set.pop_style, 0, 2, 0); s_set.pop_join = clampi(s_set.pop_join, 0, 1, 0);
+  s_set.pop_order = clampi(s_set.pop_order, 0, 5, 4); s_set.pop_style = clampi(s_set.pop_style, 0, 2, 1); s_set.pop_join = clampi(s_set.pop_join, 0, 1, 0); s_set.pop_box = clampi(s_set.pop_box, 0, 2, 0); if (s_set.pop_join) { s_set.pop_box = 2; s_set.pop_join = 0; }   // the old Join switch (saved on the watch) is now Box size: Joined s_set.pop_corner = clampi(s_set.pop_corner, 0, 1, 0);
   for (int i = 0; i < 4; i++) if (s_set.corner[i] >= IT_N) s_set.corner[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (s_set.ocean[i] >= IT_N) s_set.ocean[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (!(s_set.wrows[i] < ROW_N || (s_set.wrows[i] >= WROW_CITY && s_set.wrows[i] <= WROW_DST))) s_set.wrows[i] = i == 1 ? WROW_DST : WROW_CITIES1;
@@ -2276,7 +2382,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   SET(WROW1, wrows[0]) SET(WROW2, wrows[1]) SET(WROW3, wrows[2])
   SET(FLICK1, flick[0]) SET(FLICK2, flick[1]) SET(FLICK3, flick[2]) SET(FLICK4, flick[3])
   SET(FEELS, feels) SET(CLOCK24, clock24) SET(VIBE_BT, vibe_bt) SET(SECOND_OFF, second_off) SET(SECOND_OFF2, second_off2) SET(SECOND_NEXT, second_next)
-  SET(DATE_L, date_l) SET(DATE_R, date_r) SET(BIG_STATUS, big_status) SET(POP_ORDER, pop_order) SET(POP_STYLE, pop_style) SET(POP_JOIN, pop_join)
+  SET(DATE_L, date_l) SET(DATE_R, date_r) SET(BIG_STATUS, big_status) SET(POP_ORDER, pop_order) SET(POP_STYLE, pop_style) SET(POP_JOIN, pop_join) SET(POP_BOX, pop_box) SET(POP_CORNER, pop_corner)
   SET(STEP_GOAL, step_goal) SET(SLEEP_GOAL, sleep_goal)
 #undef SET
 #define SETM(key, field) if ((t = dict_find(it, MESSAGE_KEY_##key))) { s_set.field = tint(t); settings = map_changed = true; }
