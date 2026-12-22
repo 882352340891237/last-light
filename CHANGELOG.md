@@ -71,9 +71,9 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - The world time screen opens on a city in your own time zone.
 - In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
 
-## v0.8.0 (23 December 2026)
+## v0.8.1 (23 December 2026)
 
-Store release of everything since 0.5.4 (see the 0.6.0 to 0.8.0 entries for the details), for both the watchface and the app version.
+Store release of everything since 0.5.4 (see the 0.6.0 to 0.8.1 entries for the details), for both the watchface and the app version.
 
 - New settings page with a live watch preview that stays on screen, and a Reset to defaults button.
 - Presets (Main, Work, Travel, Beach) that can switch by time of day or by place.
@@ -83,10 +83,17 @@ Store release of everything since 0.5.4 (see the 0.6.0 to 0.8.0 entries for the 
 - App version: made for a Quick Launch button. It opens on the compass, goes back to the face after 30 seconds, and has an app grid for nine watch apps.
 - Updating keeps your current look.
 - The compasses keep turning for as long as they are open.
-- App version: swipes work anywhere on the screen, tapping the time opens the app grid, and the app grid is part of "rotate through all views". On world time, Up and Down step through the time zones, with dashed lines marking the zone on the map.
+- App version: swipes work anywhere on the screen, tapping the time opens the app grid, and the app grid is part of "rotate through all views". On world time, Up and Down step through every time zone in use, one city each, with the zone's real borders shown on the map.
 
-New since 0.7.9:
+New since 0.8.0:
 
+- World time: the map shows the real borders of the time zone you step to (from the time zone database, with daylight saving on today's date), as a dotted outline or lit up ("Time zone on the map"). This replaces the straight 15-degree lines.
+- World time: every UTC offset in use somewhere gets a stop with one city: your own cities first, then the best-known city, then the biggest city in that zone (Marquesas, Eucla, Chatham and Kiritimati included). Open ocean zones show as "UTC-12" and so on.
+- Fixes from a code review: the hourly buzz never worked on the watchface; the phone battery in a custom row or pop-up stayed hidden after a save; low tides below zero lost their minus sign and the tide view's hour labels were often missing; a broken reply from an official tide service now falls back to Open-Meteo; swiping up in a full-screen view no longer opens the weeks behind it.
+
+## v0.8.0 (23 December 2026)
+
+- Release candidate, replaced by 0.8.1 before it reached the store. The store summary moved to 0.8.1.
 - World time: swipes move between screens like everywhere else; Up and Down step through the time zones. Once you step away from your own zone, dashed lines on the map mark that zone (its standard 15-degree slice).
 - Turning the preset schedule on during a scheduled time applies as soon as you save.
 - Settings page: "Reset to defaults" is now under the watch at the top as well as at the end. The Save bar was covering the one at the end.

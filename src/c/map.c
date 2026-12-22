@@ -475,24 +475,6 @@ void map_draw_scaled(int x0, int y0, int w, int h, const AstroState *a, bool mar
   map_draw_scaled_crop(x0, y0, w, h, 0, MAP_W, a, mark, lat, lon);
 }
 
-// Two dashed lines down the scaled full map at the edges of a time zone (lon_w and lon_e, degrees), so
-// stepping through world time shows which slice of the world you're looking at. They follow Robinson's curve.
-void map_zone_lines(int x0, int y0, int w, int h, double lon_w, double lon_e, uint8_t col) {
-  gfx_clip(x0, y0, x0 + w - 1, y0 + h - 1);
-  for (int y = 0; y < h; y++) {
-    if ((y / 2) & 1) continue;   // dashed: 2 on, 2 off
-    int sy = y * MAP_H / h;
-    double lat = s_opt.proj ? ROB_LAT_E4[sy] / 1e4 : MAP_LATN - (sy + 0.5) * (MAP_LATN - MAP_LATS) / MAP_H;
-    for (int k = 0; k < 2; k++) {
-      int px, py;
-      map_fwd(k ? lon_e : lon_w, lat, &px, &py);
-      if (py == -1000) continue;
-      gfx_pixel(x0 + (2 * px + 1) * w / (2 * MAP_W), y0 + y, col);
-    }
-  }
-  gfx_noclip();
-}
-
 int map_row_span(int y, int *x0) {
   int a = -1, b = -1;
   for (int x = 0; x < MAP_W; x++) if (inside(x, y)) { if (a < 0) a = x; b = x; }

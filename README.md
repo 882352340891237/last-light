@@ -199,6 +199,7 @@ Last Light is original code, but it was shaped by studying these watchfaces and 
 
 - **Fonts:** *Terminess Nerd Font* (based on Terminus) and *DSEG7 Classic Mini* by keshikan. Both are under the SIL Open Font License 1.1, and their licences are in `resources/fonts/`. They are bundled unchanged as sources for the baked glyph atlases.
 - **Map data:** *Natural Earth* land, geography regions and populated places (public domain), from naturalearthdata.com.
+- **Time zone borders:** from *timezone-boundary-builder* by Evan Siroky (Open Database License, ODbL), via the *@photostructure/tz-lookup* package (MIT). Daylight-saving rules from the IANA time zone database (public domain). `tools/gen_tzmap.py` bakes them into `resources/data/tzmap.bin`, which is a derived database under the ODbL.
 - **Snow, elevation, vegetation, lakes and bathymetry:** generated using Copernicus Climate Change Service information, 2021–2025. *Modified from ECMWF ERA5 reanalysis data*, retrieved from the Copernicus Climate Data Store and used under the CC BY 4.0 licence. Neither the European Commission nor ECMWF is responsible for any use of this information.
 - **Tides and cloud cover:** *Weather data by [Open-Meteo.com](https://open-meteo.com/)*. The data is under CC BY 4.0. Tides use the Open-Meteo Marine API where there's no official service, which is a global model, so harbour times can run early compared with official tables.
 - **New Zealand tides:** *Sourced from Toitū Te Whenua Land Information New Zealand* tide predictions, licensed for reuse under CC BY 4.0.
