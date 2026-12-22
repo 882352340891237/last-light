@@ -7,7 +7,7 @@
 var GLOBAL = /^(PRESET_|SCHED_|R[1-4]_|SAVE_WORK|SAVE_HOME|RESET$)/;   // page items that belong to all presets
 var NAMES = ['Main', 'Work', 'Travel', 'Beach'];
 // Starting looks for the other presets: the first time one is opened (and after a reset) it starts as a
-// copy of the current settings with these changes. A preset you've already saved keeps your values.
+// copy of preset 1 with these changes. A preset you've already saved keeps your values.
 var STARTS = {
   2: { BIG_MAP: '1', BIG_STATUS: false, POS_TIME: '1', ROW1: '5', ROW2: '6', ROW3: '7',                     // Work: weeks, pop-ups up the left
        MAP_ITEM1: '9', MAP_ITEM2: '1', MAP_ITEM3: '6', MAP_ITEM4: '5' },
@@ -38,7 +38,7 @@ function strip(s, keepGlobal) {   // the page values that belong to one preset
 // Switches the page values to preset n (keeping the shared items), and stores the current ones first.
 function activate(p, n, page) {
   p.snaps[p.active] = strip(page, false);
-  var next = p.snaps[n] ? JSON.parse(JSON.stringify(p.snaps[n])) : strip(page, false);   // a new preset starts as a copy
+  var next = JSON.parse(JSON.stringify(p.snaps[n] || p.snaps[1] || p.snaps[p.active]));   // a new preset starts as a copy of preset 1
   if (!p.snaps[n] && STARTS[n]) Object.keys(STARTS[n]).forEach(function (k) { next[k] = STARTS[n][k]; });   // plus its own look
   var shared = strip(page, true);
   Object.keys(shared).forEach(function (k) { next[k] = shared[k]; });
@@ -56,8 +56,15 @@ function afterSave(page, here) {
   if (page.SAVE_HOME && here) p.places.home = here;
   page.SAVE_WORK = false; page.SAVE_HOME = false;
   var want = parseInt(page.PRESET_ACTIVE, 10) || p.active;
-  var out;
-  if (want !== p.active) {
+  var out, edits = null;
+  try { edits = JSON.parse(page.PRESET_SNAPS); } catch (e) {}
+  delete page.PRESET_SNAPS;
+  if (edits) {   // page.js switches presets on the page: the values are the chosen preset's, and any others changed come in PRESET_SNAPS
+    for (var n = 1; n <= 4; n++) if (n !== want && edits[n] && typeof edits[n] === 'object') p.snaps[n] = strip(edits[n], false);
+    p.active = want;
+    p.snaps[want] = strip(page, false);
+    out = page;
+  } else if (want !== p.active) {
     // the page showed the old preset's values: keep those for it, then load the new one
     page.PRESET_ACTIVE = String(p.active);
     out = activate(p, want, page);
@@ -111,4 +118,4 @@ function tick(page, now, here, seaKm, distKm) {
 
 // After a reset: forget the presets' saved values (so they start fresh with their own looks), keep the saved places.
 function reset() { var p = load(); save({ active: 1, snaps: {}, places: p.places }); }
-module.exports = { afterSave: afterSave, tick: tick, names: NAMES, load: load, reset: reset };
+module.exports = { afterSave: afterSave, tick: tick, names: NAMES, starts: STARTS, load: load, reset: reset };

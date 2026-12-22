@@ -18,7 +18,9 @@ This file explains how Last Light is put together, so that a person or an AI cod
 | `src/c/gfx.c`, `gfx.h` | watch | Direct frame-buffer drawing: anti-aliased text from our own glyph atlases, icons, lines, fills, clipping |
 | `src/c/gen_layout.h` | watch | **Generated** by `tools/gen_assets.py`: map size and position, row and box geometry, table sizes. Don't edit by hand |
 | `src/pkjs/index.js` | phone | Location (snapped to a ~1 km grid), the weather plugin, tides (official services via `tide_stations.js`, else Open-Meteo Marine), cloud cover, monthly WMM.COF check, settings handling, sending queue |
-| `src/pkjs/config.js` | phone | The Clay settings page |
+| `src/pkjs/config.js` | phone | The settings themselves (Clay items, grouped in sections with ids) |
+| `src/pkjs/page.js` | phone (inside the settings page) | How the settings page looks and works: watch preview, preset tabs, pictures, pickers, hiding settings that don't apply. Reads and sets Clay's items, never stores anything itself |
+| `src/pkjs/pics.js` | phone | Pictures for the settings page, cut from emulator screenshots |
 | `src/pkjs/presets.js` | phone | Four setting presets and the schedule that switches them (time of day, at work or home, near the coast). Presets live on the phone; the page always edits the active one |
 | `src/pkjs/app_mode.js` | phone | `false` here; the app build swaps in `true` |
 | `src/pkjs/tz.js` | phone | World clock cities and daylight-saving rules |
@@ -44,6 +46,8 @@ This file explains how Last Light is put together, so that a person or an AI cod
 3. Add a field to the **end** of `Settings` in `main.c`, below the "append new settings here" comment. Then update `SETTINGS_LEN` to end at the new last field. Older saved settings are a prefix of the struct, so they still load.
 4. Give it a default in `s_set`, clamp it where the others are clamped, and read it in the inbox handler with `SET` or `SETM`.
 5. If an old setting is replaced, migrate it in both `migrateSettings()` in `index.js` and the load code in `main.c`. See `tl1`/`tl2` becoming `tla`/`tlb` for an example.
+
+**Settings page.** A new item in `config.js` shows up by itself: selects with a few short choices become buttons, the rest stay Clay controls. In `page.js`, add it to `SHOW` if it only matters with another setting, or to `PICTURES` for picture choices. The preview copies some watch code (`stack`, `rowState`, `popups` with the `SLOTS` tables), so change both when you change the layout or the map pop-up spaces in `main.c`. All settings must survive a save untouched: never rename a `messageKey` or an option `value`.
 
 **Add a row type**: add a `ROW_*` value in `main.c`, draw it in the row drawing switch, and add it to `ROWS` in `config.js`.
 

@@ -10,7 +10,8 @@ var IS_APP = require('./app_mode');   // true in the companion app build
 // a time). Location is snapped to a fixed ~1 km grid before any web request; see snapToGrid.
 var Clay = require('@rebble/clay');
 var clayConfig = require('./config');
-var clay = new Clay(clayConfig, require('./fold'), { autoHandleEvents: false });   // fold.js: sections fold open and closed
+var clay = new Clay(clayConfig, require('./page'), { autoHandleEvents: false });   // page.js: the page's own look, preview and pickers
+var clayLists = packLists(clay.config);
 
 var TIDE_KEY = 'tides';            // cached {lat, lon, fetched, list: [{t, hi, level}]}
 var MOVE_KM = 10;                  // fetch new tides after moving this far
@@ -21,6 +22,22 @@ var weather = null;     // last weather message, resent as a heartbeat while the
 var weatherAt = 0;      // when the plugin last delivered data (ms)
 var weatherSub = null;
 var lastRefresh = 0, refreshing = false;
+
+// Many selects share the same long option list. Sending each list once keeps the page (a data: address)
+// small: a select's options become a number, and page.js puts the list back. Works on Clay's own copy
+// of the config, because Clay copies it when it starts and never looks at clayConfig again.
+function packLists(config) {
+  var lists = [];
+  config.forEach(function (sec) {
+    (sec.items || []).forEach(function (i) {
+      if (!i.options) return;
+      var at = lists.indexOf(i.options);
+      if (at < 0) at = lists.push(i.options) - 1;
+      i.options = at;
+    });
+  });
+  return lists;
+}
 
 function log(m) { console.log('[last-light] ' + m); }
 
@@ -859,9 +876,10 @@ Pebble.addEventListener('appmessage', function (e) {
 Pebble.addEventListener('showConfiguration', function () {
   var s = settings();
   var apps = lockerApps().slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
-  clayConfig.APP_OPTIONS.length = 0;
-  clayConfig.APP_OPTIONS.push({ label: 'Empty', value: '' });
-  apps.forEach(function (a) { clayConfig.APP_OPTIONS.push({ label: a.name + (a.type === 'watchface' ? ' (face)' : ''), value: a.id }); });
+  var appList = clay.config.APP_OPTIONS;   // Clay's own copies of the lists: the selects on the page share them
+  appList.length = 0;
+  appList.push({ label: 'Empty', value: '' });
+  apps.forEach(function (a) { appList.push({ label: a.name + (a.type === 'watchface' ? ' (face)' : ''), value: a.id }); });
   // Nothing picked for the app grid yet: fill the page with the nine it shows by default, so they can be changed.
   var picked = false;
   for (var g = 1; g <= 9; g++) if (s['APP' + g]) picked = true;
@@ -869,10 +887,11 @@ Pebble.addEventListener('showConfiguration', function () {
     defaultGrid(lockerApps()).forEach(function (a, k) { s['APP' + (k + 1)] = a.id; });
     localStorage.setItem('clay-settings', JSON.stringify(s));
   }
-  clayConfig.PRESETS.forEach(function (o, i) {
+  clay.config.PRESETS.forEach(function (o, i) {
     var nm = s['PRESET_NAME' + (i + 1)];
     o.label = (i + 1) + ': ' + (typeof nm === 'string' && nm.trim() ? nm.trim().slice(0, 20) : presets.names[i]);
   });
+  clay.meta.userData = { lists: clayLists, pics: require('./pics'), snaps: presets.load().snaps, starts: presets.starts, names: presets.names, isApp: IS_APP };
   Pebble.openURL(clay.generateUrl());
 });
 

@@ -1,0 +1,485 @@
+// The settings page's own look and behaviour, on top of Clay. This function runs INSIDE the page: Clay
+// turns it into text, so it must not use anything from outside itself, and must be plain ES5. Never write
+// a dollar sign followed by an ampersand, quote, backtick or another dollar sign: Clay's text replacement eats them.
+//
+// Clay still builds every control in config.js and still owns the values: this file only reads and sets
+// Clay items (V and S below), so message keys, stored values and defaults are exactly Clay's. A setting
+// this file doesn't know about simply shows as a normal Clay control in its section. If anything here
+// fails, the plain Clay page is what's left.
+//
+// From index.js, in clay.meta.userData: lists (option lists, sent once each), pics (pics.js), snaps (the
+// saved presets), starts (starting looks of new presets), names, isApp.
+module.exports = function () {
+  var clay = this, U = clay.meta.userData || {}, P = U.pics || { img: {}, iw: {} };
+  clay.config.forEach(function (sec) {
+    (sec.items || []).forEach(function (i) { if (typeof i.options === 'number') i.options = U.lists[i.options]; });
+  });
+
+  function start() {
+    var form = document.getElementById('main-form');
+    var conf = {}, box = {}, secs = {}, widgets = [], openId = '';
+    var FACE = { layout: 1, custom: 1, map: 1, pops: 1, time: 1 };
+
+    // ------------------------------------------------------------ values
+    function V(k) { var i = clay.getItemByMessageKey(k); return i ? i.get() : undefined; }
+    function N(k) { return parseInt(V(k), 10) || 0; }
+    function S(k, v) { var i = clay.getItemByMessageKey(k); if (i) i.set(typeof v === 'boolean' ? v : String(v)); refresh(); }
+    function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+    function options(k) { return (conf[k] && conf[k].options) || []; }
+    function labelIn(k, v) { var o = options(k).filter(function (x) { return x.value === String(v); })[0]; return o ? o.label : ''; }
+    function short(s) { return s.replace(/ \(.*$/, '').replace(/:.*$/, ''); }
+    function range(a, b) { var r = []; while (a <= b) r.push(a++); return r; }
+    function pic(k) { return 'data:image/png;base64,' + P.img[k]; }
+    function el(cls, html) { var d = document.createElement('div'); d.className = cls; d.innerHTML = html || ''; return d; }
+    // Replace a widget's contents only when they changed, keeping the keyboard focus where it was.
+    function put(e, html) {
+      if (e.llHtml === html) return;
+      var a = document.activeElement, id = a && e.contains(a) ? a.getAttribute('data-f') : null;
+      e.llHtml = html; e.innerHTML = html;
+      if (id) { var n = e.querySelector('[data-f="' + id + '"]'); if (n) n.focus(); }
+    }
+    function btn(act, arg, cls, html, label) {
+      return '<button type="button" class="' + cls + '" data-a="' + act + '" data-v="' + esc(arg) + '" data-f="' + act + esc(arg) + '"' + (label ? ' aria-label="' + esc(label) + '"' : '') + '>' + html + '</button>';
+    }
+
+    clay.config.filter(function (c) { return c.type === 'section'; }).forEach(function (c, i) {
+      secs[c.id] = { conf: c, el: form.querySelectorAll('.section')[i] };
+      c.items.forEach(function (it) { if (it.messageKey) { conf[it.messageKey] = it; box[it.messageKey] = clay.getItemByMessageKey(it.messageKey).$element[0]; } });
+    });
+
+    // ------------------------------------------------------------ pictures of rows and items
+    var ITEM_TEXT = ['', '80%', '9d', '87%', '1d', 'BT', '64', '8432', '7h32', '18°', 'UV7', '12', '40%', '05:57', '20:40', '20:40', '6:43', '00:52', '18:26', 'HI 18:26', 'LO 00:39', '42 m'];
+    function itemPic(i) {
+      i = +i;
+      return P.img['i' + i] ? '<img alt="" src="' + pic('i' + i) + '" width="' + P.iw[i] + '" height="15">' : '<b class="tx">' + (ITEM_TEXT[i] || '') + '</b>';
+    }
+    function customRow(n) { return '<span class="crow">' + [1, 2, 3, 4].map(function (j) { return N('CR' + n + j); }).filter(Boolean).map(itemPic).join('') + '</span>'; }
+    function rowPic(r) {
+      r = +r;
+      if (r > 10 && r < 15) return customRow(r - 10);
+      var k = r === 3 && !V('TIDE_GRAPH') ? 'r3b' : r === 1 && N('SUN_MID') ? 'r1b' : 'r' + r;
+      return P.img[k] ? '<img alt="" src="' + pic(k) + '" width="200" height="' + (r === 10 ? 34 : 17) + '">' : '<span class="crow"></span>';
+    }
+    var ROW_SHORT = ['Empty', 'Sun', 'Weather', 'Tides', 'Health', 'Last week', 'This week', 'Next week', 'Battery', 'Weather graph', 'Tall weather graph', 'Custom 1', 'Custom 2', 'Custom 3', 'Custom 4'];
+    function rowName(v) { return ROW_SHORT[+v] || labelIn('ROW1', v); }
+
+    // ------------------------------------------------------------ the face as it will look
+    function mapMode() { var big = N('BIG_MAP'), rob = N('MAP_PROJ'); return rob && big >= 2 ? big : big ? 1 : 0; }   // big_mode() in main.c
+    // Top to bottom: 'M' map, 'T' time, 0-3 rows. The same filling order as the watch.
+    function stack() {
+      var a = [null, null, null, null, null, null], p = N('POS_TIME'), k = 0;
+      a[N('POS_MAP')] = 'M';
+      while (a[p] !== null) p = (p + 1) % 6;
+      a[p] = 'T';
+      return a.map(function (x) { return x === null ? k++ : x; });
+    }
+    function rowState() {   // what each of the four rows really shows, and why when it isn't what was picked
+      var m = mapMode(), st = stack(), out = {}, last = -1, has = false, skip = false;
+      st.forEach(function (x) {
+        if (typeof x !== 'number') return;
+        out[x] = { r: N('ROW' + (x + 1)), note: '', off: (m && x === 3) || (m === 2 && x === 2) };
+        if (out[x].off) out[x].note = 'No room under this map size';
+        else { last = x; if (out[x].r === 8) has = true; }
+      });
+      if (m && V('BIG_STATUS') && !has && last >= 0) { out[last].r = 8; out[last].note = 'Battery and heart rate go here with a big map'; out[last].auto = true; }
+      st.forEach(function (x, i) {
+        if (typeof x !== 'number') { skip = false; return; }
+        if (out[x].off) return;
+        if (skip) { skip = false; out[x].off = true; out[x].note = 'Taken by the tall graph above'; return; }
+        if (out[x].r === 10) { var nx = st[i + 1]; if (typeof nx === 'number' && !out[nx].off) skip = out[x].tall = true; }
+      });
+      return out;
+    }
+    // Map pop-up spaces and filling: a copy of the PopSlot tables and draw_map_extras() in main.c. Change both together.
+    var SLOTS = {
+      sf: [[0, 54, 40], [50, 54, 30], [93, 54, 29], [0, 37, 37], [0, 20, 20], [133, 20, 22]],
+      sr: [[0, 54, 49], [52, 54, 103], [0, 37, 40], [129, 37, 26], [0, 20, 31], [121, 20, 34], [0, 3, 26], [125, 3, 30]],
+      bf: [[0, 70, 53], [62, 70, 62], [126, 70, 46], [0, 53, 51], [0, 36, 37], [168, 36, 32], [0, 19, 25], [176, 19, 24]],
+      br: [[0, 70, 66], [77, 70, 123], [0, 53, 56], [175, 53, 25], [0, 36, 48], [168, 36, 32], [0, 19, 39], [159, 19, 41], [0, 2, 34], [163, 2, 37]],
+      rr: [[0, 70, 85], [86, 70, 114], [0, 53, 80], [0, 36, 71], [180, 36, 20], [0, 19, 59], [172, 19, 28], [0, 2, 54], [176, 2, 24]],
+      hu: [[0, 87, 200], [0, 70, 56], [0, 53, 49], [176, 53, 24], [0, 36, 37], [164, 36, 36], [0, 19, 31], [167, 19, 33], [0, 2, 25], [172, 2, 28]]
+    };
+    var TL_W = 46, noRoom = [];
+    function popups() {
+      var m = mapMode(), rob = N('MAP_PROJ'), w = m ? 200 : 155, x0 = m ? 0 : 45, order = N('POP_ORDER'), style = N('POP_STYLE'), size = N('POP_BOX');
+      var pad = style === 0 && size !== 1 ? 5 : 3, over = order >= 4 ? 4 : 0, out = [];
+      var t = SLOTS[m === 2 ? 'hu' : m === 3 ? 'rr' : m ? (rob ? 'br' : 'bf') : rob ? 'sr' : 'sf'];
+      if (m === 3) t = t.filter(function (q) { return q[0] || q[2] > TL_W + 20; }).map(function (q) { return q[0] ? q : [TL_W, q[1], q[2] - TL_W]; });
+      var sl = t.map(function (q) {
+        var L = q[0] === 0 || (m === 3 && q[0] === TL_W), R = q[0] + q[2] >= w, b = (100 - q[1]) * 512, xr = 255 - q[0] - q[2];
+        var key = [b + q[0], b + xr, (L ? 0 : 65536) + b + q[0], (R ? 0 : 65536) + b + xr][order];
+        if (key === undefined) key = (L ? 0 : R ? 2 : 1) * 65536 + b + q[0];
+        return { y: q[1], lo: x0 + q[0], hi: x0 + q[0] + q[2] - 1, key: key, used: 0, right: R && !L, side: L ? 0 : R ? 1 : 2 };
+      }).sort(function (a, b) { return a.key - b.key; });
+      var ids = popItems().map(function (id) { return { id: id, w: (P.iw[id] || 26) + 2 * pad }; });
+      if (order >= 4) ids.sort(function (a, b) { return b.w - a.w; });
+      var half = Math.ceil(ids.length / 2);
+      noRoom = [];
+      ids.forEach(function (it, k) {
+        var seq = sl;
+        if (order === 5) { var want = k < half ? 0 : 1; seq = [want, 1 - want, 2].reduce(function (r, s) { return r.concat(sl.filter(function (q) { return q.side === s; })); }, []); }
+        for (var pass = order >= 2 ? 0 : 1; pass < 2; pass++) for (var i = 0; i < seq.length; i++) {
+          var q = seq[i];
+          if ((!pass && q.used) || q.hi - q.lo + 1 + (q.used ? 0 : over) < it.w) continue;
+          var l = q.right ? q.hi - it.w + 1 : q.lo;
+          if (q.right) q.hi = l - 3; else q.lo = l + it.w + 2;
+          q.used++;
+          out.push('<span class="pp s' + style + ' b' + size + (N('POP_CORNER') ? ' sm' : '') + '" style="left:' + l + 'px;top:' + q.y + 'px;width:' + it.w + 'px;padding-left:' + pad + 'px">' + itemPic(it.id) + '</span>');
+          return;
+        }
+        noRoom.push(it.id);
+      });
+      return out.join('');
+    }
+    function popItems() { return range(1, 8).map(function (i) { return N('MAP_ITEM' + i); }).filter(Boolean); }
+
+    var DATE = ['', 'Tue', 'Tuesday', '2026-12-22', '22 Dec', 'Dec 22', '22/12/26', '12/22/26', '22 Dec 2026', 'Tue 22', 'W52', 'D356'];
+    function dateText(v) { return v > 100 ? ITEM_TEXT[v - 100] : DATE[v] || ''; }
+    function mapImg() {
+      var m = mapMode(), st = N('MAP_STYLE'), nt = N('NIGHT');
+      if (m === 2) return 'huge';
+      if (m === 3) return 'right';
+      if (N('MAP_PROJ')) return m ? 'bigrob' : 'rob';
+      if (m) return 'big';
+      return st !== 2 ? 'm' + st : nt !== 4 ? 'n' + nt : 'm2';
+    }
+    function face() {
+      var m = mapMode(), H = [70, 87, 104, 87][m], rs = rowState(), h = '';
+      stack().forEach(function (x) {
+        if (x === 'M') {
+          h += '<div data-a="go" data-v="map" style="height:' + H + 'px"><img alt="" src="' + pic(mapImg()) + '" width="200" height="' + H + '">';
+          if (N('MAP_BORDER') && !N('MAP_PROJ')) h += '<i class="bd" style="left:' + (m ? 0 : 45) + 'px;height:' + (H - 1) + 'px;border-color:' + (N('MAP_BORDER') === 1 ? '#fff' : '#aaa') + (V('MAP_ROUND') ? ';border-radius:4px' : '') + '"></i>';
+          if (!m || m === 3) {
+            if (m === 3) h += '<i class="tl0" style="background-image:url(' + pic('m2') + ')"></i>';
+            ['TLA', 'TLB'].forEach(function (k, i) { if (N(k) !== i) h += '<span class="tl" style="top:' + (8 + 20 * i) + 'px">' + itemPic([1, 2, 3, 4][N(k)]) + '</span>'; });
+            h += '<i class="hit" data-a="go" data-v="layout:TLA"></i>';
+          }
+          h += '<span data-a="go" data-v="pops">' + popups() + '</span></div>';
+        } else if (x === 'T') {
+          var L = N('DATE_L'), R = N('DATE_R');
+          h += '<div data-a="go" data-v="time" style="height:90px"><img alt="" src="' + pic(V('CLOCK24') ? 'box' : 'box12') + '" width="200" height="90">' +
+            (L === 1 && R === 3 ? '' : '<span class="date"><span>' + dateText(L) + '</span><span>' + dateText(R) + '</span></span>') + '</div>';
+        } else if (!rs[x].off) h += '<div data-a="row" data-v="' + (x + 1) + '" style="height:' + (rs[x].tall ? 34 : 17) + 'px">' + rowPic(rs[x].r) + '</div>';
+      });
+      return h;
+    }
+
+    // ------------------------------------------------------------ presets
+    var OWN = /^(PRESET_|SCHED_|R[1-4]_|SAVE_WORK|SAVE_HOME|RESET$)/;   // shared by all presets: GLOBAL in presets.js
+    var snaps = U.snaps || {}, base = {}, startPreset = '', edited = {};
+    function collect() { var o = {}; Object.keys(conf).forEach(function (k) { if (!OWN.test(k)) o[k] = V(k); }); return o; }
+    function shared() { var o = {}; Object.keys(conf).forEach(function (k) { if (OWN.test(k) && k !== 'PRESET_SNAPS' && k !== 'PRESET_ACTIVE') o[k] = V(k); }); return o; }
+    function differs(a, b) { return Object.keys(a).filter(function (k) { return String(a[k]) !== String(b[k]); }).length; }
+    function presetName(n) { return String(V('PRESET_NAME' + n) || '').trim() || (U.names || [])[n - 1] || 'Preset ' + n; }
+    function keep() {   // hand the other presets changed on this page to presets.js
+      var o = {}; Object.keys(edited).forEach(function (n) { if (n !== V('PRESET_ACTIVE')) o[n] = edited[n]; });
+      clay.getItemByMessageKey('PRESET_SNAPS').set(JSON.stringify(o));
+    }
+    function usePreset(n) {
+      var cur = V('PRESET_ACTIVE'), now = collect(), from, k;
+      if (n === cur) return;
+      if (differs(now, base[cur])) edited[cur] = now; else delete edited[cur];
+      snaps[cur] = now;
+      from = edited[n] || snaps[n];
+      if (!from) {   // never opened: a copy of preset 1 plus its own starting look, as in presets.js
+        from = JSON.parse(JSON.stringify(snaps[1] || now));
+        for (k in (U.starts || {})[n] || {}) from[k] = U.starts[n][k];
+      }
+      Object.keys(now).forEach(function (key) {
+        var v = from[key] === undefined ? conf[key].defaultValue : from[key];
+        clay.getItemByMessageKey(key).set(v);
+      });
+      clay.getItemByMessageKey('PRESET_ACTIVE').set(n);
+      if (!base[n]) base[n] = collect();
+      keep(); refresh();
+    }
+
+    // ------------------------------------------------------------ page furniture
+    var css = document.createElement('style');
+    css.textContent = 'body{background:#0b0d10;padding-bottom:84px}form.inputs{max-width:560px;margin:0 auto}' +
+      'button{font:inherit;color:inherit;margin:0;min-width:0;text-transform:none;box-shadow:none}' +
+      '[data-a]{cursor:pointer;-webkit-tap-highlight-color:rgba(255,255,255,.15)}button:focus-visible,[tabindex]:focus-visible{outline:3px solid #ffeaa8;outline-offset:2px}' +
+      '#main-form .hide,.ll-hide,.ll-off,.component-submit{display:none!important}' +
+      '.ll-top{padding:4px 0 6px;text-align:center}.ll-tabs{display:-webkit-flex;display:flex;gap:6px;margin:4px 0 16px}' +
+      '.ll-tabs button{-webkit-flex:1 1 0;flex:1 1 0;min-height:46px;padding:4px;border:0;border-radius:6px;background:#23282f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      '.ll-tabs button[aria-pressed=true],.seg button[aria-pressed=true],.pix button[aria-pressed=true]{background:#fff;color:#000}' +
+      '.ll-watch{width:270px;height:308px;margin:0 auto;overflow:hidden;border-radius:10px;box-shadow:0 0 0 4px #4b535e}.ll-watch .f{-webkit-transform:scale(1.35);transform:scale(1.35)}' +
+      '.f{width:200px;height:228px;background:#000;-webkit-transform-origin:0 0;transform-origin:0 0;position:relative;overflow:hidden;text-align:left;font-size:15px;line-height:17px}' +
+      '.f div{position:relative;overflow:hidden}.f img,.strip img,.pix img,.sheet img{image-rendering:pixelated;display:block;max-width:none}' +
+      '.crow{display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;width:200px;height:17px;padding:0 3px 0 2px;box-sizing:border-box;background:#000;overflow:hidden}' +
+      '.tx{color:#fff;font-weight:normal;font-size:15px;line-height:15px;white-space:nowrap}' +
+      '.date{position:absolute;left:0;right:0;bottom:1px;height:22px;background:#fff;color:#000;border-top:1px solid #000;border-radius:0 0 4px 4px;display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;-webkit-align-items:center;align-items:center;padding:0 6px;font-size:18px}' +
+      '.tl{position:absolute;left:4px;width:38px;height:17px;padding:1px 0 0 3px;background:#000;box-sizing:border-box}.tl0,.hit{position:absolute;left:0;top:0;width:44px;height:70px}.bd{position:absolute;top:0;right:0;border:1px solid;box-sizing:border-box}' +
+      '.pp{position:absolute;height:16px;border-radius:4px;box-sizing:border-box;white-space:nowrap}.pp.s0{background:#000}.pp.sm{border-radius:1px}.pp.s0.b1{height:15px;margin-top:1px}.pp.s0.b2{height:17px;border-radius:0}' +
+      '.pp.s1>*{-webkit-filter:drop-shadow(1px 0 #000) drop-shadow(-1px 0 #000) drop-shadow(0 1px #000) drop-shadow(0 -1px #000);filter:drop-shadow(1px 0 #000) drop-shadow(-1px 0 #000) drop-shadow(0 1px #000) drop-shadow(0 -1px #000)}' +
+      '.pp.s2>*{-webkit-filter:brightness(0) drop-shadow(1px 0 #fff) drop-shadow(-1px 0 #fff) drop-shadow(0 1px #fff) drop-shadow(0 -1px #fff);filter:brightness(0) drop-shadow(1px 0 #fff) drop-shadow(-1px 0 #fff) drop-shadow(0 1px #fff) drop-shadow(0 -1px #fff)}' +
+      '.ll-cap{color:#b4bcc6;font-size:15px;line-height:1.4;margin:12px 0 0}' +
+      '.section{background:#1a1e23!important;border-radius:8px;margin:0 0 8px!important;overflow:visible!important;box-shadow:none!important}.section .component{border-color:#343b44!important}' +
+      '#main-form>.component-heading{padding:20px 14px 6px}#main-form>.component-heading h4{font-size:17px;text-transform:none;color:#b4bcc6;margin:0}#main-form>.ll-top+.component-heading{display:none}' +
+      '.section>.component-heading:first-child{padding:0!important;background:none!important;border:0!important;height:auto!important}.ll-head{display:block;width:100%;min-height:58px;padding:9px 40px 9px 14px;border:0;background:none;text-align:left;position:relative;line-height:1.3;font-size:17px;border-radius:8px}' +
+      '.ll-head small{display:block;margin-right:26px;color:#b4bcc6;font-size:14px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ll-head:after{content:"";position:absolute;right:18px;top:24px;width:9px;height:9px;border:solid #ff4700;border-width:0 2px 2px 0;-webkit-transform:rotate(45deg);transform:rotate(45deg)}.ll-open .ll-head:after{top:28px;-webkit-transform:rotate(-135deg);transform:rotate(-135deg)}' +
+      '.section:not(.ll-open)>*:not(:first-child){display:none!important}' +
+      '.w{padding:12px 14px;border-bottom:1px solid #343b44}.w h5{font-size:16px;font-weight:normal;margin:0 0 8px;text-transform:none;line-height:1.3}.w p{color:#b4bcc6;font-size:14px;line-height:1.4;margin:8px 0 0}.component .w{border:0;padding:12px 14px 4px}' +
+      '.seg{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;gap:6px}.seg button,.plain{min-height:44px;padding:6px 14px;border:0;border-radius:6px;background:#2d343d;line-height:1.25}' +
+      '.seg.two{display:grid;grid-template-columns:1fr 1fr}.pix{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pix button{display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-justify-content:flex-start;justify-content:flex-start;padding:6px 6px 9px;border:0;border-radius:6px;background:#2d343d;text-align:left;line-height:1.25;font-size:15px}.pix .im{display:block;width:100%;-webkit-flex:none;flex:none;height:69px;background:#000;border-radius:3px;overflow:hidden;position:relative;margin-bottom:6px}' +
+      '.pix .im img{position:absolute;top:50%;left:50%;-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%)}.pix .im.r img{left:auto;right:0;-webkit-transform:translate(0,-50%);transform:translate(0,-50%)}.pix .im.whole img{width:100%;height:auto;image-rendering:auto}.pix .im.sea{background:#00468c}.pix .pp{top:27px}' +
+      '.stk{display:-webkit-flex;display:flex;-webkit-align-items:stretch;align-items:stretch;gap:4px;margin-bottom:6px}.stk .m{-webkit-flex:1;flex:1;min-width:0;min-height:58px;padding:7px 10px;border:0;border-radius:6px;background:#2d343d;text-align:left;font-size:15px;line-height:1.3}' +
+      '.stk .m small{display:block;color:#ffcf9e;font-size:14px}.stk.off .strip{opacity:.35}.mv{width:44px;border:0;border-radius:6px;background:#2d343d;font-size:19px;padding:0}.mv[disabled]{opacity:.25}' +
+      '.strip{display:block;width:200px;max-width:100%;overflow:hidden;background:#000;margin-top:5px;padding:1px 0;border-radius:2px}.strip.map img{height:auto}' +
+      '.four{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}.four button{min-height:48px;border:0;border-radius:6px;background:#2d343d;padding:4px 2px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;overflow:hidden}.big{width:200px;-webkit-transform:scale(1.3);transform:scale(1.3);-webkit-transform-origin:0 0;transform-origin:0 0;height:17px;margin-bottom:14px}' +
+      '.cross{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:6px}.cross button{border:0;border-radius:6px;background:#2d343d;min-height:92px;padding:6px;font-size:15px;line-height:1.25;overflow-wrap:break-word}.cross small{display:block;color:#b4bcc6;font-size:13px;margin-bottom:4px}.cross .mid{display:grid;gap:6px}.cross .mid button{min-height:56px}.cross .mid button+button{background:#fff;color:#000}.cross .mid button+button small{color:#444}.cross .mid button:first-child{background:#00468c}.cross .mid button:first-child small{color:#d5e6fa}' +
+      '.nine{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.nine button{min-height:64px;border:0;border-radius:6px;background:#2d343d;padding:6px;font-size:15px;line-height:1.2;overflow:hidden}.pick{width:100%;min-height:50px;padding:7px 12px;border:0;border-radius:6px;background:#2d343d;text-align:left;font-size:16px}' +
+      '.ll-bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b0d10;border-top:1px solid #343b44;padding:10px 14px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:12px}.ll-bar span{-webkit-flex:1;flex:1;font-size:15px;line-height:1.3}' +
+      'button.go{min-height:48px;padding:8px 30px;border:0;border-radius:6px;background:#ff4700;color:#000;font-size:18px}' +
+      '.ll-mini{position:fixed;top:0;left:0;right:0;z-index:15;background:#0b0d10;border-bottom:1px solid #343b44;padding:8px 14px;display:none;-webkit-align-items:center;align-items:center;gap:14px}.ll-mini.on{display:-webkit-flex;display:flex}.ll-mini .v{width:110px;height:125px;overflow:hidden;border-radius:5px;-webkit-flex:none;flex:none}.ll-mini .f{-webkit-transform:scale(.55);transform:scale(.55);pointer-events:none}.ll-mini div.t{-webkit-flex:1;flex:1;font-size:17px;line-height:1.3}.ll-mini .t small{display:block;color:#b4bcc6;font-size:14px;margin:2px 0 8px}' +
+      '.shade{position:fixed;top:0;left:0;right:0;bottom:0;z-index:30;background:rgba(0,0,0,.65)}.sheet{position:absolute;left:0;right:0;bottom:0;max-height:86%;max-width:560px;margin:0 auto;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;background:#1a1e23;border-radius:12px 12px 0 0}.sheet header{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:10px 14px;border-bottom:1px solid #343b44;font-size:18px}.sheet header span{-webkit-flex:1;flex:1}' +
+      '.sheet .ls{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 10px 20px}.sheet .o{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:12px;width:100%;min-height:50px;padding:7px 12px;border:0;border-radius:6px;background:none;text-align:left;font-size:16px;line-height:1.3}.sheet .o.col{display:block}.sheet .o[aria-pressed=true]{background:#fff;color:#000}.sheet .ic{width:72px;height:19px;background:#000;border-radius:3px;-webkit-flex:none;flex:none;padding:2px 0 0 3px;box-sizing:border-box;overflow:hidden}.sheet .vw{width:66px;height:75px;border-radius:4px;-webkit-flex:none;flex:none;background:#000;overflow:hidden}.sheet .vw img{width:100%;image-rendering:auto}';
+    document.head.appendChild(css);
+
+    var top = el('ll-top', '<div class="ll-tabs" role="group" aria-label="Preset"></div><div class="ll-watch"><div class="f"></div></div><p class="ll-cap"></p>');
+    form.insertBefore(top, form.firstChild);
+    var mini = el('ll-mini', '<div class="v"><div class="f"></div></div><div class="t"></div>'), bar = el('ll-bar', '<span role="status"></span><button type="button" class="go" data-a="save">Save</button>');
+    document.body.appendChild(mini); document.body.appendChild(bar);
+
+    // ------------------------------------------------------------ widgets
+    function after(prev, w) { prev.parentNode.insertBefore(w, prev.nextSibling); return w; }
+    function hideItem(k) { if (box[k]) box[k].className += ' ll-off'; }
+    function widget(e, render) { widgets.push(function () { put(e, render()); }); return e; }
+    // Turns a Clay select into buttons (or picture buttons), inside its own element so that hiding it hides both.
+    function buttons(k, picture) {
+      var e = box[k], lab = e.querySelector('label'), w = el('w');
+      lab.className += ' ll-off';
+      e.insertBefore(w, lab);
+      widget(w, function () {
+        var v = V(k);
+        return '<h5>' + esc(conf[k].label) + '</h5><div class="' + (picture ? 'pix' : 'seg' + (options(k).length === 4 && options(k).some(function (o) { return o.label.length > 14; }) ? ' two' : '')) + '" role="group" aria-label="' + esc(conf[k].label) + '">' + options(k).map(function (o) {
+          return '<button type="button" data-a="set" data-v="' + k + ':' + esc(o.value) + '" data-f="' + k + esc(o.value) + '" aria-pressed="' + (o.value === v) + '">' + (picture ? picture(o.value) : '') + esc(o.label) + '</button>';
+        }).join('') + '</div>';
+      });
+    }
+    function sheetButton(k) {   // a long list opens as a sheet with pictures
+      var e = box[k], lab = e.querySelector('label'), w = el('w');
+      lab.className += ' ll-off'; e.insertBefore(w, lab);
+      widget(w, function () { return '<h5>' + esc(conf[k].label) + '</h5>' + btn('pick', k, 'pick', esc(labelIn(k, V(k)) || 'Choose')); });
+    }
+    function thumb(name, whole) { return P.img[name] ? '<span class="im' + (whole ? ' whole' : ' r') + '"><img alt="" src="' + pic(name) + '"></span>' : ''; }
+    var sample = function (style, size, small) {
+      return '<span class="im sea">' + [[8, 6], [8 + P.iw[6] + 14, 9]].map(function (a) {
+        var pad = style === 0 && size !== 1 ? 5 : 3;
+        return '<span class="pp s' + style + ' b' + size + (small ? ' sm' : '') + '" style="left:' + a[0] + 'px;width:' + (P.iw[a[1]] + 2 * pad) + 'px;padding-left:' + pad + 'px">' + itemPic(a[1]) + '</span>';
+      }).join('') + '</span>';
+    };
+    var PICTURES = {
+      BIG_MAP: function (v) { return thumb(['m2', 'big', 'huge', 'right'][v], true); },
+      MAP_STYLE: function (v) { return thumb('m' + v); },
+      NIGHT: function (v) { return thumb(v === '4' ? 'm2' : 'n' + v); },
+      CLOUD_STYLE: function (v) { return thumb('cl' + v); },
+      MAP_PROJ: function (v) { return thumb(v === '1' ? 'rob' : 'm2', true); },
+      POP_STYLE: function (v) { return sample(+v, 0); },
+      POP_BOX: function (v) { return sample(0, +v, N('POP_CORNER')); },
+      SUN_MID: function (v) { return '<span class="im whole" style="height:22px"><img alt="" src="' + pic(v === '1' ? 'r1b' : 'r1') + '"></span>'; }
+    };
+
+    // Layout: the face as a list, top to bottom
+    var lay = widget(after(box.BIG_STATUS, el('w')), function () {
+      var rs = rowState(), st = stack();
+      return '<h5>Top to bottom</h5>' + st.map(function (x, i) {
+        var name = x === 'M' ? 'Map' : x === 'T' ? 'Time and date' : 'Row ' + (x + 1) + ': ' + rowName(N('ROW' + (x + 1))), s = typeof x === 'number' ? rs[x] : {};
+        var inside = esc(name) + (s.note ? '<small>' + s.note + '</small>' : '') + (typeof x === 'number' && !s.auto ? '<span class="strip">' + rowPic(N('ROW' + (x + 1))) + '</span>' : '');
+        return '<div class="stk' + (s.off ? ' off' : '') + '">' + (typeof x === 'number' ? btn('row', x + 1, 'm', inside) : btn('go', x === 'M' ? 'map' : 'time', 'm', inside)) +
+          [[-1, '&#8593;', 'up'], [1, '&#8595;', 'down']].map(function (d) { return btn('move', i + ':' + d[0], 'mv', d[1], 'Move ' + name + ' ' + d[2]).replace('<button', i + d[0] < 0 || i + d[0] > 5 ? '<button disabled' : '<button'); }).join('') + '</div>' +
+          (typeof x === 'number' && N('ROW' + (x + 1)) > 10 && !s.off && !s.auto ? customSlots(N('ROW' + (x + 1)) - 10, 'l') + '<div style="height:12px"></div>' : '');
+      }).join('') + '<p>Tap a row to choose what it shows. The arrows move it.</p>';
+    });
+    lay.id = 'll-lay';
+    ['POS_MAP', 'POS_TIME', 'ROW1', 'ROW2', 'ROW3', 'ROW4', 'PRESET_ACTIVE', 'PRESET_SNAPS', 'RESET'].forEach(hideItem);
+    function move(i, d) {
+      var a = stack(), x = a[i], y = a[i + d], t;
+      if (y === undefined) return;
+      if (typeof x === 'number' && typeof y === 'number') { t = V('ROW' + (x + 1)); S('ROW' + (x + 1), V('ROW' + (y + 1))); S('ROW' + (y + 1), t); return; }
+      a[i] = y; a[i + d] = x;
+      S('POS_MAP', a.indexOf('M')); S('POS_TIME', a.indexOf('T'));
+    }
+
+    // Custom rows: four spaces each
+    function customSlots(n, where) {
+      return '<div class="four">' + [1, 2, 3, 4].map(function (j) {
+        var k = 'CR' + n + j;
+        return btn('pick', k, '', N(k) ? itemPic(N(k)) : '+', 'Custom row ' + n + ', space ' + j + ': ' + labelIn(k, V(k))).replace('data-f="', 'data-f="' + where);
+      }).join('') + '</div>';
+    }
+    range(1, 4).forEach(function (n) {
+      widget(after(box['CR' + n + '4'], el('w')), function () { return '<h5>Custom row ' + n + '</h5><div class="big">' + customRow(n) + '</div>' + customSlots(n, 'c'); });
+      range(1, 4).forEach(function (j) { hideItem('CR' + n + j); });
+    });
+
+    // Map pop-ups: a list to add to
+    widget(after(box.MAP_ITEM8, el('w')), function () {
+      var a = popItems(), ordered = N('POP_ORDER') < 4;
+      popups();
+      return '<h5>On the map</h5>' + a.map(function (id, i) {
+        return '<div class="stk">' + btn('pop', i, 'm', '<span class="strip" style="width:72px;float:left;margin:2px 12px 2px 0;padding-left:3px">' + itemPic(id) + '</span>' + esc(short(labelIn('MAP_ITEM1', id))) + (noRoom.indexOf(id) >= 0 ? '<small>No room on this map</small>' : '')) +
+          (ordered ? btn('popmove', i + ':-1', 'mv', '&#8593;', 'Move up').replace('<button', i ? '<button' : '<button disabled') : '') + btn('popdel', i, 'mv', '&#215;', 'Remove ' + labelIn('MAP_ITEM1', id)) + '</div>';
+      }).join('') + (a.length < 8 ? btn('pop', a.length, 'pick', a.length ? 'Add another' : 'Add a pop-up') : '');
+    });
+    range(1, 8).forEach(function (i) { hideItem('MAP_ITEM' + i); });
+    function setPops(a) { range(1, 8).forEach(function (i) { S('MAP_ITEM' + i, a[i - 1] || 0); }); }
+
+    // Swipes and taps: laid out like the watch
+    widget(after(secs.swipes.el.firstElementChild, el('w')), function () {
+      function c(k, name) { return btn('pick', k, '', '<small>' + name + '</small>' + esc(short(labelIn(k, V(k))))); }
+      return '<h5>Tap or swipe</h5><div class="cross"><span></span>' + c('G_DOWN', '&#8595; Swipe down') + '<span></span>' + c('G_RIGHT', '&#8594; Swipe right') + '<div class="mid">' + c('G_TAPMAP', 'Tap the map') + c('G_TAPTIME', 'Tap the time') + '</div>' + c('G_LEFT', '&#8592; Swipe left') + '<span></span>' + c('G_UP', '&#8593; Swipe up') + '<span></span></div><p>Start each swipe at the edge of the screen.</p>';
+    });
+    ['G_TAPMAP', 'G_TAPTIME', 'G_UP', 'G_DOWN', 'G_LEFT', 'G_RIGHT'].forEach(hideItem);
+
+    // App grid: nine spaces
+    widget(after(box.APP9, el('w')), function () {
+      return '<div class="nine">' + range(1, 9).map(function (i) { return btn('pick', 'APP' + i, '', V('APP' + i) ? esc(labelIn('APP' + i, V('APP' + i))) : '+', 'App ' + i); }).join('') + '</div>';
+    });
+    range(1, 9).forEach(function (i) { hideItem('APP' + i); });
+
+    widget(after(box.RESET, el('w')), function () {
+      return resetAsk ? '<h5>Put every setting and all four presets back to the defaults?</h5><div class="seg">' + btn('reset', 'yes', 'go', 'Reset everything') + btn('reset', 'no', 'plain', 'Keep my settings') + '</div>' : btn('reset', 'ask', 'plain', 'Reset everything to defaults');
+    });
+    var resetAsk = false;
+
+    // Every other select: buttons when there are few short choices, a picture sheet for the long lists of views and pieces
+    Object.keys(conf).forEach(function (k) {
+      var c = conf[k];
+      if (c.type !== 'select' || box[k].className.indexOf('ll-off') >= 0) return;
+      if (PICTURES[k]) buttons(k, PICTURES[k]);
+      else if (/^(FLICK1|APP_START|DATE_[LR]|STATUS_X|WROW\d)$/.test(k)) sheetButton(k);
+      else if (!/^(R\d_|WORLD)/.test(k) && c.options.length <= 6 && c.options.map(function (o) { return o.label; }).join('').length <= 150) buttons(k);
+    });
+
+    // ------------------------------------------------------------ settings that only matter with another one
+    var used = function (r) { var s = rowState(), i; for (i = 0; i < 4; i++) if (!s[i].off && s[i].r === r) return true; return false; };
+    var SHOW = {
+      BIG_STATUS: function () { return mapMode() > 0; },
+      TLA: function () { return mapMode() % 3 === 0; }, TLB: function () { return mapMode() % 3 === 0; },
+      SUN_MID: function () { return used(1); }, STATUS_X: function () { return used(8); }, TIDE_GRAPH: function () { return used(3); },
+      CLOUD_STYLE: function () { return V('CLOUDS'); }, POP_BOX: function () { return !N('POP_STYLE'); }, MAP_BORDER: function () { return !N('MAP_PROJ'); },
+      LOC_LAT: function () { return N('LOC_MODE'); }, LOC_LON: function () { return N('LOC_MODE'); },
+      SAVE_WORK: function () { return V('SCHED_ON'); }, SAVE_HOME: function () { return V('SCHED_ON'); },
+      APP_START: function () { return U.isApp; }, APP_QUIT: function () { return U.isApp; }, HOUR_BUZZ: function () { return !U.isApp; }
+    };
+    range(1, 4).forEach(function (r) {
+      function shown() { return V('SCHED_ON') && (r === 1 || N('R' + (r - 1) + '_WHEN') || N('R' + r + '_WHEN')); }
+      SHOW['R' + r + '_WHEN'] = shown;
+      SHOW['R' + r + '_PRESET'] = function () { return shown() && N('R' + r + '_WHEN'); };
+      SHOW['R' + r + '_FROM'] = SHOW['R' + r + '_TO'] = function () { return shown() && N('R' + r + '_WHEN') >= 1 && N('R' + r + '_WHEN') <= 3; };
+    });
+
+    // ------------------------------------------------------------ section headings
+    var SUM = {
+      layout: function () { var s = rowState(); return stack().filter(function (x) { return typeof x === 'number' && !s[x].off; }).map(function (x) { return rowName(s[x].r); }).join(', '); },
+      custom: function () { var a = range(1, 4).filter(function (n) { return used(10 + n); }); return a.length ? 'Showing: custom row ' + a.join(', ') : 'Build a row from your own items'; },
+      map: function () { return [short(labelIn('MAP_STYLE', V('MAP_STYLE'))), N('MAP_PROJ') ? 'Robinson' : 'flat', V('CLOUDS') ? 'clouds on' : 'no clouds'].join(', '); },
+      pops: function () { return popItems().map(function (i) { return short(labelIn('MAP_ITEM1', i)); }).join(', ') || 'None'; },
+      time: function () { return (V('CLOCK24') ? '24-hour' : '12-hour') + ', ' + (N('UNITS') ? 'US units' : 'metric') + ', second time ' + short(labelIn('SECOND_TZ', V('SECOND_TZ'))); },
+      health: function () { return V('STEP_GOAL') + ' steps, ' + V('SLEEP_GOAL') + ' hours'; },
+      flick: function () { return short(labelIn('FLICK1', V('FLICK1'))); },
+      swipes: function () { return ['G_UP', 'G_DOWN', 'G_LEFT', 'G_RIGHT'].map(function (k) { return short(labelIn(k, V(k))); }).join(', '); },
+      world: function () { return range(1, 6).map(function (i) { return V('WORLD' + i); }).filter(Boolean).map(function (c, i) { return short(labelIn('WORLD1', c)).split(',')[0]; }).join(', '); },
+      grid: function () { var c = range(1, 9).filter(function (i) { return V('APP' + i); }).length; return c ? c + ' of 9 chosen' : 'Your first nine apps'; },
+      presets: function () { return V('SCHED_ON') ? 'Switching on a schedule' : 'Schedule off'; },
+      location: function () { return labelIn('LOC_MODE', V('LOC_MODE')); },
+      vibes: function () { return [V('VIBE_BT') ? 'Phone connection' : '', V('HOUR_BUZZ') && !U.isApp ? 'on the hour' : ''].filter(Boolean).join(', ') || 'Off'; }
+    };
+    Object.keys(secs).forEach(function (id) {
+      var h = secs[id].el.firstElementChild, title = h.textContent.trim();
+      secs[id].title = title;
+      widget(h, function () {
+        return '<button type="button" class="ll-head" data-a="fold" data-v="' + id + '" data-f="h" aria-expanded="' + (openId === id) + '">' + esc(title) + (SUM[id] ? '<small>' + esc(SUM[id]()) + '</small>' : '') + '</button>';
+      });
+    });
+    function openSection(id, key) {
+      if (openId) secs[openId].el.className = secs[openId].el.className.replace(' ll-open', '');
+      openId = id;
+      if (id) secs[id].el.className += ' ll-open';
+      draw(); onScroll();
+      if (!id) return;
+      var room = FACE[id] ? 150 : 8, t = key && box[key] && box[key].offsetHeight ? box[key] : secs[id].el;
+      window.scrollTo(0, t.getBoundingClientRect().top + window.pageYOffset - room);
+    }
+
+    // ------------------------------------------------------------ the sheet
+    var shade = null, onPick = null, back = null;
+    function openSheet(title, k, cur, cb) {
+      var kind = /^ROW|^WROW/.test(k) ? 'row' : /^(CR|MAP_ITEM)/.test(k) ? 'item' : /^(G_|FLICK|APP_START)/.test(k) ? 'view' : '';
+      var VIEW = { 3: 'vworld-clocks', 8: 'vcalendar', 4: 'vsun-moon', 6: 'vhealth', 7: 'vtides', 2: 'vcompass' };
+      back = document.activeElement; onPick = cb;
+      shade = el('shade', '<div class="sheet" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><header><span>' + esc(title) + '</span>' + btn('close', '', 'plain', 'Cancel') + '</header><div class="ls">' + options(k).map(function (o) {
+        var p = '';
+        if (kind === 'row' && +o.value > 0 && +o.value < 15) p = '<span class="strip">' + rowPic(o.value) + '</span>';
+        if (kind === 'item') p = '<span class="ic">' + itemPic(o.value) + '</span>';
+        if (kind === 'view') p = '<span class="vw">' + (VIEW[o.value] ? '<img alt="" src="' + pic(VIEW[o.value]) + '">' : '') + '</span>';
+        return '<button type="button" class="o' + (kind === 'row' ? ' col' : '') + '" data-a="choose" data-v="' + esc(o.value) + '" aria-pressed="' + (o.value === String(cur)) + '">' + (kind === 'row' ? esc(o.label) + p : p + '<span>' + esc(o.label) + '</span>') + '</button>';
+      }).join('') + '</div></div>');
+      document.body.appendChild(shade);
+      var sel = shade.querySelector('[aria-pressed=true]') || shade.querySelector('button');
+      sel.focus(); if (sel.scrollIntoView) sel.scrollIntoView({ block: 'center' });
+    }
+    function closeSheet() { if (!shade) return; document.body.removeChild(shade); shade = null; if (back && document.contains(back)) back.focus(); }
+
+    var ACT = {
+      preset: usePreset,
+      go: function (v) { var a = v.split(':'); openSection(a[0], a[1]); },
+      fold: function (id) { openSection(openId === id ? '' : id); },
+      top: function () { window.scrollTo(0, 0); },
+      set: function (v) {
+        var i = v.indexOf(':'), k = v.slice(0, i), x = v.slice(i + 1);
+        S(k, x);
+        if (k === 'BIG_MAP' && +x >= 2) S('MAP_PROJ', '1');                      // the true-shape sizes are Robinson only
+        if (k === 'MAP_PROJ' && x === '0' && N('BIG_MAP') >= 2) S('BIG_MAP', '1');
+      },
+      row: function (n) { openSheet('Row ' + n, 'ROW' + n, V('ROW' + n), function (v) { S('ROW' + n, v); }); },
+      move: function (v) { var a = v.split(':'); move(+a[0], +a[1]); },
+      pick: function (k) { openSheet(conf[k].label, k, V(k), function (v) { S(k, v); }); },
+      pop: function (i) { var a = popItems(); openSheet('Map pop-up', 'MAP_ITEM1', a[i] || '', function (v) { a[i] = +v; setPops(a.filter(Boolean)); }); },
+      popdel: function (i) { var a = popItems(); a.splice(i, 1); setPops(a); },
+      popmove: function (v) { var i = parseInt(v, 10), a = popItems(), t = a[i]; a[i] = a[i - 1]; a[i - 1] = t; setPops(a); },
+      close: closeSheet,
+      choose: function (v) { var f = onPick; closeSheet(); f(v); },
+      reset: function (v) { resetAsk = v === 'ask'; if (v === 'yes') { S('RESET', true); submit(); } refresh(); },
+      save: submit
+    };
+    function submit() { keep(); form.querySelector('button[type=submit]').click(); }
+    document.addEventListener('click', function (e) {
+      if (e.target === shade) { closeSheet(); return; }
+      var t = e.target;
+      while (t && t.getAttribute && !t.getAttribute('data-a')) t = t.parentNode;
+      if (t && t.getAttribute && !t.disabled) { e.preventDefault(); ACT[t.getAttribute('data-a')](t.getAttribute('data-v')); }
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
+
+    // ------------------------------------------------------------ drawing
+    var timer = 0, base0 = shared();
+    function refresh() { clearTimeout(timer); timer = setTimeout(draw, 0); }
+    function draw() {
+      var cur = V('PRESET_ACTIVE'), f = face(), n = differs(collect(), base[cur]) + differs(shared(), base0), others = 0;
+      Object.keys(edited).forEach(function (k) { if (k !== cur) others += differs(edited[k], base[k]); });
+      n += others;
+      put(top.querySelector('.f'), f); put(mini.querySelector('.f'), f);
+      put(top.querySelector('.ll-tabs'), [1, 2, 3, 4].map(function (i) { return btn('preset', i, '', esc(presetName(i))).replace('<button', '<button aria-pressed="' + (String(i) === cur) + '"'); }).join(''));
+      put(top.querySelector('.ll-cap'), 'Tap any part of the watch to change it.' + (V('CLOUDS') || N('MAP_PROJ') || mapMode() ? ' Some map colours and clouds aren\'t drawn here.' : ''));
+      Object.keys(SHOW).forEach(function (k) { if (box[k]) { var c = box[k].className.replace(/ ll-hide/g, ''); box[k].className = SHOW[k]() ? c : c + ' ll-hide'; } });
+      ['swipes', 'grid'].forEach(function (id) { var e = secs[id].el; e.className = e.className.replace(/ ll-hide/g, '') + (U.isApp ? '' : ' ll-hide'); });   // touch and the app grid exist only in the app
+      widgets.forEach(function (w) { w(); });
+      put(mini.querySelector('.t'), openId ? esc(secs[openId].title) + '<small>' + esc(presetName(cur)) + '</small>' + btn('fold', openId, 'plain', 'Close') : '');
+      put(bar.querySelector('span'), (n ? n + (n === 1 ? ' change' : ' changes') + ' to save' : 'No changes') + (cur !== startPreset ? '. The watch will switch to ' + esc(presetName(cur)) : ''));
+    }
+    function onScroll() { mini.className = 'll-mini' + (FACE[openId] && top.getBoundingClientRect().bottom < 230 ? ' on' : ''); }
+    window.addEventListener('scroll', onScroll);
+    form.addEventListener('change', refresh); form.addEventListener('input', refresh);
+
+    startPreset = V('PRESET_ACTIVE');
+    base[startPreset] = collect();
+    keep();
+    draw();
+  }
+
+  clay.on(clay.EVENTS.AFTER_BUILD, function () {
+    try { start(); } catch (e) { console.log('settings page: ' + e + ' ' + e.stack); }
+  });
+};
