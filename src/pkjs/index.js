@@ -917,6 +917,7 @@ Pebble.addEventListener('webviewclosed', function (e) {
     localStorage.setItem('clay-settings', JSON.stringify(presets.afterSave(settings(), here)));
   } catch (err) { log('presets: ' + err); }
   sendSettings();
+  checkSchedule();   // a schedule just turned on (or changed) applies straight away, not at the next minute's check
   sendGrid();
   refreshAll(true);
   log('settings saved');
