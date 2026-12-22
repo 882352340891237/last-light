@@ -67,7 +67,7 @@ Right now Pebble only gives touch to watch apps, not watchfaces. That is why the
 | <img src="docs/screenshots/view-calendar.png" width="160"><br>Calendar | <img src="docs/screenshots/view-compass.png" width="160"><br>Compass | <img src="docs/screenshots/other-rows-no-colour.png" width="160"><br>Other rows, no colour | |
 |---|---|---|---|
 
-Screenshots are from the Pebble emulator (v0.7.2) with a test location in the Falkland Islands, made-up tide times and the clock moved to a crescent moon with the sun over the Atlantic.
+Screenshots are from the Pebble emulator (v0.7.2) with a test location in the Falkland Islands (the crosshair, on the Robinson map), made-up tide times, and the clock set to the December solstice with the sun over the middle of the South Atlantic.
 
 ## Install
 
