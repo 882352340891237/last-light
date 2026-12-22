@@ -371,6 +371,7 @@ module.exports = function () {
       POP_STYLE: function (v) { return popThumb({ POP_STYLE: v }); },
       POP_BOX: function (v) { return popThumb({ POP_BOX: v }); },
       BOX_COL: function (v) { return '<span class="im">' + img(shot('draw_face', 0, { BOX_COL: v, POS_TIME: '0', POS_MAP: '1' }, 0, 0, 200, 90)) + '</span>'; },
+      BOX_INK: function (v) { return '<span class="im">' + img(shot('draw_face', 0, { BOX_INK: v, POS_TIME: '0', POS_MAP: '1' }, 0, 0, 200, 90)) + '</span>'; },
       ICON_STYLE: function (v) { return rowThumb(1, { ICON_STYLE: v }); },
       SUN_MID: function (v) { return rowThumb(1, { SUN_MID: v }); }
     };

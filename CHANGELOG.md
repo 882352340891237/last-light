@@ -71,17 +71,23 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - The world time screen opens on a city in your own time zone.
 - In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
 
-## v0.7.7 (23 December 2026)
+## v0.7.8 (23 December 2026)
 
-Store release of everything since 0.5.4 (see the 0.6.0 to 0.7.6 entries for the details), for both the watchface and the app version.
+Store release of everything since 0.5.4 (see the 0.6.0 to 0.7.7 entries for the details), for both the watchface and the app version.
 
 - New settings page with a live watch preview that stays on screen, and a Reset to defaults button.
 - Presets (Main, Work, Travel, Beach) that can switch by time of day or by place.
 - Custom rows and a date row you fill yourself; normal, big and huge maps with up to eight pop-ups over the oceans.
-- Time box colours, with an option to follow the sun; optional 3D icons lit by the sun.
+- Time box colours and text colours (white on black, for example), with an option to follow the sun; optional 3D icons lit by the sun.
 - A new full-screen compass with true north and a calibration guide.
 - App version: made for a Quick Launch button. It opens on the compass, goes back to the face after 30 seconds, and has an app grid for nine watch apps.
 - Updating keeps your current look.
+- The compasses keep turning for as long as they are open.
+- New since 0.7.7: "Time box text colour" (automatic, black, white, grey, red, blue, green or orange). A text colour that matches the box switches to black or white.
+
+## v0.7.7 (23 December 2026)
+
+- Release candidate, replaced by 0.7.8 before it reached the store. The store summary moved to 0.7.8.
 - Fix: both compasses stopped turning about 11 seconds after they opened. The watch's quick compass check ("peek") switches the compass off again after 11 seconds, so the face no longer uses it. The first reading arrives on its own.
 
 ## v0.7.6 (23 December 2026)
