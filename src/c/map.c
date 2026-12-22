@@ -420,12 +420,12 @@ void map_draw_scaled_crop(int x0, int y0, int w, int h, int sx0, int sw, const A
     int px = x0 + (2 * (mx - sx0) + 1) * w / (2 * s_sw), py = y0 + (2 * my + 1) * h / (2 * MAP_H);
     moon_draw_at(px, py, a, x0, y0, w, h);
   }
-  for (int k = 0; k < g_map_npts; k++) {   // world time cities: small magenta pluses, a colour nothing else on the map uses
+  for (int k = 0; k < g_map_npts; k++) {   // world time cities: small red pluses (the user's pick, 23 Dec)
     int px, py;
     map_fwd(g_map_pts[2 * k + 1] / 100.0, g_map_pts[2 * k] / 100.0, &px, &py);
     if (py < 0 || py >= MAP_H || px < 0 || px >= MAP_W) continue;
     int qx = x0 + (2 * (px - sx0) + 1) * w / (2 * s_sw), qy = y0 + (2 * py + 1) * h / (2 * MAP_H);
-    gfx_pixel(qx, qy, 0xF3); gfx_pixel(qx - 1, qy, 0xF3); gfx_pixel(qx + 1, qy, 0xF3); gfx_pixel(qx, qy - 1, 0xF3); gfx_pixel(qx, qy + 1, 0xF3);   // small magenta plus
+    gfx_pixel(qx, qy, 0xF0); gfx_pixel(qx - 1, qy, 0xF0); gfx_pixel(qx + 1, qy, 0xF0); gfx_pixel(qx, qy - 1, 0xF0); gfx_pixel(qx, qy + 1, 0xF0);   // small red plus
   }
   if (mark) {
     int cx, cy;

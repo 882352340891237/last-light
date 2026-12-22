@@ -125,3 +125,21 @@ bool astro_sun_alt_events(time_t local_noon, double lat, double lon, double alt,
   }
   return true;
 }
+
+// Equation of time (minutes): how far the sun runs ahead of the clock (positive: solar noon comes early).
+double astro_eot(time_t t) {
+  double decl, eot;
+  sun_noaa(julian_days_since_j2000(t), &decl, &eot);
+  return eot;
+}
+
+// Earth-moon distance (km) from the main terms of the lunar theory (Meeus, chapter 47): good to a few
+// hundred km, plenty to find perigee and to call a full moon a supermoon.
+double astro_moon_km(time_t t) {
+  double d = julian_days_since_j2000(t);
+  double D = 297.8501921 + 12.19074912 * d, M = 357.5291092 + 0.98560028 * d, Mp = 134.9633964 + 13.06499295 * d;
+  return 385000.56 - 20905.355 * a_cos(Mp) - 3699.111 * a_cos(2 * D - Mp) - 2955.968 * a_cos(2 * D) -
+         569.925 * a_cos(2 * Mp) + 48.888 * a_cos(M) - 3.149 * a_cos(2 * D - M) + 246.158 * a_cos(2 * D - 2 * Mp) -
+         152.138 * a_cos(2 * D - M - Mp) - 170.733 * a_cos(2 * D + Mp) - 204.586 * a_cos(2 * D - M) - 129.620 * a_cos(M - Mp) +
+         108.743 * a_cos(D) + 104.755 * a_cos(M + Mp);
+}

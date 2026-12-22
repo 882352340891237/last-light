@@ -71,9 +71,9 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - The world time screen opens on a city in your own time zone.
 - In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
 
-## v0.8.1 (23 December 2026)
+## v0.8.2 (23 December 2026)
 
-Store release of everything since 0.5.4 (see the 0.6.0 to 0.8.1 entries for the details), for both the watchface and the app version.
+Store release of everything since 0.5.4 (see the 0.6.0 to 0.8.2 entries for the details), for both the watchface and the app version.
 
 - New settings page with a live watch preview that stays on screen, and a Reset to defaults button.
 - Presets (Main, Work, Travel, Beach) that can switch by time of day or by place.
@@ -84,6 +84,19 @@ Store release of everything since 0.5.4 (see the 0.6.0 to 0.8.1 entries for the 
 - Updating keeps your current look.
 - The compasses keep turning for as long as they are open.
 - App version: swipes work anywhere on the screen, tapping the time opens the app grid, and the app grid is part of "rotate through all views". On world time, Up and Down step through every time zone in use, one city each, with the zone's real borders shown on the map.
+- A new Sky view: solar noon, true solar time, sun vs clock, the next solstice or equinox, sun sign, moon age, new and full moon, supermoons and fishing times.
+- 16 new row items: the sky ones, plus active minutes, distance, active calories, deep sleep and time since you last moved.
+
+New since 0.8.1:
+
+- **Sky view** (in "rotate through all views", and a choice for any tap, swipe or flick): solar noon, true solar time, how far the sun is ahead of or behind the clock (equation of time), the next solstice or equinox, the sun sign, the moon's age, the next new and full moon, the next perigee or supermoon, and the day's major and minor solunar (fishing) periods. All worked out on the watch, nothing downloaded.
+- **New row items** for custom rows, the date row and map pop-ups: solar noon, solar time, sun vs clock, days to the next solstice or equinox, sun sign, moon age, next moonrise or moonset, days to new moon, full moon and perigee (or supermoon), the next solunar period, active minutes, distance walked, active calories, deep sleep and time since you last moved.
+- World time: the time zone shows as a dotted outline and lit up together by default (the other choices stay). The world time cities on the map are red instead of pink.
+- Behind the scenes: a code clean-up with nothing drawn differently (1,618 screens compared), and two more fixes: cloud cover was downloaded twice at every start, and Chile's clock change was a week early in 2029, 2030 and 2035.
+
+## v0.8.1 (23 December 2026)
+
+- Release candidate, replaced by 0.8.2 before it reached the store. The store summary moved to 0.8.2.
 
 New since 0.8.0:
 

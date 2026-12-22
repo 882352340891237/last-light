@@ -88,7 +88,7 @@ typedef struct {
   uint8_t box_col;        // time box colour: 0 white, 1 pale yellow, 2 peach, 3 mint, 4 LCD olive, 5 sky blue, 6 grey, 7 black
   uint8_t box_sun;        // 1: the box follows the sun (your colour by day, pale yellow in golden hour, black at night)
   uint8_t box_ink;        // time box text: 0 auto (black, white on a black box), 1 black, 2 white, 3 grey, 4 red, 5 blue, 6 green, 7 orange
-  uint8_t wzone;          // world time, after stepping to another zone: 0 dotted outline of the real zone, 1 zone lit up, 2 nothing
+  uint8_t wzone;          // world time, after stepping to another zone: 0 dotted outline of the real zone, 1 zone lit up, 2 nothing, 3 both (default)
 } Settings;
 
 typedef struct {
@@ -135,7 +135,7 @@ enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_W
 
 static const Settings DEFAULT_SETTINGS = {
   .cross = 1, .tla = 0, .tlb = 1, .sun_mid = 0, .hour_buzz = 0, .status_x = 0, .compass = 0, .compass_secs = 10, .map_style = 2, .map_proj = 0, .map_border = 0, .map_round = 1,
-  .relief = 2, .snow = 1, .twilight_line = 1, .rows = {1, 3, 2, 4}, .gest = {3, LL_APP ? 9 /* A_APPS */ : 0, 1, 4, 11 /* A_ROTATE */, 6}, .tap_rows = 1, .view_secs = 60, .view_light = 1, .flick = {0}, .night = 4, .clouds = 0, .cloud_style = 0, .big_map = 0, .wrows = {20, 23, 8 /* ROW_STATUS */}, .pos_map = 0, .pos_time = 2, .tl1 = 0, .tl2 = 0, .tide_graph = 1, .feels = 0, .clock24 = 1, .vibe_bt = 1,
+  .relief = 2, .snow = 1, .twilight_line = 1, .rows = {1, 3, 2, 4}, .gest = {3, LL_APP ? 9 /* A_APPS */ : 0, 1, 4, 11 /* A_ROTATE */, 6}, .tap_rows = 1, .view_secs = 60, .view_light = 1, .flick = {0}, .night = 4, .clouds = 0, .cloud_style = 0, .big_map = 0, .wrows = {20, 23, 8 /* ROW_STATUS */}, .wzone = 3, .pos_map = 0, .pos_time = 2, .tl1 = 0, .tl2 = 0, .tide_graph = 1, .feels = 0, .clock24 = 1, .vibe_bt = 1,
   .second_off = 0, .second_off2 = 0, .second_next = 0, .step_goal = 8000, .sleep_goal = 480,
   .app_start = 2 /* A_COMPASS */, .app_quit = 30, .date_l = 1 /* DP_WDAY */, .date_r = 3 /* DP_ISO */, .big_status = 1, .pop_order = 4 /* smart */, .pop_style = 1 /* outlined text */,
   .custom = {{1, 5, 7, 6}, {9, 10, 11, 12}, {13, 17, 14, 0}, {18, 8, 16, 0}},   // see IT_* in the custom rows section
@@ -1009,7 +1009,7 @@ static void draw_compass(void) {
 }
 
 // ---------------------------------------------------------------- full-screen views (opened by taps and swipes)
-enum { A_NONE, A_WEEKS, A_COMPASS, A_WORLD, A_SUN, A_WEATHER, A_HEALTH, A_TIDES, A_CAL, A_APPS, A_BIGCOMPASS, A_ROTATE, A_N };   // A_ROTATE: the next view in turn   // A_APPS: app grid (app only)
+enum { A_NONE, A_WEEKS, A_COMPASS, A_WORLD, A_SUN, A_WEATHER, A_HEALTH, A_TIDES, A_CAL, A_APPS, A_BIGCOMPASS, A_ROTATE, A_SKY, A_N };   // A_ROTATE: the next view in turn   // A_APPS: app grid (app only)
 static uint8_t s_view;             // A_WORLD .. A_CAL while a view is open
 static AppTimer *s_view_timer;
 static int s_world_sel;
@@ -1085,11 +1085,12 @@ static void tz_zone_draw(int x0, int y0, int w, int h, int off) {
   #define TZM(x, y) ((mask[((y) * MAP_H / h * MAP_W + (x) * MAP_W / w) >> 3] >> (((y) * MAP_H / h * MAP_W + (x) * MAP_W / w) & 7)) & 1)
   for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
     if (!TZM(x, y)) continue;
-    if (s_set.wzone == 1) {   // highlight: each colour channel one step lighter
+    if (s_set.wzone & 1) {   // highlight (1 or 3): each colour channel one step lighter
       uint8_t c = gfx_get(x0 + x, y0 + y), o = 0xC0;
       for (int sh = 0; sh <= 4; sh += 2) { int v = (c >> sh) & 3; o |= (v < 3 ? v + 1 : 3) << sh; }
       gfx_pixel(x0 + x, y0 + y, o);
-    } else {   // dotted outline just inside the zone's edge
+    }
+    if (s_set.wzone != 1) {   // dotted outline just inside the zone's edge (0 or 3)
       bool edge = (x > 0 && !TZM(x - 1, y)) || (x < w - 1 && !TZM(x + 1, y)) || (y > 0 && !TZM(x, y - 1)) || (y < h - 1 && !TZM(x, y + 1));
       if (edge && !((x + y) & 1)) gfx_pixel(x0 + x, y0 + y, C_WHITE);
     }
@@ -1109,13 +1110,16 @@ static const WorldCity *world_city(int i) {
 static int rotation_index(void);
 // A view's title on the left and the current time on the right; the line under them is split into seven,
 // one part for each view in turn, with this view's part lit to show where you are.
+// "Rotate through all views": each use opens the next view in this order; after the last, back to the face.
+static const uint8_t ROTATION[] = {A_WORLD, A_CAL, A_SUN, A_SKY, A_WEATHER, A_HEALTH, A_TIDES, A_BIGCOMPASS, A_APPS};
+#define ROT_N ((int)sizeof ROTATION - (LL_APP ? 0 : 1))   // the app grid is last, and only in the app
 // Title at the left, the time at the right and the position marker (one part per view) under them.
 static void view_title(const char *left) {
   gfx_text(FONT_ROW, P * 4, 3, left, C_WHITE);
   char t[8];
   fmt_clock(t, sizeof t, time(NULL), false);
   gfx_text(FONT_ROW, R * 4 - gfx_text_width_q(FONT_ROW, t), 3, t, C_LGREY);
-  int k = rotation_index(), n = LL_APP ? 8 : 7;   // one part per view in the rotation
+  int k = rotation_index(), n = ROT_N;   // one part per view in the rotation
   for (int i = 0; i < n; i++) {
     int x0 = i * (W + 2) / n, x1 = (i + 1) * (W + 2) / n - 3;
     gfx_hline(x0, x1, 20, i == k ? C_WHITE : C_DGREY);
@@ -1209,14 +1213,151 @@ static void draw_wx_graph_row(int cap, bool tall) {
   wx_graph(gx0, R, cap, cap + 26, true, stale);
 }
 
+static double moon_alt(time_t t, double lat, double lon) {
+  AstroState a;
+  astro_compute(t, &a);
+  return a_asin(a_sin(lat) * a_sin(a.moon_dec) + a_cos(lat) * a_cos(a.moon_dec) * a_cos(lon - a.moon_lon));
+}
+static void fmt_t(char *b, size_t n, bool ok, time_t t) { if (ok) fmt_clock(b, n, t, false); else snprintf(b, n, "--:--"); }
+// ---- sky: solar time, seasons, the moon's age, perigee and solunar times, worked out on the watch and
+// kept for ten minutes (seasons for the day). Used by the Sky view and the sky row items.
+typedef struct {
+  time_t at, noon, season, newmoon, fullmoon, perigee, major[2], minor[2];
+  int eot_s, solar_min, season_kind, sign;   // season_kind 0 March equinox, 1 June solstice, 2 September equinox, 3 December solstice
+  int age_x10;                               // moon age, tenths of a day
+  bool super;                                // the next full moon is near perigee
+} Sky;
+static Sky s_sky;
+static const char *SIGNS[12] = {"Capricorn", "Aquarius", "Pisces", "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius"};
+static double wrap180(double a) { a = a_fmod360(a); return a > 180 ? a - 360 : a; }
+static const Sky *sky_get(void) {
+  time_t now = time(NULL);
+  if (s_sky.at && now >= s_sky.at && now - s_sky.at < 600) return &s_sky;
+  bool newday = !s_sky.at || localtime(&s_sky.at)->tm_yday != localtime(&now)->tm_yday;
+  s_sky.at = now;
+  double lat = s_data.lat_e4 / 1e4, lon = s_data.lon_e4 / 1e4;
+  struct tm tm = *localtime(&now);
+  tm.tm_hour = 12; tm.tm_min = 0; tm.tm_sec = 0;
+  time_t ln = mktime(&tm), day0 = ln - 12 * 3600;
+  double eot = astro_eot(now);
+  s_sky.eot_s = (int)(eot * 60);
+  time_t u0 = ln - ln % 86400;   // solar noon: the sun over your meridian
+  s_sky.noon = u0 + (time_t)((720 - 4 * lon - astro_eot(ln)) * 60);
+  if (s_sky.noon - ln > 43200) s_sky.noon -= 86400; else if (ln - s_sky.noon > 43200) s_sky.noon += 86400;
+  s_sky.solar_min = ((int)((now % 86400) / 60 + 4 * lon + eot) % 1440 + 1440) % 1440;   // minutes into the solar day
+  static const uint8_t SIGN_DAY[12] = {20, 19, 21, 20, 21, 21, 23, 23, 23, 23, 22, 22};   // first day of the next sign in each month
+  s_sky.sign = (tm.tm_mon + (tm.tm_mday >= SIGN_DAY[tm.tm_mon] ? 1 : 0)) % 12;
+  if (newday) {   // next solstice or equinox: the day the declination crosses zero or turns
+    AstroState a; double d0, d1, d2;
+    astro_compute(ln, &a); d0 = a.sun_dec; astro_compute(ln + 86400, &a); d1 = a.sun_dec;
+    s_sky.season = 0;
+    for (int i = 2; i < 370 && !s_sky.season; i++) {
+      astro_compute(ln + i * 86400, &a); d2 = a.sun_dec;
+      if ((d1 < 0) != (d2 < 0)) { s_sky.season = ln + (i - 1) * 86400 + (time_t)(86400 * d1 / (d1 - d2)); s_sky.season_kind = d2 > 0 ? 0 : 2; }
+      else if ((d1 - d0) * (d2 - d1) < 0) {   // the turn: the top of a parabola through the three days
+        double den = d0 - 2 * d1 + d2;
+        s_sky.season = ln + (i - 1) * 86400 + (time_t)(den != 0 ? 86400 * 0.5 * (d0 - d2) / den : 0); s_sky.season_kind = d1 > 0 ? 1 : 3;
+      }
+      d0 = d1; d1 = d2;
+    }
+    // new and full moon (to the hour) and perigee (to six hours) in the next 32 days
+    s_sky.newmoon = s_sky.fullmoon = 0;
+    AstroState b; astro_compute(now, &b);
+    double e0 = b.moon_elong;
+    for (int h = 1; h <= 32 * 24 && (!s_sky.newmoon || !s_sky.fullmoon); h++) {
+      astro_compute(now + h * 3600, &b);
+      if (!s_sky.newmoon && e0 > 270 && b.moon_elong < 90) s_sky.newmoon = now + h * 3600;
+      if (!s_sky.fullmoon && e0 < 180 && b.moon_elong >= 180) s_sky.fullmoon = now + h * 3600;
+      e0 = b.moon_elong;
+    }
+    double k0 = astro_moon_km(now), k1 = astro_moon_km(now + 21600);
+    s_sky.perigee = 0;
+    for (int i = 2; i <= 32 * 4 && !s_sky.perigee; i++) {
+      double k2 = astro_moon_km(now + i * 21600);
+      if (k1 < k0 && k1 <= k2) s_sky.perigee = now + (i - 1) * 21600;
+      k0 = k1; k1 = k2;
+    }
+    s_sky.super = s_sky.fullmoon && astro_moon_km(s_sky.fullmoon) < 362000;   // the usual "supermoon" line
+  }
+  s_sky.age_x10 = (int)(s_astro.moon_elong / 360 * 295.3);
+  // solunar: majors at the moon's upper and lower transits, minors at moonrise and moonset (today)
+  s_sky.major[0] = s_sky.major[1] = s_sky.minor[0] = s_sky.minor[1] = 0;
+  if (s_data.have_loc) {
+    AstroState c; astro_compute(day0, &c);
+    double h0 = wrap180(lon - c.moon_lon), m0 = moon_alt(day0, lat, lon) - 0.13;
+    int nmaj = 0, nmin = 0;
+    for (int i = 1; i <= 96; i++) {
+      time_t t = day0 + i * 900;
+      astro_compute(t, &c);
+      double h1 = wrap180(lon - c.moon_lon), m1 = a_asin(a_sin(lat) * a_sin(c.moon_dec) + a_cos(lat) * a_cos(c.moon_dec) * a_cos(lon - c.moon_lon)) - 0.13;
+      if (nmaj < 2 && ((h0 < 0 && h1 >= 0 && h1 - h0 < 90) || (h0 > 90 && h1 < -90))) s_sky.major[nmaj++] = t;   // upper transit, or lower (wrapping past 180)
+      if (nmin < 2 && ((m0 < 0) != (m1 < 0))) s_sky.minor[nmin++] = t;
+      h0 = h1; m0 = m1;
+    }
+  }
+  return &s_sky;
+}
+static void fmt_days(char *b, size_t n, time_t t) {   // "Fri 9 Jan"
+  static const char *MON[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+  static const char *DAYS[7] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+  if (!t) { snprintf(b, n, "--"); return; }
+  struct tm *q = localtime(&t);
+  snprintf(b, n, "%s %d %s", DAYS[q->tm_wday], q->tm_mday, MON[q->tm_mon]);
+}
+static void days_until(char *b, size_t n, time_t t) {   // "3d", "today" as "0d"; "--" unknown
+  if (!t) { snprintf(b, n, "--"); return; }
+  time_t now = time(NULL);
+  struct tm a = *localtime(&now), z = *localtime(&t);
+  a.tm_hour = z.tm_hour = 12; a.tm_min = z.tm_min = a.tm_sec = z.tm_sec = 0;
+  snprintf(b, n, "%dd", (int)((mktime(&z) - mktime(&a) + 43200) / 86400));
+}
+static void fmt_eot(char *b, size_t n, int s) { int a = s < 0 ? -s : s; snprintf(b, n, "%c%dm%02d", s < 0 ? '-' : '+', a / 60, a % 60); }
+static void fmt_minday(char *b, size_t n, int m) {
+  int h = m / 60;
+  if (!s_set.clock24) h = h % 12 ? h % 12 : 12;
+  snprintf(b, n, "%02d:%02d", h, m % 60);
+}
+static void draw_sky_view(void) {
+  char b[24], t1[8], t2[8];
+  view_title("SKY");
+  const Sky *k = sky_get();
+  bool have = s_data.have_loc;
+  int cap = 26;
+  fmt_t(t1, sizeof t1, have, k->noon); lr(cap, "Solar noon", t1, C_LGREY, C_WHITE); cap += 18;
+  if (have) fmt_minday(t1, sizeof t1, k->solar_min); else strcpy(t1, "--:--");
+  lr(cap, "Solar time", t1, C_LGREY, C_WHITE); cap += 18;
+  fmt_eot(b, sizeof b, k->eot_s); lr(cap, "Sun vs clock", b, C_LGREY, C_WHITE); cap += 18;
+  static const char *SEAS[4] = {"Equinox", "Solstice", "Equinox", "Solstice"};
+  fmt_days(b, sizeof b, k->season); lr(cap, SEAS[k->season_kind & 3], b, C_LGREY, C_WHITE); cap += 18;
+  lr(cap, "Sun sign", SIGNS[k->sign], C_LGREY, C_WHITE); cap += 18;
+  gfx_hline(0, W - 1, cap - 3, C_DGREY);
+  snprintf(b, sizeof b, "%d.%d days", k->age_x10 / 10, k->age_x10 % 10); lr(cap, "Moon age", b, C_LGREY, C_WHITE); cap += 18;
+  fmt_days(b, sizeof b, k->newmoon); lr(cap, "New moon", b, C_LGREY, C_WHITE); cap += 18;
+  if (k->super) { fmt_days(b, sizeof b, k->fullmoon); lr(cap, "Supermoon", b, C_YELLOW, C_WHITE); }   // the next full moon, close to us
+  else { fmt_days(b, sizeof b, k->perigee); lr(cap, "Perigee", b, C_LGREY, C_WHITE); }
+  cap += 18;
+  gfx_hline(0, W - 1, cap - 3, C_DGREY);
+  fmt_t(t1, sizeof t1, k->major[0] != 0, k->major[0]); fmt_t(t2, sizeof t2, k->major[1] != 0, k->major[1]);
+  snprintf(b, sizeof b, "%s %s", t1, t2); lr(cap, "Major", b, C_LGREY, C_WHITE); cap += 18;
+  fmt_t(t1, sizeof t1, k->minor[0] != 0, k->minor[0]); fmt_t(t2, sizeof t2, k->minor[1] != 0, k->minor[1]);
+  snprintf(b, sizeof b, "%s %s", t1, t2); lr(cap, "Minor", b, C_LGREY, C_WHITE);
+}
+
+
 // ---------------------------------------------------------------- custom rows
 // A custom row shows up to four items picked in settings, laid out left to right: the first at the left
 // edge, the last at the right edge, the rest spread evenly. Items that don't fit are dropped from the end.
 enum { IT_NONE, IT_BATT, IT_BATT_LEFT, IT_PHONE, IT_PHONE_LEFT, IT_BT, IT_HEART, IT_STEPS, IT_SLEEP, IT_TEMP, IT_UV,
        IT_WIND, IT_RAIN, IT_SUNRISE, IT_SUNSET, IT_SUN_NEXT, IT_DAYLIGHT, IT_SECOND, IT_TIDE_NEXT, IT_TIDE_HI, IT_TIDE_LO,
-       IT_ELEV, IT_N };
-enum { K_ICON, K_LABEL, K_WATCH, K_PHONE, K_ICON_ONLY, K_RED };   // drawn before the text: an icon, a small label (UV, ALT), a battery; or no text; or red text alone
-typedef struct { int8_t icon; uint8_t kind; uint8_t icol; char txt[12]; } RowItem;
+       IT_ELEV,
+       // sky (worked out on the watch)
+       IT_SOLNOON, IT_SOLTIME, IT_EOT, IT_SEASON, IT_SIGN, IT_MOONAGE, IT_MOONRISE, IT_NEWMOON, IT_FULLMOON, IT_PERIGEE, IT_SOLUNAR,
+       // health
+       IT_ACTIVE, IT_DIST, IT_KCAL, IT_DEEP, IT_STILL,
+       IT_N };
+// drawn before the text: an icon, a small label (lab: UV, ALT, NOON...), a battery; or no text; or red text alone; or text alone
+enum { K_ICON, K_LABEL, K_WATCH, K_PHONE, K_ICON_ONLY, K_RED, K_TEXT };
+typedef struct { int8_t icon; uint8_t kind; uint8_t icol; char txt[12]; const char *lab; } RowItem;
 static bool s_pop_ctx;   // true while map pop-ups are laid out and drawn (they shorten some values)
 static void sun_event(time_t now, int which, int *icon, char *b, size_t n) {   // which: 0 sunrise, 1 sunset, 2 next of either
   strcpy(b, "--:--"); *icon = which == 1 ? IC_SUN_DOWN : IC_SUN_UP;
@@ -1252,7 +1393,7 @@ static bool item_get(int id, RowItem *it) {
   int icon = -1;
   char *b = it->txt;
   size_t n = sizeof it->txt;
-  it->kind = K_ICON; it->icol = 0; b[0] = 0;
+  it->kind = K_ICON; it->icol = 0; b[0] = 0; it->lab = NULL;
   switch (id) {
     case IT_BATT: it->kind = K_WATCH; tl_text(0, b, n); break;
     case IT_BATT_LEFT: it->kind = K_WATCH; tl_text(1, b, n); break;
@@ -1282,7 +1423,7 @@ static bool item_get(int id, RowItem *it) {
       if (t10 == INT16_MIN) strcpy(b, "--°"); else snprintf(b, n, "%d°", tdeg(t10));
       break;
     }
-    case IT_UV: it->kind = K_LABEL; if (s_data.uv >= 0) snprintf(b, n, "%d", s_data.uv); else strcpy(b, "-"); break;
+    case IT_UV: it->kind = K_LABEL; it->lab = "UV"; if (s_data.uv >= 0) snprintf(b, n, "%d", s_data.uv); else strcpy(b, "-"); break;
     case IT_WIND:
       icon = wind_icon();
       if (s_data.wind >= 0) snprintf(b, n, "%d", wspd(s_data.wind)); else strcpy(b, "--");
@@ -1306,19 +1447,82 @@ static bool item_get(int id, RowItem *it) {
     case IT_TIDE_HI: next_tide(now, 1, &icon, b, n); break;
     case IT_TIDE_LO: next_tide(now, 2, &icon, b, n); break;
     case IT_ELEV:
-      it->kind = K_LABEL;
+      it->kind = K_LABEL; it->lab = "ALT";
       if (s_data.elev == INT16_MIN) strcpy(b, "--m");
       else if (s_set.units) snprintf(b, n, "%dft", (int)(s_data.elev * 328 / 100));
       else snprintf(b, n, "%dm", s_data.elev);
       break;
+    // sky: small label, then the value
+    case IT_SOLNOON: it->kind = K_LABEL; it->lab = "NOON"; fmt_t(b, n, s_data.have_loc, sky_get()->noon); break;
+    case IT_SOLTIME: it->kind = K_LABEL; it->lab = "SOLAR"; if (s_data.have_loc) fmt_minday(b, n, sky_get()->solar_min); else strcpy(b, "--:--"); break;
+    case IT_EOT: it->kind = K_LABEL; it->lab = "EoT"; fmt_eot(b, n, sky_get()->eot_s); break;
+    case IT_SEASON: {
+      const Sky *k = sky_get();
+      it->kind = K_LABEL; it->lab = k->season_kind & 1 ? "SOLST" : "EQNX";
+      days_until(b, n, k->season);
+      break;
+    }
+    case IT_SIGN: it->kind = K_TEXT; snprintf(b, n, "%s", SIGNS[sky_get()->sign]); break;
+    case IT_MOONAGE: it->kind = K_LABEL; it->lab = "MOON"; snprintf(b, n, "%dd", (sky_get()->age_x10 + 5) / 10); break;
+    case IT_MOONRISE: {   // the next moonrise or moonset
+      it->kind = K_LABEL; it->lab = "MR"; strcpy(b, "--:--");
+      if (!s_data.have_loc) break;
+      double lat = s_data.lat_e4 / 1e4, lon = s_data.lon_e4 / 1e4, prev = moon_alt(now, lat, lon) - 0.13;
+      for (int i = 1; i <= 104; i++) {
+        double a = moon_alt(now + i * 900, lat, lon) - 0.13;
+        if ((prev < 0) != (a < 0)) { it->lab = a >= 0 ? "MR" : "MS"; fmt_clock(b, n, now + i * 900 - (time_t)(900 * a / (a - prev)), false); break; }
+        prev = a;
+      }
+      break;
+    }
+    case IT_NEWMOON: it->kind = K_LABEL; it->lab = "NEW"; days_until(b, n, sky_get()->newmoon); break;
+    case IT_FULLMOON: it->kind = K_LABEL; it->lab = "FULL"; days_until(b, n, sky_get()->fullmoon); break;
+    case IT_PERIGEE: { const Sky *k = sky_get(); it->kind = K_LABEL; it->lab = k->super ? "SUPER" : "PERI"; days_until(b, n, k->super ? k->fullmoon : k->perigee); break; }
+    case IT_SOLUNAR: {   // the next solunar period today: major (2 h) or minor (1 h), shown while it's on or until it starts
+      const Sky *k = sky_get();
+      it->kind = K_LABEL; it->lab = "FISH"; strcpy(b, "--:--");
+      time_t best = 0;
+      for (int i = 0; i < 2; i++) {
+        if (k->major[i] && k->major[i] + 3600 > now && (!best || k->major[i] < best)) { best = k->major[i]; it->lab = "MAJOR"; }
+        if (k->minor[i] && k->minor[i] + 1800 > now && (!best || k->minor[i] < best)) { best = k->minor[i]; it->lab = "MINOR"; }
+      }
+      if (best) fmt_clock(b, n, best, false);
+      break;
+    }
+    // health
+    case IT_ACTIVE: it->kind = K_LABEL; it->lab = "ACT"; snprintf(b, n, "%dm", (int)(health_service_sum_today(HealthMetricActiveSeconds) / 60)); break;
+    case IT_DIST: {
+      it->kind = K_TEXT;
+      int m = (int)health_service_sum_today(HealthMetricWalkedDistanceMeters);
+      if (s_set.units) snprintf(b, n, "%d.%dmi", m / 1609, m % 1609 * 10 / 1609); else snprintf(b, n, "%d.%dkm", m / 1000, m % 1000 / 100);
+      break;
+    }
+    case IT_KCAL: it->kind = K_TEXT; snprintf(b, n, "%dkcal", (int)health_service_sum_today(HealthMetricActiveKCalories)); break;
+    case IT_DEEP: {
+      it->kind = K_LABEL; it->lab = "DEEP";
+      int d = (int)health_service_sum_today(HealthMetricSleepRestfulSeconds);
+      if (d > 0) snprintf(b, n, "%dh%02d", d / 3600, d % 3600 / 60); else strcpy(b, "-h--");
+      break;
+    }
+    case IT_STILL: {   // minutes since you last walked about (a minute with 30 or more steps), up to two hours
+      it->kind = K_LABEL; it->lab = "STILL";
+      static HealthMinuteData md[120];
+      time_t a = now - 120 * 60, z = now;
+      uint32_t got = health_service_get_minute_history(md, 120, &a, &z);
+      int last = -1;
+      for (int i = 0; i < (int)got; i++) if (!md[i].is_invalid && md[i].steps >= 30) last = i;
+      if (!got) strcpy(b, "--");
+      else if (last < 0) strcpy(b, "2h+");
+      else snprintf(b, n, "%dm", (int)((z - (a + (last + 1) * 60)) / 60));
+      break;
+    }
     default: return false;
   }
   it->icon = icon;
   return true;
 }
-static const char *item_label(int id) { return id == IT_UV ? "UV" : id == IT_ELEV ? "ALT" : NULL; }
 static int item_w(int id, const RowItem *it) {
-  int iw = it->kind == K_RED ? 0 : it->kind == K_WATCH || it->kind == K_PHONE ? 10 : it->kind == K_LABEL ? gfx_text_width_q(FONT_SMALL, item_label(id)) / 4 + 1 : gfx_icon_w(it->icon) + (it->kind == K_ICON_ONLY ? 0 : 1);
+  int iw = it->kind == K_RED || it->kind == K_TEXT ? 0 : it->kind == K_WATCH || it->kind == K_PHONE ? 10 : it->kind == K_LABEL ? gfx_text_width_q(FONT_SMALL, it->lab) / 4 + 1 : gfx_icon_w(it->icon) + (it->kind == K_ICON_ONLY ? 0 : 1);
   return iw + (it->kind == K_ICON_ONLY ? 0 : gfx_text_width_q(FONT_ROW, it->txt) / 4);
 }
 // fg is the text colour: white on the black rows, black on the white date row (icons then turn black too,
@@ -1328,9 +1532,10 @@ static void item_draw_fg(int id, const RowItem *it, int x, int cap, uint8_t fg) 
   bool onw = fg == C_BLACK;
   uint8_t tc = onw && it->kind == K_ICON && it->icol == C_LGREY ? C_DGREY : fg;
   if (it->kind == K_RED) { iw = 0; if (!onw) tc = C_RED; }
+  else if (it->kind == K_TEXT) iw = 0;
   else if (it->kind == K_WATCH) { draw_battery_icon(x, cap, s_batt.charge_percent, s_batt.is_charging); iw = 10; }
   else if (it->kind == K_PHONE) { draw_phone_icon(x, cap, s_phone_pct, s_phone_chg); iw = 10; }
-  else if (it->kind == K_LABEL) { gfx_text(FONT_SMALL, x * 4, cap + 3, item_label(id), fg); iw = gfx_text_width_q(FONT_SMALL, item_label(id)) / 4 + 1; }
+  else if (it->kind == K_LABEL) { gfx_text(FONT_SMALL, x * 4, cap + 3, it->lab, fg); iw = gfx_text_width_q(FONT_SMALL, it->lab) / 4 + 1; }
   else {
     if (onw) gfx_icon_tinted(it->icon, x, it->icon == IC_HEART ? cap + 1 : cap, it->icol && it->icol != C_LGREY ? it->icol : tc);
     else if (it->icol) gfx_icon_tinted(it->icon, x, it->icon == IC_HEART ? cap + 1 : cap, it->icol);
@@ -1782,12 +1987,6 @@ static void draw_world_view(void) {
 }
 
 // Sun and moon: twilight, golden hours, day length, moonrise and moonset, phase and next full moon.
-static double moon_alt(time_t t, double lat, double lon) {
-  AstroState a;
-  astro_compute(t, &a);
-  return a_asin(a_sin(lat) * a_sin(a.moon_dec) + a_cos(lat) * a_cos(a.moon_dec) * a_cos(lon - a.moon_lon));
-}
-static void fmt_t(char *b, size_t n, bool ok, time_t t) { if (ok) fmt_clock(b, n, t, false); else snprintf(b, n, "--:--"); }
 static void draw_big_moon(int cx, int cy, int r, double elong, bool south) {
   double k = a_cos(elong);
   bool waxing = elong < 180;
@@ -2339,6 +2538,7 @@ static void draw_view(void) {
     case A_APPS: draw_apps_view(); break;
     case A_WORLD: draw_world_view(); break;
     case A_SUN: draw_sun_view(); break;
+    case A_SKY: draw_sky_view(); break;
     case A_WEATHER: draw_weather_view(); break;
     case A_HEALTH: draw_health_view(); break;
     case A_TIDES: draw_tides_view(); break;
@@ -2502,9 +2702,6 @@ static void close_view(void) { if (!s_view) return; if (s_view_timer) app_timer_
 static void close_compass(void) { if (!s_compass_on) return; if (s_compass_timer) app_timer_cancel(s_compass_timer); compass_off(NULL); }
 static void close_calendar(void) { if (!s_cal_on) return; if (s_cal_timer) app_timer_cancel(s_cal_timer); cal_off(NULL); }
 static void close_all(void) { close_view(); close_compass(); close_calendar(); }
-// "Rotate through all views": each use opens the next view in this order; after the last, back to the face.
-static const uint8_t ROTATION[] = {A_WORLD, A_CAL, A_SUN, A_WEATHER, A_HEALTH, A_TIDES, A_BIGCOMPASS, A_APPS};
-#define ROT_N ((int)sizeof ROTATION - (LL_APP ? 0 : 1))   // the app grid is last, and only in the app
 static int rotation_index(void) {
   for (int i = 0; i < ROT_N; i++) if (s_view == ROTATION[i]) return i;
   return -1;
@@ -2671,7 +2868,7 @@ static void sanitise_settings(void) {
   for (int i = 0; i < 8; i++) if (s_set.map_items[i] >= IT_N) s_set.map_items[i] = IT_NONE;
   s_set.pop_order = clampi(s_set.pop_order, 0, 5, 4); s_set.pop_style = clampi(s_set.pop_style, 0, 2, 1); s_set.pop_join = clampi(s_set.pop_join, 0, 1, 0); s_set.pop_box = clampi(s_set.pop_box, 0, 2, 0); if (s_set.pop_join) { s_set.pop_box = 2; s_set.pop_join = 0; }   // the old Join switch (saved on the watch) is now Box size: Joined
   s_set.pop_corner = clampi(s_set.pop_corner, 0, 1, 0); s_set.icon_style = clampi(s_set.icon_style, 0, 1, 0);
-  s_set.grey_labels = clampi(s_set.grey_labels, 0, 1, 0); s_set.box_col = clampi(s_set.box_col, 0, 7, 0); s_set.box_sun = clampi(s_set.box_sun, 0, 1, 0); s_set.box_ink = clampi(s_set.box_ink, 0, 7, 0); s_set.wzone = clampi(s_set.wzone, 0, 2, 0);
+  s_set.grey_labels = clampi(s_set.grey_labels, 0, 1, 0); s_set.box_col = clampi(s_set.box_col, 0, 7, 0); s_set.box_sun = clampi(s_set.box_sun, 0, 1, 0); s_set.box_ink = clampi(s_set.box_ink, 0, 7, 0); s_set.wzone = clampi(s_set.wzone, 0, 3, 3);
   for (int i = 0; i < 4; i++) if (s_set.corner[i] >= IT_N) s_set.corner[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (s_set.ocean[i] >= IT_N) s_set.ocean[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (!(s_set.wrows[i] < ROW_N || (s_set.wrows[i] >= WROW_CITY && s_set.wrows[i] <= WROW_DST))) s_set.wrows[i] = i == 1 ? WROW_DST : WROW_CITIES1;

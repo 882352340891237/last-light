@@ -16,6 +16,9 @@ bool astro_sun_events(time_t local_noon, double lat, double lon, time_t *rise, t
 // The same for the sun crossing another altitude (degrees): +6 golden hour, -6 civil twilight.
 bool astro_sun_alt_events(time_t local_noon, double lat, double lon, double alt, time_t *rise, time_t *set);
 
+double astro_eot(time_t t);       // equation of time, minutes (sun fast when positive)
+double astro_moon_km(time_t t);   // earth-moon distance, km
+
 double a_sin(double deg);
 double a_cos(double deg);
 double a_atan2(double y, double x);   // degrees

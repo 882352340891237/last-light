@@ -83,7 +83,7 @@ Eight box colours and eight text colours, or let the box follow the sun: your co
 
 ### Rows and icons
 
-- **Four rows** to choose from: sunrise and sunset with a second time zone or daylight left in the middle, tides with the next high and low and an arrow pointing to the sea, weather, an hourly weather graph, health with step and sleep goals, last, this or next week, a battery row, or **four custom rows** you build from over 20 items.
+- **Four rows** to choose from: sunrise and sunset with a second time zone or daylight left in the middle, tides with the next high and low and an arrow pointing to the sea, weather, an hourly weather graph, health with step and sleep goals, last, this or next week, a battery row, or **four custom rows** you build from almost 40 items, including solar noon, moon age, fishing times, active minutes and distance.
 - **Date row:** weekday, eight date formats, week number, day of the year, or any small item, left and right.
 - **Top left:** watch and phone battery with time left, Bluetooth and heart rate.
 - **Icons:** 3D, lit from where the sun is on the map (the default), or flat. Optional grey labels.
@@ -94,7 +94,7 @@ Eight box colours and eight text colours, or let the box follow the sun: your co
 
 ### Full-screen views
 
-On the watchface a wrist flick opens the view you choose. In the app, taps and swipes open them too, and swiping left rotates through them all: world clocks on a big map, sun and moon with golden hour, hourly weather, a tide chart, health, a month calendar, and a compass with true north and a calibration guide. The app adds an app grid: nine of your watch apps as tiles, one tap to open.
+On the watchface a wrist flick opens the view you choose. In the app, taps and swipes open them too, and swiping left rotates through them all: world clocks on a big map, sun and moon with golden hour, a sky view (solar time, sun vs clock, seasons, moon age, supermoons and fishing times), hourly weather, a tide chart, health, a month calendar, and a compass with true north and a calibration guide. The app adds an app grid: nine of your watch apps as tiles, one tap to open.
 
 | <img src="docs/screenshots/view-world-clocks.png" width="150"><br>World clocks | <img src="docs/screenshots/view-sun-moon.png" width="150"><br>Sun and moon | <img src="docs/screenshots/view-tides.png" width="150"><br>Tides | <img src="docs/screenshots/view-health.png" width="150"><br>Health |
 |---|---|---|---|
@@ -105,7 +105,7 @@ On the watchface a wrist flick opens the view you choose. In the app, taps and s
 - **Presets:** Main, Work, Travel and Beach looks, switched by hand, by time and day, when you're at work or home (saved spots, within about 1 km), or near the coast.
 - **Tides worldwide:** official stations in New Zealand, the US, Canada, Ireland and Norway, Open-Meteo Marine everywhere else.
 - **Weather** from the Pebble app's own weather service.
-- **World time:** the real time zone borders on the map, as a dotted outline or lit up; in the app, Up and Down step one time zone at a time (one city for every offset in use), with daylight saving shown.
+- **World time:** the real time zone borders on the map, outlined and lit up; in the app, Up and Down step one time zone at a time (one city for every offset in use), with daylight saving shown.
 - °C or °F, 12 or 24 hour, an hourly buzz, and a buzz when Bluetooth drops.
 - **Privacy:** location rounded to about 1 km, no tracking (see Privacy below).
 
