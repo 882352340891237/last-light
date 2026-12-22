@@ -8,6 +8,28 @@ A watchface for the Pebble Time 2 (emery, 200×228). Its look is heavily inspire
 <img src="docs/screenshots/view-world-clocks.png" width="200" alt="World clocks view">
 </p>
 
+## Download
+
+**The easy way:** install from the Pebble appstore in the Pebble app on your phone.
+
+<p>
+<a href="https://apps.repebble.com/dfbc05f2b2034286945d1d53"><img src="https://img.shields.io/badge/Pebble%20appstore-Get%20the%20watchface-2ea44f?style=for-the-badge" alt="Get the watchface on the Pebble appstore"></a>
+<a href="https://apps.repebble.com/11b9ed73c27f43b9b7a83ef7"><img src="https://img.shields.io/badge/Pebble%20appstore-Get%20the%20app%20version-0969da?style=for-the-badge" alt="Get the app version on the Pebble appstore"></a>
+</p>
+
+**Or download the file yourself** (the same version as the store, 0.5.4):
+
+<p>
+<a href="https://github.com/882352340891237/last-light/raw/main/download/last-light.pbw"><img src="https://img.shields.io/badge/Download-Watchface%20(.pbw)-2ea44f?style=for-the-badge" alt="Download the watchface .pbw"></a>
+<a href="https://github.com/882352340891237/last-light/raw/main/download/last-light-app-version.pbw"><img src="https://img.shields.io/badge/Download-App%20version%20(.pbw)-0969da?style=for-the-badge" alt="Download the app version .pbw"></a>
+</p>
+
+1. Tap a download button on your phone. The file saves to your Downloads.
+2. Open the file and choose the **Pebble** app. The Pebble app offers to install it on your watch.
+3. That's it. Open the settings from the Pebble app (the gear next to the face).
+
+The code on this page is often newer than the download. The download always matches what's in the store.
+
 ## Made with Claude
 
 Last Light was vibe coded: the whole thing, from the research and design drafts to the C code, the phone code, the map data pipeline and these docs, was written by Claude (Anthropic's AI model) in conversation with its owner, who described what they wanted, tested it on a real watch and gave feedback. No line was written by hand. Read the code with that in mind, and feel free to keep going the same way: [AGENTS.md](AGENTS.md) is written so that another AI coding tool can pick it up.
