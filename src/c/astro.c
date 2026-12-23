@@ -49,8 +49,7 @@ static double julian_days_since_j2000(time_t t) {
   return ((double)t - 946728000.0) / 86400.0;   // 2000-01-01 12:00 UTC
 }
 
-// NOAA solar position: declination (deg) and equation of time (minutes).
-// Sun declination and equation of time (minutes) from the NOAA solar calculator equations.
+// The sun's declination (degrees) and the equation of time (minutes), from the NOAA solar calculator equations.
 static void sun_noaa(double d, double *decl, double *eot) {
   double T = d / 36525.0;
   double L0 = a_fmod360(280.46646 + T * (36000.76983 + T * 0.0003032));
@@ -70,8 +69,6 @@ static void sun_noaa(double d, double *decl, double *eot) {
                     0.5 * y * y * a_sin(4 * L0) - 1.25 * e * e * a_sin(2 * M));
 }
 
-// Sub-solar and sub-lunar points and the moon's elongation at time t. The map uses the sub-solar
-// point to get the sun's altitude at each pixel; the moon is drawn at its sub-lunar point in its phase.
 // Planets: JPL's "approximate positions of the planets" Keplerian elements (valid 1800-2050, well under a
 // degree here), heliocentric orbit -> geocentric equatorial -> the point on Earth with the planet overhead.
 // Rows: a (au), e, I, L, longitude of perihelion, longitude of node; each value then its change per century.
@@ -111,6 +108,8 @@ static void planets(double d, double gmst, AstroState *o) {
   }
 }
 
+// Sub-solar and sub-lunar points and the moon's elongation at time t. The map uses the sub-solar
+// point to get the sun's altitude at each pixel; the moon is drawn at its sub-lunar point in its phase.
 void astro_compute(time_t t, AstroState *o) {
   double d = julian_days_since_j2000(t);
   double decl, eot;

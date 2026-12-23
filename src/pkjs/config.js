@@ -95,10 +95,10 @@ var CONFIG = [
       { type: 'select', messageKey: 'MAP_STYLE', label: 'Colours', defaultValue: '2',
         options: [{ label: 'Colour', value: '0' }, { label: 'Atlas: forests, deserts, sea depth, city lights', value: '2' }, { label: 'Height colours: green lowlands, khaki hills, brown mountains', value: '3' }, { label: 'No colour', value: '1' }] },
       { type: 'select', messageKey: 'NIGHT', label: 'Night darkness', defaultValue: '4',
-        options: [{ label: 'A: lighter', value: '0' }, { label: 'B: darker twilight', value: '1' }, { label: 'C: black night sea', value: '2' }, { label: 'D: darkest', value: '3' }, { label: 'E: black sea, twilight between C and D (default)', value: '4' }, { label: 'F: navy through twilight, black at night', value: '5' }] },
+        options: [{ label: 'Lightest', value: '0' }, { label: 'Darker twilight', value: '1' }, { label: 'Black sea at night', value: '2' }, { label: 'Darkest', value: '3' }, { label: 'Black sea, dark twilight (default)', value: '4' }, { label: 'Navy twilight, black at night', value: '5' }] },
       { type: 'toggle', messageKey: 'CLOUDS', label: 'Cloud cover', description: 'Live clouds from Open-Meteo, updated every 6 hours.', defaultValue: false },
       { type: 'select', messageKey: 'CLOUD_STYLE', label: 'Cloud look', defaultValue: '0',
-        options: [{ label: '1: dithered', value: '0' }, { label: '2: light veil', value: '1' }, { label: '3: see-through checker', value: '2' }, { label: '4: soft, solid only where thick', value: '3' }] },
+        options: [{ label: 'Dots', value: '0' }, { label: 'Light veil', value: '1' }, { label: 'See-through checks', value: '2' }, { label: 'Soft, solid only where thick', value: '3' }] },
       { type: 'select', messageKey: 'MAP_PROJ', label: 'Projection', defaultValue: '0',
         options: [{ label: 'Flat', value: '0' }, { label: 'Robinson', value: '1' }] },
       { type: 'select', messageKey: 'CROSS', label: 'Your location on the map', defaultValue: '1',
@@ -177,7 +177,7 @@ var CONFIG = [
   {
     type: 'section', id: 'health',
     items: [
-      { type: 'heading', defaultValue: 'Step and sleep targets' },
+      { type: 'heading', defaultValue: 'Health' },
       { type: 'select', messageKey: 'HEALTH_CHART', label: 'Health screen chart', defaultValue: '0', options: [{ label: 'Steps each hour', value: '0' }, { label: 'Heart rate each hour', value: '1' }] },
       { type: 'slider', messageKey: 'STEP_GOAL', label: 'Steps target', defaultValue: 8000, min: 2000, max: 30000, step: 500 },
       { type: 'slider', messageKey: 'SLEEP_GOAL', label: 'Sleep target (hours)', defaultValue: 8, min: 4, max: 12, step: 0.25 }
@@ -191,7 +191,7 @@ var CONFIG = [
       { type: 'select', messageKey: 'FLICK1', label: 'Flicking your wrist opens', defaultValue: '0',
         description: 'Flick again to close it. Set to Nothing to turn flicks off.', options: ACTIONS },
       { type: 'select', messageKey: 'VIEW_SECS', label: 'Views stay open for', defaultValue: '60',
-        description: 'Watch faces get no buttons, so Back can\'t close it: flick again, or wait.',
+        description: 'On the face, flick again to close one sooner. In the app, Back or a swipe right closes it too.',
         options: [{ label: '15 seconds', value: '15' }, { label: '30 seconds', value: '30' }, { label: '1 minute', value: '60' }, { label: '2 minutes', value: '120' }] },
       { type: 'toggle', messageKey: 'VIEW_LIGHT', label: 'Keep the backlight on while a view is open', defaultValue: true },
       { type: 'select', messageKey: 'COMPASS_SECS', label: 'Compass and week calendar stay for', defaultValue: '10',
@@ -202,9 +202,9 @@ var CONFIG = [
     type: 'section', id: 'swipes',
     items: [
       { type: 'heading', defaultValue: 'Taps and swipes' },
-      { type: 'text', defaultValue: 'These work in the Last Light app. Watch faces can\'t use touch yet; if a watch update allows it, they start working on the face too. The app works just like the face, with these taps and swipes working too. Swipes work anywhere on the screen. Inside a screen, swipe right goes back one screen (on world time too). Back closes an open screen, then exits. On the world time screen, Up and Down step west and east through the time zones, with dashed lines marking the zone on the map (it opens on your own time zone), and Select jumps to UTC.' },
-      { type: 'text', defaultValue: 'Tip: make the app a Quick Launch shortcut (on the watch: Settings > Quick Launch, then pick a button). One press opens the compass, then taps and swipes work from there, and the app closes back to the face on its own.' },
-      { type: 'select', messageKey: 'APP_START', label: 'The app opens on', defaultValue: '2', description: 'The app keeps its own settings: set it up from its own page in the Pebble app.',
+      { type: 'text', defaultValue: 'Inside a screen, swipe right to go back. The Back button closes the open screen, then the app. On world time, Up and Down step through the time zones and Select jumps to UTC.' },
+      { type: 'text', defaultValue: 'Tip: put the app on a Quick Launch button (on the watch: Settings > Quick Launch). Holding that button on the face then opens it.' },
+      { type: 'select', messageKey: 'APP_START', label: 'The app opens on', defaultValue: '2', description: 'These are the app\'s own settings. The watchface has its own page.',
         options: [{ label: 'The face', value: '0' }].concat(ACTIONS.filter(function (a) { return a.value !== '0'; })) },
       { type: 'select', messageKey: 'APP_QUIT', label: 'The app closes back to the face after', defaultValue: '30',
         options: [{ label: '15 seconds', value: '15' }, { label: '30 seconds', value: '30' }, { label: '1 minute', value: '60' }, { label: '2 minutes', value: '120' }, { label: '4 minutes', value: '240' }, { label: 'Never', value: '0' }],
@@ -240,7 +240,7 @@ var CONFIG = [
     type: 'section', id: 'grid',
     items: [
       { type: 'heading', defaultValue: 'App grid' },
-      { type: 'text', defaultValue: 'A screen of nine apps in the Last Light app: tap one to open it. Choose it as a flick, tap or swipe screen above. Leave all nine empty to show your first nine apps by name. The list comes from the Pebble app, so open the Last Light app once if it\'s empty.' },
+      { type: 'text', defaultValue: 'Nine apps on one screen: tap one to open it. Pick a tap or swipe above to get to the grid. Leave all nine empty to show the first nine apps in the Pebble app\'s list. The list comes from the Pebble app, so open the Last Light app once if it\'s empty.' },
       { type: 'select', messageKey: 'APP1', label: 'App 1', defaultValue: '', options: APP_OPTIONS },
       { type: 'select', messageKey: 'APP2', label: 'App 2', defaultValue: '', options: APP_OPTIONS },
       { type: 'select', messageKey: 'APP3', label: 'App 3', defaultValue: '', options: APP_OPTIONS },
@@ -302,12 +302,12 @@ var CONFIG = [
     items: [
       { type: 'heading', defaultValue: 'Vibrations' },
       { type: 'toggle', messageKey: 'VIBE_BT', label: 'Vibrate when the phone disconnects or reconnects', defaultValue: true },
-      { type: 'select', messageKey: 'CHIME_TUNE', label: 'Chime tune (speaker)', defaultValue: '0', description: 'Plays on the watch speaker as well as, or instead of, the buzz. Silent when the watch is muted or in Quiet Time. Watchface only.',
+      { type: 'select', messageKey: 'CHIME_TUNE', label: 'Chime tune (speaker)', defaultValue: '0', description: 'Plays on the watch speaker as well as, or instead of, the buzz. Silent when the watch is muted or in Quiet Time.',
         options: [{ label: 'Off', value: '0' }, { label: 'Westminster (Big Ben) on the hour, then the hours', value: '1' }, { label: 'Westminster every quarter', value: '2' }, { label: 'Cuckoo, once for each hour', value: '3' }, { label: 'Two beeps on the hour', value: '4' }] },
       { type: 'select', messageKey: 'CHIME_VOL', label: 'Chime tune volume', defaultValue: '50', options: [{ label: 'Quiet', value: '20' }, { label: 'Medium', value: '50' }, { label: 'Loud', value: '80' }, { label: 'Loudest', value: '100' }] },
       { type: 'select', messageKey: 'BUZZ_LEN', label: 'Buzz strength', defaultValue: '0', description: 'For the chimes and feel the time. Stronger buzzes last longer (the watch can\'t buzz harder).', options: [{ label: 'Normal', value: '0' }, { label: 'Strong', value: '1' }, { label: 'Gentle', value: '2' }] },
       { type: 'select', messageKey: 'BUZZ_SPEED', label: 'Buzz speed', defaultValue: '0', description: 'The gaps between buzzes, so they\'re easier to count.', options: [{ label: 'Normal', value: '0' }, { label: 'Slow', value: '1' }, { label: 'Fast', value: '2' }] },
-      { type: 'select', messageKey: 'HOUR_BUZZ', label: 'Chime', description: 'Quiet during Quiet Time. Watchface only. "One buzz for each hour" counts out the hour (3 o\'clock: three buzzes). To feel the time whenever you like, pick "Feel the time" for a flick, tap or swipe: long buzzes for the hours, then double buzzes for each quarter past, then short buzzes for the minutes after that (4:37 is four long, two double, seven short).', defaultValue: '0',
+      { type: 'select', messageKey: 'HOUR_BUZZ', label: 'Chime (buzz)', description: 'Silent in Quiet Time. To feel the time whenever you like, pick "Feel the time" for a flick, tap or swipe: long buzzes for the hours, double for each quarter past, then short for the minutes left (4:37 is four long, two double, seven short).', defaultValue: '0',
         options: [{ label: 'Off', value: '0' }, { label: 'Short buzz on the hour', value: '1' }, { label: 'Double buzz on the hour', value: '2' }, { label: 'One buzz for each hour (1 to 12)', value: '3' }, { label: 'Short buzz each quarter, double on the hour', value: '4' }] }
     ]
   },
@@ -316,13 +316,14 @@ var CONFIG = [
     items: [
       { type: 'heading', defaultValue: 'This page, privacy and sources' },
       { type: 'toggle', messageKey: 'PAGE_MINI', label: 'Keep a small watch at the top while scrolling', defaultValue: true },   // used by page.js only, never sent to the watch
-      { type: 'text', defaultValue: 'Privacy: once a day your approximate location is sent to Open-Meteo for tide times, snapped to the centre of a fixed grid square about 1 km across (no random noise, so repeated requests reveal nothing more). Cloud cover asks for a world grid, not your location. The compass correction and your elevation (from the phone\'s GPS) are worked out on your phone. Nothing else leaves your phone, and there are no accounts or analytics.' },
-      { type: 'text', defaultValue: 'Weather comes from the Pebble app\'s weather settings. Tides: LINZ, NOAA, Canadian Hydrographic Service, Marine Institute and Kartverket where they cover you, otherwise Open-Meteo. Clouds: Open-Meteo. Compass: World Magnetic Model 2025 (NOAA/BGS). Atlas colours: Copernicus ERA5 land cover; city lights: Natural Earth. Snow and elevation: Copernicus ERA5. Land: Natural Earth.' },
+      { type: 'text', defaultValue: 'Privacy: there are no accounts and no analytics. Your location is rounded to a fixed grid about 1 km across before it is sent anywhere. About once an hour the phone asks Open-Meteo for the sea, air pressure, humidity, rain and air quality there. About once a day it gets tide times from the official tide service of the nearest station, or from Open-Meteo where there isn\'t one. If you turn cloud cover on, it asks for a grid of the whole world, and once a month it looks on GitHub for a newer compass model; neither includes your location. The compass correction and your elevation are worked out on your phone.' },
+      { type: 'text', defaultValue: 'Weather comes from the Pebble app\'s weather settings; sea, pressure, rain timing and air quality from Open-Meteo. Tides: LINZ, NOAA, Canadian Hydrographic Service, Marine Institute and Kartverket where they cover you, otherwise Open-Meteo. Clouds: Open-Meteo. Compass: World Magnetic Model 2025 (NOAA/BGS). Atlas colours: Copernicus ERA5 land cover; city lights: Natural Earth. Snow and elevation: Copernicus ERA5. Land: Natural Earth.' },
       { type: 'toggle', messageKey: 'RESET', label: 'Reset everything to defaults', description: 'Turn on and press Save. Every setting goes back to its default.', defaultValue: false }
     ]
   },
   { type: 'submit', defaultValue: 'Save' }
 ];
+// index.js fills these two in before it opens the page: the presets' own names, and the apps on the phone
 CONFIG.PRESETS = PRESETS;
-CONFIG.APP_OPTIONS = APP_OPTIONS;   // index.js renames these to the preset names before opening the page
+CONFIG.APP_OPTIONS = APP_OPTIONS;
 module.exports = CONFIG;

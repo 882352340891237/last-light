@@ -474,7 +474,8 @@ module.exports = function () {
       CLOUD_STYLE: function () { return V('CLOUDS'); }, POP_BOX: function () { return !N('POP_STYLE'); }, MAP_BORDER: function () { return !N('MAP_PROJ'); },
       LOC_LAT: function () { return N('LOC_MODE'); }, LOC_LON: function () { return N('LOC_MODE'); },
       SAVE_WORK: function () { return V('SCHED_ON'); }, SAVE_HOME: function () { return V('SCHED_ON'); },
-      APP_START: function () { return U.isApp; }, APP_QUIT: function () { return U.isApp; }, HOUR_BUZZ: function () { return !U.isApp; }
+      APP_START: function () { return U.isApp; }, APP_QUIT: function () { return U.isApp; }, HOUR_BUZZ: function () { return !U.isApp; },   // the face chimes, so the app doesn't as well
+      CHIME_TUNE: function () { return !U.isApp; }, CHIME_VOL: function () { return !U.isApp && N('CHIME_TUNE'); }, TIDE_HTS: function () { return used(3); }
     };
     range(1, 4).forEach(function (r) {
       function shown() { return V('SCHED_ON') && (r === 1 || N('R' + (r - 1) + '_WHEN') || N('R' + r + '_WHEN')); }
@@ -497,7 +498,7 @@ module.exports = function () {
       grid: function () { var c = range(1, 9).filter(function (i) { return V('APP' + i); }).length; return c ? c + ' of 9 chosen' : 'Your first nine apps'; },
       presets: function () { return V('SCHED_ON') ? 'Switching on a schedule' : 'Schedule off'; },
       location: function () { return labelIn('LOC_MODE', V('LOC_MODE')); },
-      vibes: function () { return [V('VIBE_BT') ? 'Phone connection' : '', V('HOUR_BUZZ') && String(V('HOUR_BUZZ')) !== '0' && !U.isApp ? 'chime' : ''].filter(Boolean).join(', ') || 'Off'; }
+      vibes: function () { return [V('VIBE_BT') ? 'Phone connection' : '', !U.isApp && (N('HOUR_BUZZ') || N('CHIME_TUNE')) ? 'chime' : ''].filter(Boolean).join(', ') || 'Off'; }
     };
     Object.keys(secs).forEach(function (id) {
       var h = secs[id].el.firstElementChild, title = h.textContent.trim();
@@ -522,12 +523,12 @@ module.exports = function () {
       var kind = /^ROW|^WROW/.test(k) ? 'row' : /^(CR|MAP_ITEM)/.test(k) ? 'item' : /^(G_|FLICK|APP_START)/.test(k) ? 'view' : '';
       var VIEW = { 3: 'vworld-clocks', 8: 'vcalendar', 4: 'vsun-moon', 6: 'vhealth', 7: 'vtides', 2: 'vcompass', 10: 'vcompass-full' };
       back = document.activeElement; onPick = cb;
-      shade = el('shade', '<div class="sheet" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><header><span>' + esc(title) + '</span>' + btn('close', '', 'plain', 'Cancel') + '</header><div class="ls">' + options(k).map(function (o) {
+      shade = el('shade', '<div class="sheet" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><header><span>' + esc(title) + '</span>' + btn('close', '', 'plain', 'Cancel') + '</header><div class="ls">' + options(k).filter(function (o) { return U.isApp || kind !== 'view' || !/app only/.test(o.label) || o.value === String(cur); }).map(function (o) {   // the face can't open the app's own screens
         var p = '';
         if (kind === 'row' && +o.value > 0 && +o.value < 15) p = '<span class="strip">' + rowPic(o.value) + '</span>';
         if (kind === 'item') p = '<span class="ic">' + itemPic(o.value) + '</span>';
         if (kind === 'view') p = '<span class="vw">' + (VIEW[o.value] && P[VIEW[o.value]] ? '<img alt="" src="data:image/png;base64,' + P[VIEW[o.value]] + '">' : '') + '</span>';
-        return '<button type="button" class="o' + (kind === 'row' ? ' col' : '') + '" data-a="choose" data-v="' + esc(o.value) + '" aria-pressed="' + (o.value === String(cur)) + '">' + (kind === 'row' ? esc(o.label) + p : p + '<span>' + esc(o.label) + '</span>') + '</button>';
+        return '<button type="button" class="o' + (kind === 'row' ? ' col' : '') + '" data-a="choose" data-v="' + esc(o.value) + '" aria-pressed="' + (o.value === String(cur)) + '">' + (kind === 'row' ? esc(o.label) + p : p + '<span>' + esc(U.isApp ? o.label.replace(' (Last Light app only)', '') : o.label) + '</span>') + '</button>';
       }).join('') + '</div></div>');
       document.body.appendChild(shade);
       var sel = shade.querySelector('[aria-pressed=true]') || shade.querySelector('button');
