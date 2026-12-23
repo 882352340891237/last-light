@@ -2,13 +2,17 @@
 
 Each stage below is a commit in this repository's history. Two earlier snapshots can also be browsed as branches: `stage-1-design` (the drafts, including the Casio-style layout) and `stage-2-v0.1.0-terminator` (the first build). `main` is the latest version.
 
-Versions 0.5.1, 0.5.4, 0.8.9 and 0.8.10 went to the Pebble store. The ones between them were test builds.
+Versions 0.5.1, 0.5.4, 0.8.9, 0.8.10 and 0.8.14 went to the Pebble store. The ones between them were test builds.
 
 ## Next version (not released yet)
 
 - Timer: the minutes also step by an hour. Tapping the picked minutes goes 1 min, 5 min, 10 min, 1 h, then back to 1 min. The seconds still go 1, 5, 10.
 
 ## v0.8.14 (24 December 2026)
+
+Store release of everything since 0.8.10 (the 0.8.11 to 0.8.14 entries), for both the watchface and the app version: a steadier compass and sky map; am and pm on the full screens with a 12-hour clock, and a bigger AM/PM on the face; world time says how far ahead or behind a place is; in the app, the timer steps by 1, 5 or 10 and goes up to 23:59:59. Fixed: the backlight staying on in the app, sleep totals, air pressure in inHg and mmHg, some mph and °F values, missed solstices, scheduled presets not switching back, and old weather or phone battery values shown as current. The settings page has pictures for every screen, and now says correctly how often your location is used.
+
+Details in this version:
 
 - **Timer:** tap the minutes or the seconds you've picked again to change the step between 1, 5 and 10. The buttons show it ("+5 min", "-10 s"). Timers can now be up to 23:59:59; from an hour they show h:mm:ss in smaller digits.
 - **12-hour clock:** times on the full screens say "am" or "pm", or "a." and "p." where room is tight (tides, fishing times, world clocks). Hours under the graphs read "6am", "12pm". The AM or PM in the time box is now the size of the rows' text.
@@ -40,7 +44,7 @@ Versions 0.5.1, 0.5.4, 0.8.9 and 0.8.10 went to the Pebble store. The ones betwe
 - The settings page's preview shows your countdown.
 - An open view on the watchface no longer closes when the phone sends its settings.
 
-## v0.8.11 (not released yet)
+## v0.8.11 (23 December 2026)
 
 - **Privacy text corrected.** The settings page said the phone sends your rounded location to Open-Meteo once a day. It's about once an hour, for the sea, air pressure, rain and air quality.
 - **Air pressure in inHg and mmHg was ten times too small** (3.08 instead of 30.80).
