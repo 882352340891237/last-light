@@ -2672,7 +2672,7 @@ static void draw_health_view(void) {
   else snprintf(b, sizeof b, "%d.%d km", (int)(dist / 1000), (int)(dist % 1000 / 100));
   lr(178, "Distance", b, C_LGREY, C_WHITE);
   int32_t kc = (int32_t)health_service_sum_today(HealthMetricActiveKCalories), am = (int32_t)health_service_sum_today(HealthMetricActiveSeconds) / 60;
-  snprintf(b, sizeof b, "%d min  %d kcal", (int)am, (int)kc);
+  snprintf(b, sizeof b, "%dh%02d  %d kcal", (int)(am / 60), (int)(am % 60), (int)kc);   // hours, as the sleep row, so the label keeps its room
   lr(195, "Active", b, C_LGREY, C_WHITE);
   // elevation from the phone's GPS: where you are now, and how much you've climbed today
   bool eold = !s_data.elev_time || now - s_data.elev_time > 2 * 3600 || !same_day(s_data.elev_time, now);
@@ -2692,7 +2692,7 @@ static void draw_tides_view(void) {
   char d[16], b[24];
   view_title("TIDES");
   int gx0 = P, gx1 = R, gt = 40, gb = 124;
-  if (s_data.ntide < 2) { gfx_text(FONT_ROW, P * 4, 80, s_data.tide_stale ? "Tides are out of date" : "No sea nearby", C_LGREY); return; }
+  if (s_data.ntide < 2) { gfx_text(FONT_ROW, P * 4, 80, !s_data.have_loc ? "Needs your location" : s_data.tide_stale ? "Tides are out of date" : "No sea nearby", C_LGREY); return; }
   time_t t0 = now - 2 * 3600, t1 = now + 24 * 3600;
   int lo = 32767, hi = -32768;
   for (int i = 0; i < s_data.ntide; i++) {
