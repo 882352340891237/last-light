@@ -1747,7 +1747,7 @@ static void draw_skymap_view(void) {
   char b[16];
   if (!head) strcpy(b, "No compass");
   else if (s_heading.compass_status == CompassStatusDataInvalid) strcpy(b, "Calibrating");
-  else snprintf(b, sizeof b, "%d\xc2\xb0", s_sm_face);
+  else snprintf(b, sizeof b, "%d\xc2\xb0", s_sm_mode == SM_OVER ? (s_sm_face + 180) % 360 : s_sm_face);   // where the top of the watch points
   if (!ahead) {
     gfx_text(FONT_SMALL, 4, 216, s_sm_mode == SM_OVER ? "Above you" : "Held flat", C_LGREY);
     gfx_text(FONT_SMALL, (W - 2) * 4 - gfx_text_width_q(FONT_SMALL, b), 216, b, C_LGREY);
