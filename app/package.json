@@ -1,7 +1,7 @@
 {
   "name": "last-light-app",
   "author": "Last Light",
-  "version": "0.8.5",
+  "version": "0.8.6",
   "keywords": [
     "pebble-app"
   ],
@@ -44,7 +44,7 @@
             "raw.githubusercontent.com"
           ]
         },
-        "reason": "To get tide times for the nearest coast (official tide services in Canada, Ireland, New Zealand, Norway and the US, Open-Meteo elsewhere), sea temperature, waves, pressure, humidity, rain timing and air quality, cloud cover if you turn it on, and a monthly check for an updated magnetic model for the compass",
+        "reason": "To get tide times for the nearest coast (official tide services in New Zealand, the US, Canada, Ireland and Norway, Open-Meteo elsewhere), sea temperature, waves, pressure, humidity, rain timing and air quality, cloud cover if you turn it on, and a monthly check for an updated magnetic model for the compass",
         "required": false
       },
       {
@@ -223,6 +223,11 @@
       "OCEAN3",
       "LAUNCH_NAMES",
       "LAUNCH_GO",
+      "CFG_OPEN",
+      "HEALTH_CHART",
+      "TIDE_KM10",
+      "WIND_UNIT",
+      "PRESS_UNIT",
       "APP1",
       "APP2",
       "APP3",

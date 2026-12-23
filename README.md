@@ -107,7 +107,7 @@ On the watchface a wrist flick opens the view you choose. In the app, taps and s
 - **Tides worldwide:** official stations in Canada, Ireland, New Zealand, Norway and the US, Open-Meteo Marine everywhere else.
 - **Weather** from the Pebble app's own weather service.
 - **World time:** the real time zone borders on the map, outlined and lit up; in the app, Up and Down step one time zone at a time (one city for every offset in use), with daylight saving shown.
-- °C or °F, 12 or 24 hour, a choice of chimes (off by default), a buzz when Bluetooth drops, and **feel the time**: a flick or tap can buzz out the hours, quarters and minutes so you can tell the time without looking.
+- °C or °F, wind in km/h, mph, knots or m/s, pressure in hPa, inHg or mmHg, 12 or 24 hour, a choice of chimes (off by default), a buzz when Bluetooth drops, and **feel the time**: a flick or tap can buzz out the hours, quarters and minutes so you can tell the time without looking.
 - **Planets on the map** (optional): Mercury, Venus, Mars, Jupiter and Saturn where each is overhead.
 - **Countdown to a date** of your own, and the calendar marks it, Easter, Good Friday, Christmas and New Year.
 - **Privacy:** location rounded to about 1 km, no tracking (see Privacy below).

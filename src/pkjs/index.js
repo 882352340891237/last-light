@@ -258,11 +258,12 @@ function sendTides(cache) {
   });
   // the arrow points from where you are now to the water the tides belong to, so it follows you
   // between downloads (checked hourly); within 1 km of that point there's no arrow
-  var brg = -1;
+  var brg = -1, km10 = -1;
+  if (cache.sea && isFinite(lastLat)) km10 = Math.round(distKm(lastLat, lastLon, cache.sea[0], cache.sea[1]) * 10);
   if (cache.sea && isFinite(lastLat) && distKm(lastLat, lastLon, cache.sea[0], cache.sea[1]) >= 1)
     brg = bearingDeg(lastLat, lastLon, cache.sea[0], cache.sea[1]);
   else if (!cache.sea && isFinite(cache.brg)) brg = cache.brg;
-  send({ TIDE_TIMES: bytes, TIDE_KINDS: kinds | 0, TIDE_CM: cm, TIDE_BRG: brg });
+  send({ TIDE_TIMES: bytes, TIDE_KINDS: kinds | 0, TIDE_CM: cm, TIDE_BRG: brg, TIDE_KM10: km10 });
 }
 
 // Privacy: anything sent off the phone uses the centre of a fixed grid cell about 1 km across
@@ -808,7 +809,7 @@ function sendSettings() {
   if (s.POP_JOIN === true || s.POP_JOIN === 1 || s.POP_JOIN === '1') { if (s.POP_BOX === undefined || s.POP_BOX === '') s.POP_BOX = '2'; }
   ['COMPASS', 'COMPASS_SECS', 'MAP_STYLE', 'MAP_PROJ', 'MAP_BORDER', 'MAP_ROUND', 'RELIEF', 'SNOW', 'TWILIGHT_LINE',
     'ROW1', 'ROW2', 'ROW3', 'ROW4', 'POS_MAP', 'POS_TIME', 'TLA', 'TLB', 'TIDE_GRAPH', 'NIGHT', 'CLOUDS', 'CLOUD_STYLE', 'BIG_MAP', 'WROW1', 'WROW2', 'WROW3',
-    'G_TAPMAP', 'G_TAPTIME', 'G_UP', 'G_DOWN', 'G_LEFT', 'G_RIGHT', 'TAP_ROWS', 'VIEW_SECS', 'VIEW_LIGHT', 'FLICK1', 'FEELS', 'CLOCK24', 'UNITS', 'SUN_MID', 'HOUR_BUZZ', 'STATUS_X', 'APP_START', 'APP_QUIT', 'CROSS', 'VIBE_BT', 'STEP_GOAL', 'SLEEP_GOAL', 'DATE_L', 'DATE_R', 'BIG_STATUS', 'POP_ORDER', 'POP_STYLE', 'POP_BOX', 'POP_CORNER', 'ICON_STYLE', 'BOX_COL', 'BOX_SUN', 'BOX_INK', 'WZONE', 'GREY_LBL', 'TIDE_HTS', 'PLANETS'].forEach(function (k) {
+    'G_TAPMAP', 'G_TAPTIME', 'G_UP', 'G_DOWN', 'G_LEFT', 'G_RIGHT', 'TAP_ROWS', 'VIEW_SECS', 'VIEW_LIGHT', 'FLICK1', 'FEELS', 'CLOCK24', 'UNITS', 'SUN_MID', 'HOUR_BUZZ', 'STATUS_X', 'APP_START', 'APP_QUIT', 'CROSS', 'VIBE_BT', 'STEP_GOAL', 'SLEEP_GOAL', 'DATE_L', 'DATE_R', 'BIG_STATUS', 'POP_ORDER', 'POP_STYLE', 'POP_BOX', 'POP_CORNER', 'ICON_STYLE', 'BOX_COL', 'BOX_SUN', 'BOX_INK', 'WZONE', 'GREY_LBL', 'TIDE_HTS', 'HEALTH_CHART', 'WIND_UNIT', 'PRESS_UNIT'].forEach(function (k) {
     if (s[k] === undefined || s[k] === '') return;
     var v = s[k];
     if (typeof v === 'boolean') v = v ? 1 : 0;
@@ -975,10 +976,12 @@ Pebble.addEventListener('showConfiguration', function () {
   clay.meta.userData = { lists: clayLists, watch: require('./preview'), pics: require('./pics'),
     offs: tz.options.map(function (o) { return tz.zoneInfo(o.value, 1797900720000).off; }),   // at the preview's sample moment
     snaps: presets.load().snaps, starts: presets.starts, names: presets.names, isApp: IS_APP };
+  if (IS_APP) send({ CFG_OPEN: 1 });   // keeps the watch app open: its auto-quit would close this page too
   Pebble.openURL(clay.generateUrl());
 });
 
 Pebble.addEventListener('webviewclosed', function (e) {
+  if (IS_APP) send({ CFG_OPEN: 0 });
   if (!e || !e.response) return;
   try { clay.getSettings(e.response); } catch (err) { log('settings not saved: ' + err); return; }   // also stores clay-settings
   if (settings().RESET) {   // back to the defaults: keep only the markers that stop old migrations re-running

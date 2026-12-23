@@ -92,7 +92,10 @@ typedef struct {
   uint8_t tide_hts;       // 1: the tide row shows the height after each time (and drops its little chart to make room)
   int32_t cd_date;        // countdown to a date: yyyymmdd, 0 = none
   char cd_name[8];        // its short name ("TRIP")
-  uint8_t planets;        // 1: dots on the map where the planets are overhead
+  uint8_t planets;        // 1: dots on the map where the planets are overhead (no longer drawn; kept for the layout)
+  uint8_t health_chart;   // health view chart: 0 steps each hour, 1 heart rate each hour
+  uint8_t wind_unit;      // 0 as Units, 1 km/h, 2 mph, 3 knots, 4 m/s
+  uint8_t press_unit;     // 0 as Units, 1 hPa, 2 inHg, 3 mmHg
 } Settings;
 
 typedef struct {
@@ -138,7 +141,7 @@ typedef struct {
 
 enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_WX = 6, K_TIDE_CM = 7, K_SETLEN = 8, K_EXTRA = 9, K_CLOCKS = 10, K_CASIO_N = 19, K_CASIO0 = 20, K_LAUNCH = 30 };
 // bytes of Settings that hold settings (the last field's end, not the padded size); update with each new field
-#define SETTINGS_LEN ((int)(offsetof(Settings, planets) + 1))
+#define SETTINGS_LEN ((int)(offsetof(Settings, press_unit) + 1))
 #define DATA_VERSION 1
 
 static const Settings DEFAULT_SETTINGS = {
@@ -170,7 +173,7 @@ static bool s_have_heading;
 static void apply_map_options(void) {
   MapOptions o = {.proj = s_set.map_proj, .style = s_set.map_style, .border = s_set.map_border,
                   .rounded = s_set.map_round, .small_corners = s_set.pop_corner, .relief = s_set.relief, .snow = s_set.snow, .line = s_set.twilight_line == 1 || (s_set.twilight_line == 2 && s_set.map_style == 1),
-                  .dark = s_set.night, .clouds = s_set.clouds, .cross = s_set.cross, .planets = s_set.planets};
+                  .dark = s_set.night, .clouds = s_set.clouds, .cross = s_set.cross, .planets = 0};   // planets on the world map were too small to tell apart (user, 23 Dec): kept for a sky map
   g_cloud_style = s_set.cloud_style;
   map_set_options(&o);
 }
@@ -178,7 +181,6 @@ static void apply_map_options(void) {
 static void refresh_map(bool force) {
   time_t now = time(NULL);
   astro_compute(now, &s_astro);
-  if (s_set.planets) astro_planets(now, &s_astro);
   if (force || now - s_map_time >= 300 || now < s_map_time) {
     map_update(now, &s_astro);
     s_map_time = now;
@@ -642,7 +644,9 @@ static void wind_arrow(int x, int cap, int from_deg, uint8_t c) {
 static int rdiv10(int v) { return (v >= 0 ? v + 5 : v - 5) / 10; }
 static int tdeg(int t10) { return s_set.units ? rdiv10(t10 * 9 / 5 + 320) : rdiv10(t10); }
 static int cdeg(int c) { return s_set.units ? rdiv10(c * 18 + 320) : c; }
-static int wspd(int kmh) { return s_set.units ? (kmh * 10 + 8) / 16 : kmh; }
+static int wind_u(void) { return s_set.wind_unit ? s_set.wind_unit : s_set.units ? 2 : 1; }   // 1 km/h, 2 mph, 3 knots, 4 m/s
+static int wspd(int kmh) { int u = wind_u(); return u == 2 ? (kmh * 10 + 8) / 16 : u == 3 ? (kmh * 100 + 92) / 185 : u == 4 ? (kmh * 10 + 18) / 36 : kmh; }
+static const char *wind_unit_name(void) { static const char *const N[] = {"", "km/h", "mph", "kn", "m/s"}; return N[wind_u()]; }
 
 // Rain likely soon: 50 % or more in any of the next three hours of the hourly forecast.
 static bool rain_soon(void) {
@@ -762,7 +766,9 @@ static int press_trend(void) { return s_ex.ptrend10 == INT16_MIN ? 0 : s_ex.ptre
 static void fmt_press(char *b, size_t n, bool unit) {   // "1013" hPa, or "29.92" inHg; in rows + rising, - falling
   if (s_ex.press10 == INT16_MIN || !ex_fresh()) { snprintf(b, n, "--"); return; }
   const char *tr = unit ? "" : press_trend() > 0 ? "+" : press_trend() < 0 ? "-" : "";
-  if (s_set.units) { int h = s_ex.press10 * 2953 / 100000; snprintf(b, n, "%d.%02d%s%s", h / 100, h % 100, unit ? " inHg" : "", tr); }
+  int pu = s_set.press_unit ? s_set.press_unit : s_set.units ? 2 : 1;
+  if (pu == 2) { int h = s_ex.press10 * 2953 / 100000; snprintf(b, n, "%d.%02d%s%s", h / 100, h % 100, unit ? " inHg" : "", tr); }
+  else if (pu == 3) snprintf(b, n, "%d%s%s", (int)((s_ex.press10 * 750 + 50000) / 100000), unit ? " mmHg" : "", tr);
   else snprintf(b, n, "%d%s%s", (s_ex.press10 + 5) / 10, unit ? " hPa" : "", tr);
 }
 // When rain starts or stops: lab is RAIN (starts in ...) or DRY (stops in ...).
@@ -1161,6 +1167,10 @@ static void tz_refresh(time_t now) {
     memset(k, 0, sizeof *k);
     k->code[0] = '~'; k->code[1] = 'a' + p / 26; k->code[2] = 'a' + p % 26;   // never a real code, so never famous
     memcpy(k->name, cb, 11);
+    static const char *const REN[][2] = {   // names cut short by the 11-letter field, or better known another way
+      {"Tel Aviv-Ya", "Tel Aviv"}, {"Rangoon", "Yangon"}, {"Petropavlov", "Kamchatka"}, {"Yuzhno Sakh", "Sakhalin"},
+      {"Ponta Delga", "Azores"}, {"Maitri Stat", "Maitri"}, {"Waitangi", "Chatham Is"}, {"Alofi", "Niue"}};
+    for (unsigned r = 0; r < sizeof REN / sizeof REN[0]; r++) if (!strcmp(k->name, REN[r][0])) { strncpy(k->name, REN[r][1], sizeof k->name - 1); break; }
     if (!k->name[0]) {   // open ocean: named by its offset
       int a = cur < 0 ? -cur : cur;
       if (a % 60) snprintf(k->name, sizeof k->name, "UTC%c%d:%02d", cur < 0 ? '-' : '+', a / 60, a % 60);
@@ -1217,8 +1227,8 @@ static int rotation_index(void);
 // A view's title on the left and the current time on the right; the line under them is split into seven,
 // one part for each view in turn, with this view's part lit to show where you are.
 // "Rotate through all views": each use opens the next view in this order; after the last, back to the face.
-static const uint8_t ROTATION[] = {A_WORLD, A_CAL, A_SUN, A_SKY, A_WEATHER, A_HEALTH, A_TIDES, A_BIGCOMPASS, A_APPS};
-#define ROT_N ((int)sizeof ROTATION - (LL_APP ? 0 : 1))   // the app grid is last, and only in the app
+static const uint8_t ROTATION[] = {A_WORLD, A_CAL, A_SUN, A_SKY, A_WEATHER, A_HEALTH, A_TIDES, A_BIGCOMPASS, A_STOPWATCH, A_TIMER, A_APPS};
+#define ROT_N ((int)sizeof ROTATION - (LL_APP ? 0 : 3))   // the stopwatch, timer and app grid come last, and only in the app
 // Title at the left, the time at the right and the position marker (one part per view) under them.
 static void view_title(const char *left) {
   gfx_text(FONT_ROW, P * 4, 3, left, C_WHITE);
@@ -1232,8 +1242,14 @@ static void view_title(const char *left) {
   }
 }
 static void lr(int cap, const char *l, const char *r, uint8_t cl, uint8_t cr) {   // label left, value right
-  gfx_text(FONT_ROW, P * 4, cap, l, cl);
-  gfx_text(FONT_ROW, R * 4 - gfx_text_width_q(FONT_ROW, r), cap, r, cr);
+  int wr = gfx_text_width_q(FONT_ROW, r), room = (R - P - 6) * 4 - wr;   // keep at least 6 px between them
+  if (gfx_text_width_q(FONT_ROW, l) <= room) gfx_text(FONT_ROW, P * 4, cap, l, cl);
+  else {   // a long value: the label goes small, and loses its end if it still doesn't fit
+    char t[24]; strncpy(t, l, sizeof t - 1); t[sizeof t - 1] = 0;
+    for (int n = strlen(t); n > 0 && gfx_text_width_q(FONT_SMALL, t) > room; n--) t[n - 1] = 0;
+    gfx_text(FONT_SMALL, P * 4, cap + 3, t, cl);
+  }
+  gfx_text(FONT_ROW, R * 4 - wr, cap, r, cr);
 }
 static void date_str(char *b, size_t n, time_t t) {
   struct tm *tm = localtime(&t);
@@ -1386,14 +1402,16 @@ static const Sky *sky_get(void) {
     s_sky.super = s_sky.fullmoon && astro_moon_km(s_sky.fullmoon) < 362000;   // the usual "supermoon" line
   }
   s_sky.age_x10 = (int)(s_astro.moon_elong / 360 * 295.3);
-  // solunar: majors at the moon's upper and lower transits, minors at moonrise and moonset (today)
+  // solunar: the next two majors (the moon's upper and lower transits) and minors (moonrise and moonset),
+  // from an hour ago, so a day with only one of each still shows two (the second can be tomorrow)
   s_sky.major[0] = s_sky.major[1] = s_sky.minor[0] = s_sky.minor[1] = 0;
   if (s_data.have_loc) {
-    AstroState c; astro_compute(day0, &c);
-    double h0 = wrap180(lon - c.moon_lon), m0 = moon_alt(day0, lat, lon) - 0.13;
+    time_t t0 = (now - 3600) / 900 * 900;
+    AstroState c; astro_compute(t0, &c);
+    double h0 = wrap180(lon - c.moon_lon), m0 = moon_alt(t0, lat, lon) - 0.13;
     int nmaj = 0, nmin = 0;
-    for (int i = 1; i <= 96; i++) {
-      time_t t = day0 + i * 900;
+    for (int i = 1; i <= 144 && (nmaj < 2 || nmin < 2); i++) {
+      time_t t = t0 + i * 900;
       astro_compute(t, &c);
       double h1 = wrap180(lon - c.moon_lon), m1 = a_asin(a_sin(lat) * a_sin(c.moon_dec) + a_cos(lat) * a_cos(c.moon_dec) * a_cos(lon - c.moon_lon)) - 0.13;
       if (nmaj < 2 && ((h0 < 0 && h1 >= 0 && h1 - h0 < 90) || (h0 > 90 && h1 < -90))) s_sky.major[nmaj++] = t;   // upper transit, or lower (wrapping past 180)
@@ -1990,6 +2008,7 @@ static int world_zones(int *rep) {   // one city per current offset, sorted west
   for (int i = 0; i < n; i++) {
     const WorldCity *k = world_city(i);
     if (strncmp(k->code, "UTC", 3) == 0) continue;
+    if (k->code[0] == '~' && !k->lat_e2 && !k->lon_e2) continue;   // open ocean (UTC-12): nobody lives there, so no stop
     int o = city_off_now(k, now), z = -1;
     for (int j = 0; j < nz; j++) if (zo[j] == o) z = j;
     if (z < 0) { zo[nz] = o; rep[nz++] = i; continue; }
@@ -2224,7 +2243,7 @@ static void draw_weather_view(void) {
   char f[12];
   if (s_data.feels10 != INT16_MIN) snprintf(f, sizeof f, "%d°", tdeg(s_data.feels10)); else strcpy(f, "--");
   lr(50, "Feels like", f, C_LGREY, col);
-  if (s_data.wind >= 0) snprintf(b, sizeof b, s_set.units ? "%d mph" : "%d km/h", wspd(s_data.wind)); else strcpy(b, "--");
+  if (s_data.wind >= 0) snprintf(b, sizeof b, "%d %s", wspd(s_data.wind), wind_unit_name()); else strcpy(b, "--");
   lr(67, "Wind", b, C_LGREY, col);
   if (s_data.wind >= 1 && s_data.wdir >= 0) wind_arrow(R - gfx_text_width_q(FONT_ROW, b) / 4 - 13, 67, s_data.wdir, col);
   if (s_data.uv >= 0) snprintf(b, sizeof b, "%d", s_data.uv); else strcpy(b, "--");
@@ -2254,7 +2273,7 @@ static void draw_weather_view(void) {
     lr(135, "Humidity", b, C_LGREY, col);
   }
   if (s_ex.aqi >= 0 && ef) snprintf(b, sizeof b, "%d %s", s_ex.aqi, aqi_word(s_ex.aqi)); else strcpy(b, "--");
-  lr(152, "Air quality", b, C_LGREY, ef ? col : C_LGREY);
+  lr(152, "AQI", b, C_LGREY, ef ? col : C_LGREY);
   // graph: next 24 hours from this hour
   int gx0 = P + 1, gx1 = R - 1, gt = 174, gb = 204;
   gfx_hline(gx0, gx1, gb + 1, C_DGREY);
@@ -2303,28 +2322,60 @@ static bool same_day(time_t a, time_t b) {
   return x.tm_yday == y->tm_yday && x.tm_year == y->tm_year;
 }
 
+// Steps and heart rate for each hour of today, from the minute history (a sum over part of a day is spread
+// evenly by the system, so it can't give real hours). Past hours are read once; the current one each time.
+static int16_t s_hh_steps[24];
+static uint8_t s_hh_hr[24];
+static time_t s_hh_day;
+static int8_t s_hh_done = -1;   // hours read for good
+static HealthMinuteData s_hh_buf[60];
+static void hourly_health(time_t now) {
+  time_t day0 = time_start_of_today();
+  if (day0 != s_hh_day) { s_hh_day = day0; s_hh_done = -1; }
+  int cur = (int)((now - day0) / 3600);
+  for (int h = s_hh_done + 1; h <= cur && h < 24; h++) {
+    time_t a = day0 + h * 3600, z = a + 3600;
+    if (z > now) z = now;
+    uint32_t n = a < z ? health_service_get_minute_history(s_hh_buf, 60, &a, &z) : 0;
+    int st = 0, hs = 0, hn = 0;
+    for (uint32_t i = 0; i < n; i++) {
+      if (s_hh_buf[i].is_invalid) continue;
+      st += s_hh_buf[i].steps;
+      if (s_hh_buf[i].heart_rate_bpm) { hs += s_hh_buf[i].heart_rate_bpm; hn++; }
+    }
+    s_hh_steps[h] = st > 32000 ? 32000 : st;
+    s_hh_hr[h] = hn ? hs / hn : 0;
+    if (h < cur) s_hh_done = h;
+  }
+}
 static void draw_health_view(void) {
   time_t now = time(NULL);
-  char d[16], b[32];
-  date_str(d, sizeof d, now);
+  char b[32];
   view_title("HEALTH");
   health_refresh();
   int goal = s_set.step_goal ? s_set.step_goal : 10000;
   snprintf(b, sizeof b, "%d / %d", (int)s_hc.steps, goal);
   lr(26, "Steps", b, C_LGREY, C_WHITE);
   bar(P, 44, R - P, 6, s_hc.steps * 1000 / goal, s_hc.steps_avg > 0 ? s_hc.steps_avg * 1000 / goal : -1, s_hc.steps >= goal ? C_GREEN : C_WHITE);
-  time_t day0 = time_start_of_today();
-  int vals[24], mx = 1;
-  for (int h = 0; h < 24; h++) {
-    time_t a = day0 + h * 3600, z = a + 3600;
-    vals[h] = (a < now) ? (int)health_service_sum(HealthMetricStepCount, a, z < now ? z : now) : -1;
-    if (vals[h] > mx) mx = vals[h];
+  hourly_health(now);
+  int cur = (int)((now - time_start_of_today()) / 3600);
+  bool heart = s_set.health_chart == 1;
+  int gt = 70, gb = 108, lo = 255, hi = 1;
+  for (int h = 0; h <= cur && h < 24; h++) {
+    int v = heart ? s_hh_hr[h] : s_hh_steps[h];
+    if (v > hi) hi = v;
+    if (heart && v && v < lo) lo = v;
   }
-  int gt = 58, gb = 108;
+  if (heart) { lo = lo > hi ? hi : lo; lo = lo > 10 ? lo - 10 : 0; }   // a little room under the lowest hour
+  else lo = 0;
+  gfx_text(FONT_SMALL, P * 4, 56, heart ? "Heart rate each hour" : "Steps each hour", C_LGREY);
+  if (hi > lo) { snprintf(b, sizeof b, heart ? "%d-%d bpm" : "top %d", heart ? lo + 10 : hi, hi); if (heart || hi > 1) gfx_text(FONT_SMALL, R * 4 - gfx_text_width_q(FONT_SMALL, b), 56, b, C_LGREY); }
   for (int h = 0; h < 24; h++) {
     int x = P + 2 + h * 8;
-    if (vals[h] > 0) gfx_fill(x, gb - vals[h] * (gb - gt) / mx, x + 5, gb, C_WHITE);
-    else if (vals[h] == 0) gfx_hline(x, x + 5, gb, C_DGREY);
+    if (h > cur) continue;
+    int v = heart ? s_hh_hr[h] : s_hh_steps[h];
+    if (v > lo && hi > lo) gfx_fill(x, gb - (v - lo) * (gb - gt) / (hi - lo), x + 5, gb, heart ? C_RED : h == cur ? C_LGREY : C_WHITE);
+    else gfx_hline(x, x + 5, gb, C_DGREY);
   }
   for (int h = 0; h <= 18; h += 6) { snprintf(b, sizeof b, "%02d", h); gfx_text(FONT_SMALL, (P + 2 + h * 8) * 4, gb + 4, b, C_LGREY); }
   HealthValue hr = health_service_peek_current_value(HealthMetricHeartRateBPM);
@@ -2332,18 +2383,18 @@ static void draw_health_view(void) {
   lr(130, "Heart", b, C_LGREY, C_WHITE);
   gfx_icon(IC_HEART, R - gfx_text_width_q(FONT_ROW, b) / 4 - 14, 131);
   int sgoal = (s_set.sleep_goal ? s_set.sleep_goal : 480) * 60;
-  int32_t sl = s_hc.sleep;
-  if (sl > 0) snprintf(b, sizeof b, "%dh%02d / %dh%02d", (int)(sl / 3600), (int)(sl % 3600 / 60), sgoal / 3600, sgoal % 3600 / 60);
+  int32_t sl = s_hc.sleep, deep = (int32_t)health_service_sum_today(HealthMetricSleepRestfulSeconds);
+  if (sl > 0) snprintf(b, sizeof b, "%dh%02d  deep %dh%02d", (int)(sl / 3600), (int)(sl % 3600 / 60), (int)(deep / 3600), (int)(deep % 3600 / 60));
   else strcpy(b, "--");
-  lr(150, "Sleep", b, C_LGREY, C_WHITE);
-  bar(P, 168, R - P, 6, sl * 1000 / sgoal, s_hc.sleep_avg > 0 ? s_hc.sleep_avg * 1000 / sgoal : -1, sl >= sgoal ? C_GREEN : C_WHITE);
+  lr(148, "Sleep", b, C_LGREY, C_WHITE);
+  bar(P, 166, R - P, 6, sl * 1000 / sgoal, s_hc.sleep_avg > 0 ? s_hc.sleep_avg * 1000 / sgoal : -1, sl >= sgoal ? C_GREEN : C_WHITE);
   int32_t dist = (int32_t)health_service_sum_today(HealthMetricWalkedDistanceMeters);
   if (s_set.units) { int32_t m = dist * 100 / 1609; snprintf(b, sizeof b, "%d.%d mi", (int)(m / 100), (int)(m % 100 / 10)); }
   else snprintf(b, sizeof b, "%d.%d km", (int)(dist / 1000), (int)(dist % 1000 / 100));
-  lr(180, "Distance", b, C_LGREY, C_WHITE);
-  int32_t kc = (int32_t)health_service_sum_today(HealthMetricActiveKCalories);
-  snprintf(b, sizeof b, "%d kcal", (int)kc);
-  lr(196, "Active", b, C_LGREY, C_WHITE);
+  lr(178, "Distance", b, C_LGREY, C_WHITE);
+  int32_t kc = (int32_t)health_service_sum_today(HealthMetricActiveKCalories), am = (int32_t)health_service_sum_today(HealthMetricActiveSeconds) / 60;
+  snprintf(b, sizeof b, "%d min  %d kcal", (int)am, (int)kc);
+  lr(195, "Active", b, C_LGREY, C_WHITE);
   // elevation from the phone's GPS: where you are now, and how much you've climbed today
   bool eold = !s_data.elev_time || now - s_data.elev_time > 2 * 3600 || !same_day(s_data.elev_time, now);
   if (s_data.elev == INT16_MIN) strcpy(b, "--");
@@ -2356,6 +2407,7 @@ static void draw_health_view(void) {
 }
 
 // Tides: the next day of the tide curve with real heights where the phone sent them, and the next times.
+static int16_t s_tide_km10 = -1;   // distance to the water the tides come from, tenths of a km (-1 unknown)
 static void draw_tides_view(void) {
   time_t now = time(NULL);
   char d[16], b[24];
@@ -2396,6 +2448,16 @@ static void draw_tides_view(void) {
   }
   int nx = gx0 + (int)((int64_t)(now - t0) * w / (t1 - t0));
   gfx_vline(nx, gt - 6, gb + 2, C_WHITE);
+  if (s_data.tide_brg >= 0 || s_tide_km10 >= 0) {   // top right, over the curve: which way the water is, and how far
+    if (s_tide_km10 < 0) b[0] = 0;
+    else if (s_tide_km10 < 100) snprintf(b, sizeof b, "%d.%d km", s_tide_km10 / 10, s_tide_km10 % 10);
+    else snprintf(b, sizeof b, "%d km", s_tide_km10 / 10);
+    if (s_set.units && s_tide_km10 >= 0) { int mi10 = s_tide_km10 * 1000 / 1609; if (mi10 < 100) snprintf(b, sizeof b, "%d.%d mi", mi10 / 10, mi10 % 10); else snprintf(b, sizeof b, "%d mi", mi10 / 10); }
+    int tw = gfx_text_width_q(FONT_SMALL, b) / 4, bw = tw + (s_data.tide_brg >= 0 ? 16 : 0) + 6;
+    gfx_fill(R - bw, gt - 2, R, gt + 13, C_BLACK);
+    if (b[0]) gfx_text(FONT_SMALL, (R - 2 - tw) * 4, gt + 1, b, C_WHITE);
+    if (s_data.tide_brg >= 0) wind_arrow(R - bw + 3, gt, (s_data.tide_brg + 180) % 360, C_WHITE);   // points toward the water, north up
+  }
   // a tick every 3 hours by the local clock (0, 3, 6 ...), so the 6-hourly labels always land on one
   struct tm *l0 = localtime(&t0);
   time_t tick0 = t0 - (l0->tm_hour % 3) * 3600 - l0->tm_min * 60 - l0->tm_sec;
@@ -2522,12 +2584,22 @@ static void clocks_tick(void *ctx) {
 }
 static void timer_start(void) {
   if (s_clk.tm_left <= 0) s_clk.tm_left = s_clk.tm_set;
+  if (s_clk.tm_left <= 0) return;   // nothing set
   s_clk.tm_end = time(NULL) + s_clk.tm_left;
   if (s_clk.wake >= 0) wakeup_cancel(s_clk.wake);
-  s_clk.wake = s_clk.tm_left >= 60 ? wakeup_schedule(s_clk.tm_end, 1, false) : -1;   // the app may be closed by then
+  s_clk.wake = wakeup_schedule(s_clk.tm_end, 1, false);   // the app may be closed by then (a very short timer may get no wakeup: it buzzes on opening)
   if (s_clk.wake < 0) s_clk.wake = -1;
   if (s_tm_timer) app_timer_cancel(s_tm_timer);
   s_tm_timer = app_timer_register(s_clk.tm_left * 1000, tm_fire, NULL);
+}
+static uint8_t s_tm_field;          // 0: minutes, 1: seconds are being set
+static int s_tm_colon_x = 100;      // where the colon is drawn, for telling the two apart on a tap
+static void timer_adjust(int dir, int step) {   // change the minutes or the seconds; the length is 0:00 to 99:59
+  if (s_clk.tm_end) return;
+  int t = s_clk.tm_left, m = t / 60, sec = t % 60;
+  if (s_tm_field == 0) m = (m + dir * step + 100) % 100;
+  else { sec += dir * step; if (sec < 0) sec += 60; if (sec > 59) sec -= 60; }
+  s_clk.tm_left = s_clk.tm_set = m * 60 + sec;
 }
 static void timer_pause(void) {
   s_clk.tm_left = tm_left_s(); s_clk.tm_end = 0;
@@ -2546,15 +2618,12 @@ static bool clocks_tap(int x, int y) {
       s_clk.laps[0] = sw_ms(); if (s_clk.nlap < 255) s_clk.nlap++;
     } else { s_clk.sw_acc = 0; s_clk.nlap = 0; }
   } else if (s_view == A_TIMER) {
-    if (y < 120) return false;
-    bool left = x < 100, top = y < 172;
-    if (top) {
-      if (s_clk.tm_end) return true;   // no changing the length while it runs
-      int add = left ? 60 : 300;
-      if (s_clk.tm_left == s_clk.tm_set) s_clk.tm_set = s_clk.tm_set + add > 99 * 60 ? add : s_clk.tm_set + add;
-      s_clk.tm_left = s_clk.tm_set;
-    } else if (left) { if (s_clk.tm_end) timer_pause(); else timer_start(); }
-    else { timer_pause(); s_clk.tm_set = 300; s_clk.tm_left = 300; }
+    if (y < 30) return false;
+    bool left = x < 100;
+    if (y < 116) { if (!s_clk.tm_end) s_tm_field = x < s_tm_colon_x ? 0 : 1; }   // tap the minutes or the seconds to pick them
+    else if (y < 172) { if (!s_clk.tm_end) timer_adjust(left ? -1 : 1, s_tm_field ? 5 : 1); }
+    else if (left) { if (s_clk.tm_end) timer_pause(); else timer_start(); }
+    else { timer_pause(); s_clk.tm_left = s_clk.tm_set; }   // back to the length you set
   } else return false;
   clocks_save();
   open_view(s_view);
@@ -2576,12 +2645,12 @@ static void draw_stopwatch_view(void) {
     int w = gfx_text_width_q(FONT_TIME, b), w2 = gfx_text_width_q(FONT_ROW, c), x = 100 * 4 - (w + w2 + 8) / 2;
     gfx_text(FONT_TIME, x, 36, b, ink);
     gfx_text(FONT_ROW, x + w + 8, 79, c, ink);
-  } else gfx_text(FONT_TIME, 100 * 4 - gfx_text_width_q(FONT_TIME, b) / 2, 36, b, ink);
+  } else gfx_text(FONT_DATE, 100 * 4 - gfx_text_width_q(FONT_DATE, b) / 2, 56, b, ink);   // an hour or more: h:mm:ss, smaller to fit
   button_box(P, 96, 98, 118, s_clk.sw_start ? "Stop" : "Start", s_clk.sw_start ? C_RED : C_GREEN, C_WHITE);
   button_box(102, 96, R, 118, s_clk.sw_start ? "Lap" : "Reset", C_DGREY, C_WHITE);
   for (int i = 0; i < s_clk.nlap && i < 5; i++) {   // newest lap on top: its own time, then the total
     int32_t prev = i + 1 < s_clk.nlap && i + 1 < 6 ? s_clk.laps[i + 1] : 0;
-    char l[8]; snprintf(l, sizeof l, "Lap %d", s_clk.nlap - i);
+    char l[8]; snprintf(l, sizeof l, "%d", s_clk.nlap - i);
     fmt_ms(b, sizeof b, s_clk.laps[i] - prev, true); fmt_ms(c, sizeof c, s_clk.laps[i], true);
     int cap = 126 + i * 20;
     gfx_text(FONT_ROW, P * 4, cap, l, C_LGREY);
@@ -2594,15 +2663,26 @@ static void draw_timer_view(void) {
   char b[16];
   int32_t left = tm_left_s();
   if (left < 0) left = 0;
-  fmt_ms(b, sizeof b, left * 1000, false);
-  bool done = !s_clk.tm_end && left == 0;
-  gfx_text(FONT_TIME, 100 * 4 - gfx_text_width_q(FONT_TIME, done ? "0:00" : b) / 2, 36, done ? "0:00" : b, done ? C_RED : s_clk.tm_end ? C_WHITE : C_LGREY);
-  if (s_clk.tm_end) { fmt_clock(b, sizeof b, s_clk.tm_end, false); char e[20]; snprintf(e, sizeof e, "ends %s", b); gfx_text(FONT_ROW, 100 * 4 - gfx_text_width_q(FONT_ROW, e) / 2, 96, e, C_LGREY); }
-  else if (done) gfx_text(FONT_ROW, 100 * 4 - gfx_text_width_q(FONT_ROW, "Done") / 2, 96, "Done", C_RED);
-  uint8_t pl = s_clk.tm_end ? C_BLACK : C_DGREY;   // the length can't change while it runs
-  button_box(P, 122, 98, 168, "+1 min", pl, s_clk.tm_end ? C_DGREY : C_WHITE);
-  button_box(102, 122, R, 168, "+5 min", pl, s_clk.tm_end ? C_DGREY : C_WHITE);
-  button_box(P, 174, 98, 220, s_clk.tm_end ? "Pause" : "Start", s_clk.tm_end ? C_ORANGE : C_GREEN, C_WHITE);
+  bool done = !s_clk.tm_end && left == 0 && s_clk.tm_set > 0;
+  bool run = s_clk.tm_end != 0;
+  int h = left / 3600;
+  if (h) snprintf(b, sizeof b, "%d:%02d", h, (int)(left / 60 % 60)); else snprintf(b, sizeof b, "%d:%02d", (int)(left / 60), (int)(left % 60));
+  uint8_t ink = done ? C_RED : run ? C_WHITE : C_LGREY;
+  int w = gfx_text_width_q(FONT_TIME, b), x = 100 * 4 - w / 2;
+  gfx_text(FONT_TIME, x, 36, b, ink);
+  char mm[8]; snprintf(mm, sizeof mm, "%s", b); char *col = strchr(mm, ':'); if (col) *col = 0;
+  int wm = gfx_text_width_q(FONT_TIME, mm), wc = gfx_text_width_q(FONT_TIME, ":");
+  s_tm_colon_x = (x + wm + wc / 2) / 4;
+  if (!run) {   // underline the part the buttons change
+    int x0 = s_tm_field ? (x + wm + wc) / 4 : x / 4, x1 = s_tm_field ? (x + w) / 4 : (x + wm) / 4;
+    gfx_fill(x0, 98, x1, 100, C_ORANGE);
+  }
+  if (run) { fmt_clock(b, sizeof b, s_clk.tm_end, false); char e[20]; snprintf(e, sizeof e, "ends %s", b); gfx_text(FONT_ROW, 100 * 4 - gfx_text_width_q(FONT_ROW, e) / 2, 103, e, C_LGREY); }
+  else if (done) gfx_text(FONT_ROW, 100 * 4 - gfx_text_width_q(FONT_ROW, "Done") / 2, 103, "Done", C_RED);
+  uint8_t pl = run ? C_BLACK : C_DGREY, pk = run ? C_DGREY : C_WHITE;   // the length can't change while it runs
+  button_box(P, 122, 98, 168, s_tm_field ? "-5 s" : "-1 min", pl, pk);
+  button_box(102, 122, R, 168, s_tm_field ? "+5 s" : "+1 min", pl, pk);
+  button_box(P, 174, 98, 220, run ? "Pause" : "Start", run ? C_ORANGE : C_GREEN, C_WHITE);
   button_box(102, 174, R, 220, "Reset", C_DGREY, C_WHITE);
 }
 static void wakeup_handler(WakeupId id, int32_t cookie) {
@@ -3110,9 +3190,14 @@ static void open_view(int a) {
 // screen picked in settings, and another flick closes it. It also closes on its own after its time.
 // Companion app: close back to the face after a while with no touch, flick or button (setting).
 static AppTimer *s_quit_timer;
+static bool s_cfg_open;   // the settings page is open on the phone: closing the app would close it too
 static void quit_now(void *ctx) { s_quit_timer = NULL; window_stack_pop_all(false); }
 static void app_quit_kick(void) {
   if (!LL_APP) return;
+  if (s_cfg_open) {   // wait while the page is open, but not for ever if the phone never says it closed
+    if (s_quit_timer) app_timer_reschedule(s_quit_timer, 20 * 60 * 1000); else s_quit_timer = app_timer_register(20 * 60 * 1000, quit_now, NULL);
+    return;
+  }
   if (!s_set.app_quit) { if (s_quit_timer) { app_timer_cancel(s_quit_timer); s_quit_timer = NULL; } return; }
   uint32_t ms = s_set.app_quit * 1000;
   if (s_quit_timer) app_timer_reschedule(s_quit_timer, ms); else s_quit_timer = app_timer_register(ms, quit_now, NULL);
@@ -3240,7 +3325,7 @@ static void sanitise_settings(void) {
   for (int i = 0; i < 8; i++) if (s_set.map_items[i] >= IT_N) s_set.map_items[i] = IT_NONE;
   s_set.pop_order = clampi(s_set.pop_order, 0, 5, 4); s_set.pop_style = clampi(s_set.pop_style, 0, 2, 1); s_set.pop_join = clampi(s_set.pop_join, 0, 1, 0); s_set.pop_box = clampi(s_set.pop_box, 0, 2, 0); if (s_set.pop_join) { s_set.pop_box = 2; s_set.pop_join = 0; }   // the old Join switch (saved on the watch) is now Box size: Joined
   s_set.pop_corner = clampi(s_set.pop_corner, 0, 1, 0); s_set.icon_style = clampi(s_set.icon_style, 0, 1, 0);
-  s_set.grey_labels = clampi(s_set.grey_labels, 0, 1, 0); s_set.box_col = clampi(s_set.box_col, 0, 7, 0); s_set.box_sun = clampi(s_set.box_sun, 0, 1, 0); s_set.box_ink = clampi(s_set.box_ink, 0, 7, 0); s_set.wzone = clampi(s_set.wzone, 0, 3, 3); s_set.tide_hts = clampi(s_set.tide_hts, 0, 1, 0); s_set.planets = clampi(s_set.planets, 0, 1, 0);
+  s_set.grey_labels = clampi(s_set.grey_labels, 0, 1, 0); s_set.box_col = clampi(s_set.box_col, 0, 7, 0); s_set.box_sun = clampi(s_set.box_sun, 0, 1, 0); s_set.box_ink = clampi(s_set.box_ink, 0, 7, 0); s_set.wzone = clampi(s_set.wzone, 0, 3, 3); s_set.tide_hts = clampi(s_set.tide_hts, 0, 1, 0); s_set.planets = clampi(s_set.planets, 0, 1, 0); s_set.health_chart = clampi(s_set.health_chart, 0, 1, 0); s_set.wind_unit = clampi(s_set.wind_unit, 0, 4, 0); s_set.press_unit = clampi(s_set.press_unit, 0, 3, 0);
   for (int i = 0; i < 4; i++) if (s_set.corner[i] >= IT_N) s_set.corner[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (s_set.ocean[i] >= IT_N) s_set.ocean[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (!(s_set.wrows[i] < ROW_N || (s_set.wrows[i] >= WROW_CITY && s_set.wrows[i] <= WROW_DST))) s_set.wrows[i] = i == 1 ? WROW_DST : WROW_CITIES1;
@@ -3288,7 +3373,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   SET(FLICK1, flick[0]) SET(FLICK2, flick[1]) SET(FLICK3, flick[2]) SET(FLICK4, flick[3])
   SET(FEELS, feels) SET(CLOCK24, clock24) SET(VIBE_BT, vibe_bt) SET(SECOND_OFF, second_off) SET(SECOND_OFF2, second_off2) SET(SECOND_NEXT, second_next)
   SET(DATE_L, date_l) SET(DATE_R, date_r) SET(BIG_STATUS, big_status) SET(POP_ORDER, pop_order) SET(POP_STYLE, pop_style) SET(POP_JOIN, pop_join) SET(POP_BOX, pop_box) SET(POP_CORNER, pop_corner) SET(ICON_STYLE, icon_style) SET(BOX_COL, box_col) SET(BOX_SUN, box_sun) SET(BOX_INK, box_ink) SET(WZONE, wzone) SET(TIDE_HTS, tide_hts) SET(CD_DATE, cd_date) SET(GREY_LBL, grey_labels)
-  SET(STEP_GOAL, step_goal) SET(SLEEP_GOAL, sleep_goal)
+  SET(STEP_GOAL, step_goal) SET(SLEEP_GOAL, sleep_goal) SET(HEALTH_CHART, health_chart) SET(WIND_UNIT, wind_unit) SET(PRESS_UNIT, press_unit)
 #undef SET
 #define SETM(key, field) if ((t = dict_find(it, MESSAGE_KEY_##key))) { s_set.field = tint(t); settings = map_changed = true; }
   SETM(UNITS, units) SETM(SUN_MID, sun_mid) SETM(HOUR_BUZZ, hour_buzz) SETM(STATUS_X, status_x) SETM(CROSS, cross) SETM(TLA, tla) SETM(TLB, tlb) SETM(APP_START, app_start) SETM(APP_QUIT, app_quit)
@@ -3365,6 +3450,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
     casio_index();
   }
   if ((t = dict_find(it, MESSAGE_KEY_CD_NAME)) && t->type == TUPLE_CSTRING) { strncpy(s_set.cd_name, t->value->cstring, sizeof s_set.cd_name - 1); s_set.cd_name[sizeof s_set.cd_name - 1] = 0; settings = true; }
+  if ((t = dict_find(it, MESSAGE_KEY_CFG_OPEN))) { s_cfg_open = t->value->uint8 != 0; app_quit_kick(); }
   if ((t = dict_find(it, MESSAGE_KEY_LAUNCH_NAMES)) && t->type == TUPLE_CSTRING) {   // nine names, separated by '|'
     memset(s_launch, 0, sizeof s_launch);
     const char *p = t->value->cstring;
@@ -3420,6 +3506,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   if ((t = dict_find(it, MESSAGE_KEY_PHONE_LEFT))) { int v = tint(t); s_phone_left = (v < 0 || v > 30000) ? -1 : v; data = true; }
   if ((t = dict_find(it, MESSAGE_KEY_ELEV))) { s_data.elev = clampi(tint(t), -500, 9000, INT16_MIN); s_data.elev_time = time(NULL); data = true; }
   if ((t = dict_find(it, MESSAGE_KEY_ELEV_GAIN))) { s_data.elev_gain = clampi(tint(t), 0, 20000, INT16_MIN); data = true; }
+  if (!s_test_hold_tides && (t = dict_find(it, MESSAGE_KEY_TIDE_KM10))) { int v = tint(t); s_tide_km10 = v >= 0 && v < 30000 ? v : -1; }
   if (!s_test_hold_tides && (t = dict_find(it, MESSAGE_KEY_TIDE_BRG))) { int v = tint(t); s_data.tide_brg = (v >= 0 && v < 360) ? v : -1; data = true; }
   if ((t = dict_find(it, MESSAGE_KEY_TIDE_STALE))) {
     int v = tint(t);
@@ -3500,15 +3587,27 @@ static void show_screen(int a) {
   layer_mark_dirty(s_canvas);
 }
 // On the world time screen only, Up and Down step west and east through the cities, and Select jumps to London.
-static void up_click(ClickRecognizerRef r, void *c) { app_quit_kick(); if (s_view == A_WORLD) { world_step(-1); open_view(A_WORLD); } }
-static void down_click(ClickRecognizerRef r, void *c) { app_quit_kick(); if (s_view == A_WORLD) { world_step(1); open_view(A_WORLD); } }
-static void select_click(ClickRecognizerRef r, void *c) { app_quit_kick(); if (s_view == A_WORLD) { world_to_utc(); open_view(A_WORLD); } }
+static void up_click(ClickRecognizerRef r, void *c) {
+  app_quit_kick();
+  if (s_view == A_WORLD) { world_step(-1); open_view(A_WORLD); }
+  else if (s_view == A_TIMER && !s_clk.tm_end) { timer_adjust(1, 1); clocks_save(); open_view(A_TIMER); }
+}
+static void down_click(ClickRecognizerRef r, void *c) {
+  app_quit_kick();
+  if (s_view == A_WORLD) { world_step(1); open_view(A_WORLD); }
+  else if (s_view == A_TIMER && !s_clk.tm_end) { timer_adjust(-1, 1); clocks_save(); open_view(A_TIMER); }
+}
+static void select_click(ClickRecognizerRef r, void *c) {
+  app_quit_kick();
+  if (s_view == A_WORLD) { world_to_utc(); open_view(A_WORLD); }
+  else if (s_view == A_TIMER && !s_clk.tm_end) { s_tm_field ^= 1; open_view(A_TIMER); }   // minutes, seconds
+}
 static void back_click(ClickRecognizerRef r, void *c) {
   if (current_screen() != A_NONE) show_screen(A_NONE); else window_stack_pop(true);
 }
 static void click_config(void *ctx) {
-  window_single_click_subscribe(BUTTON_ID_UP, up_click);
-  window_single_click_subscribe(BUTTON_ID_DOWN, down_click);
+  window_single_repeating_click_subscribe(BUTTON_ID_UP, 150, up_click);     // held down, they repeat (timer)
+  window_single_repeating_click_subscribe(BUTTON_ID_DOWN, 150, down_click);
   window_single_click_subscribe(BUTTON_ID_SELECT, select_click);
   window_single_click_subscribe(BUTTON_ID_BACK, back_click);
 }

@@ -101,8 +101,6 @@ var CONFIG = [
         options: [{ label: '1: dithered', value: '0' }, { label: '2: light veil', value: '1' }, { label: '3: see-through checker', value: '2' }, { label: '4: soft, solid only where thick', value: '3' }] },
       { type: 'select', messageKey: 'MAP_PROJ', label: 'Projection', defaultValue: '0',
         options: [{ label: 'Flat', value: '0' }, { label: 'Robinson', value: '1' }] },
-      { type: 'toggle', messageKey: 'PLANETS', label: 'Planets on the map', defaultValue: false,
-        description: 'Small dots where Mercury (grey), Venus (white), Mars (orange), Jupiter (peach) and Saturn (yellow) are straight overhead. Worked out on the watch.' },
       { type: 'select', messageKey: 'CROSS', label: 'Your location on the map', defaultValue: '1',
         options: [{ label: 'Crosshair', value: '1' }, { label: 'Crosshair, straight up and down on Robinson', value: '2' }, { label: 'Nothing', value: '0' }] },
       { type: 'select', messageKey: 'RELIEF', label: 'Mountains', defaultValue: '2',
@@ -160,6 +158,8 @@ var CONFIG = [
       { type: 'select', messageKey: 'SECOND_TZ', label: 'Second time (globe)', defaultValue: 'UTC',
         description: 'Follows daylight saving for the city you pick.', options: TZ_OPTIONS },
       { type: 'select', messageKey: 'UNITS', label: 'Units', defaultValue: '0', options: [{ label: 'Metric (°C, km/h, km, m)', value: '0' }, { label: 'US (°F, mph, miles, feet)', value: '1' }] },
+      { type: 'select', messageKey: 'WIND_UNIT', label: 'Wind speed in', defaultValue: '0', options: [{ label: 'As Units above', value: '0' }, { label: 'km/h', value: '1' }, { label: 'mph', value: '2' }, { label: 'Knots', value: '3' }, { label: 'm/s', value: '4' }] },
+      { type: 'select', messageKey: 'PRESS_UNIT', label: 'Air pressure in', defaultValue: '0', options: [{ label: 'As Units above', value: '0' }, { label: 'hPa (millibars)', value: '1' }, { label: 'inHg', value: '2' }, { label: 'mmHg', value: '3' }] },
       { type: 'toggle', messageKey: 'FEELS', label: 'Show feels-like temperature', defaultValue: false },
       { type: 'input', messageKey: 'CD_DATE', label: 'Countdown to a date', defaultValue: '', attributes: { type: 'date' },
         description: 'Pick "Countdown to a date" as a row item or pop-up to see the days left. The calendar marks the day in orange, and Easter, Good Friday, Christmas and New Year in red.' },
@@ -170,6 +170,7 @@ var CONFIG = [
     type: 'section', id: 'health',
     items: [
       { type: 'heading', defaultValue: 'Step and sleep targets' },
+      { type: 'select', messageKey: 'HEALTH_CHART', label: 'Health screen chart', defaultValue: '0', options: [{ label: 'Steps each hour', value: '0' }, { label: 'Heart rate each hour', value: '1' }] },
       { type: 'slider', messageKey: 'STEP_GOAL', label: 'Steps target', defaultValue: 8000, min: 2000, max: 30000, step: 500 },
       { type: 'slider', messageKey: 'SLEEP_GOAL', label: 'Sleep target (hours)', defaultValue: 8, min: 4, max: 12, step: 0.25 }
     ]
@@ -293,7 +294,7 @@ var CONFIG = [
     items: [
       { type: 'heading', defaultValue: 'Vibrations' },
       { type: 'toggle', messageKey: 'VIBE_BT', label: 'Vibrate when the phone disconnects or reconnects', defaultValue: true },
-      { type: 'select', messageKey: 'HOUR_BUZZ', label: 'Chime', description: 'Quiet during Quiet Time. Watchface only.', defaultValue: '0',
+      { type: 'select', messageKey: 'HOUR_BUZZ', label: 'Chime', description: 'Quiet during Quiet Time. Watchface only. "One buzz for each hour" counts out the hour (3 o\'clock: three buzzes). To feel the time whenever you like, pick "Feel the time" for a flick, tap or swipe: long buzzes for the hours, then double buzzes for each quarter past, then short buzzes for the minutes after that (4:37 is four long, two double, seven short).', defaultValue: '0',
         options: [{ label: 'Off', value: '0' }, { label: 'Short buzz on the hour', value: '1' }, { label: 'Double buzz on the hour', value: '2' }, { label: 'One buzz for each hour (1 to 12)', value: '3' }, { label: 'Short buzz each quarter, double on the hour', value: '4' }] }
     ]
   },
