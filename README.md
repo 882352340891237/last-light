@@ -104,7 +104,7 @@ On the watchface a wrist flick opens the view you choose. In the app, taps and s
 ### And more
 
 - **Presets:** Main, Work, Travel and Beach looks, switched by hand, by time and day, when you're at work or home (saved spots, within about 1 km), or near the coast.
-- **Tides worldwide:** official stations in New Zealand, the US, Canada, Ireland and Norway, Open-Meteo Marine everywhere else.
+- **Tides worldwide:** official stations in Canada, Ireland, New Zealand, Norway and the US, Open-Meteo Marine everywhere else.
 - **Weather** from the Pebble app's own weather service.
 - **World time:** the real time zone borders on the map, outlined and lit up; in the app, Up and Down step one time zone at a time (one city for every offset in use), with daylight saving shown.
 - °C or °F, 12 or 24 hour, a choice of chimes (off by default), a buzz when Bluetooth drops, and **feel the time**: a flick or tap can buzz out the hours, quarters and minutes so you can tell the time without looking.
@@ -168,11 +168,11 @@ The phone picks the nearest official station within 25 km and falls back to Open
 
 | Where | Service |
 |---|---|
-| New Zealand | LINZ tide predictions for the standard ports (yearly tables) |
-| United States and territories | NOAA CO-OPS high and low predictions |
 | Canada | Canadian Hydrographic Service (IWLS API) |
 | Ireland | Marine Institute tide predictions (ERDDAP) |
+| New Zealand | LINZ tide predictions for the standard ports (yearly tables) |
 | Mainland Norway | Kartverket (any point on the coast) |
+| United States and territories | NOAA CO-OPS high and low predictions |
 | Everywhere else | Open-Meteo Marine (global model; harbour times can run early) |
 
 None of these need an API key. To refresh the station list, run `python3 tools/gen_tide_stations.py`.
@@ -205,11 +205,11 @@ Last Light is original code, but it was shaped by studying these watchfaces and 
 - **Time zone borders:** from *timezone-boundary-builder* by Evan Siroky (Open Database License, ODbL), via the *@photostructure/tz-lookup* package (MIT). Daylight-saving rules from the IANA time zone database (public domain). `tools/gen_tzmap.py` bakes them into `resources/data/tzmap.bin`, which is a derived database under the ODbL.
 - **Snow, elevation, vegetation, lakes and bathymetry:** generated using Copernicus Climate Change Service information, 2021–2025. *Modified from ECMWF ERA5 reanalysis data*, retrieved from the Copernicus Climate Data Store and used under the CC BY 4.0 licence. Neither the European Commission nor ECMWF is responsible for any use of this information.
 - **Tides and cloud cover:** *Weather data by [Open-Meteo.com](https://open-meteo.com/)*. The data is under CC BY 4.0. Tides use the Open-Meteo Marine API where there's no official service, which is a global model, so harbour times can run early compared with official tables.
-- **New Zealand tides:** *Sourced from Toitū Te Whenua Land Information New Zealand* tide predictions, licensed for reuse under CC BY 4.0.
-- **United States tides:** NOAA CO-OPS tide predictions (public domain in the United States).
 - **Canadian tides:** *Contains information licensed under the Open Government Licence – Canada*, from Fisheries and Oceans Canada, Canadian Hydrographic Service.
 - **Irish tides:** Marine Institute tide predictions, under CC BY 4.0.
+- **New Zealand tides:** *Sourced from Toitū Te Whenua Land Information New Zealand* tide predictions, licensed for reuse under CC BY 4.0.
 - **Norwegian tides:** *Data from Kartverket* (Norwegian Mapping Authority), under CC BY 4.0.
+- **United States tides:** NOAA CO-OPS tide predictions (public domain in the United States).
 - **Weather:** the Pebble app's built-in weather plugin.
 - **Compass declination:** *World Magnetic Model 2025* from NOAA NCEI and the British Geological Survey (public domain in the United States).
 - **Sun position:** NOAA solar calculation equations.
