@@ -26,7 +26,7 @@ This file explains how Last Light is put together, so that a person or an AI cod
 | `src/pkjs/app_mode.js` | phone | `false` here; the app build swaps in `true` |
 | `src/pkjs/tz.js` | phone | World clock cities and daylight-saving rules |
 | `src/pkjs/wmm.js` | phone | World Magnetic Model 2025, so the compass can show true north |
-| `tests/phone.js`, `tests/units.py` | your computer | Quick tests: the phone side with a made-up phone (`node tests/phone.js`), and the watch's unit conversions against exact arithmetic (`python3 tests/units.py`). Run both after changing `src/pkjs` or a conversion in `main.c` |
+| `tests/phone.js`, `tests/units.py`, `tests/heading.py` | your computer | Quick tests: the phone side with a made-up phone (`node tests/phone.js`), and the watch's unit conversions against exact arithmetic (`python3 tests/units.py`), and the steadied compass heading (`python3 tests/heading.py`). Run them after changing `src/pkjs`, or a conversion or the compass in `main.c` |
 | `tools/gen_assets.py` | your computer | Bakes `resources/data/*.bin` and `gen_layout.h` from map data, fonts and icon PNGs |
 | `tools/gen_icons3d.py` | your computer | Bakes the 3D icon style (`resources/data/icons3d.bin`, `src/c/gen_icons3d.h`): each shaded icon lit from 16 directions. The watch reads them from flash as it draws |
 | `tools/gen_sky.py`, `tools/gen_tzmap.py`, `tools/gen_tide_stations.py` | your computer | Bake the sky map's stars, the time zone borders and the list of tide stations |

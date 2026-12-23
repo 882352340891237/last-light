@@ -79,7 +79,7 @@ The demos use a test location in the Falkland Islands on the December solstice.
 
 ### The time box
 
-Eight box colours and eight text colours, or let the box follow the sun: your colour by day, pale yellow in golden hour, black with white digits at night. The rows and the top-left area can have their own background and text colour too, or match the box.
+Eight box colours and seven text colours, or let the box follow the sun: your colour by day, pale yellow in golden hour, black with white digits at night. The rows and the top-left area can have their own background and text colour too, or match the box.
 
 | <img src="docs/features/box-0.png" width="110"> | <img src="docs/features/box-1.png" width="110"> | <img src="docs/features/box-2.png" width="110"> | <img src="docs/features/box-3.png" width="110"> | <img src="docs/features/box-4.png" width="110"> | <img src="docs/features/box-5.png" width="110"> | <img src="docs/features/box-6.png" width="110"> | <img src="docs/features/box-7.png" width="110"> |
 |---|---|---|---|---|---|---|---|
@@ -90,7 +90,7 @@ Eight box colours and eight text colours, or let the box follow the sun: your co
 ### Rows and icons
 
 - **Four rows** to choose from: sunrise and sunset with a second time zone or daylight left in the middle, tides with the next high and low and an arrow pointing to the sea, weather, an hourly weather graph, health with step and sleep goals, last, this or next week, a battery row, or **four custom rows** you build from almost 50 items, including solar noon, moon age, fishing times, active minutes, distance, sea temperature, waves, pressure, air quality, when rain starts, a countdown to a date and the next holiday.
-- **Date row:** weekday, eight date formats, week number, day of the year, or any small item, left and right.
+- **Date row:** weekday, seven date formats, week number, day of the year, or any small item, left and right.
 - **Top left:** watch and phone battery with time left, Bluetooth and heart rate.
 - **Icons:** 3D, lit from where the sun is on the map (the default), or flat. Optional grey labels.
 
@@ -113,7 +113,7 @@ On the watchface a wrist flick opens the view you choose. In the app, taps and s
 - **Tides worldwide:** official stations in Canada, Ireland, New Zealand, Norway and the US, Open-Meteo Marine everywhere else.
 - **Weather** from the Pebble app's own weather service.
 - **World time:** the real time zone borders on the map, outlined and lit up; in the app, Up and Down step one time zone at a time (one city for every offset in use), with daylight saving shown.
-- °C or °F, wind in km/h, mph, knots or m/s, pressure in hPa, inHg or mmHg, 12 or 24 hour, a choice of chimes and chime tunes on the speaker such as Westminster (off by default), buzz strength and speed, a date format, a buzz when Bluetooth drops, and **feel the time**: a flick or tap can buzz out the hours, quarters and minutes so you can tell the time without looking.
+- °C or °F, wind in km/h, mph, knots or m/s, pressure in hPa, inHg or mmHg, 12 or 24 hour, a choice of chimes and chime tunes on the speaker such as Westminster (watchface only, off by default), buzz strength and speed, a date format, a buzz when Bluetooth drops, and **feel the time**: a flick or tap can buzz out the hours, quarters and minutes so you can tell the time without looking.
 - **Countdown to a date** of your own, and the calendar marks it, Easter, Good Friday, Christmas and New Year.
 - **Privacy:** location rounded to about 1 km, no tracking (see Privacy below).
 
@@ -127,7 +127,7 @@ Pictures are from the Pebble emulator with a test location in the Falkland Islan
 
 When asked, allow **Location** (for your place on the map, sunrise and sunset, and tides), **Health** and **Internet**. Open the settings from the Pebble app: go to the watchfaces (or apps) list and tap the gear icon.
 
-Weather comes from the Pebble app's own weather settings, so the units and location you set there apply.
+Weather comes from the Pebble app's own weather service, so the location you set there applies. The units are in Last Light's own settings.
 
 ## Settings
 

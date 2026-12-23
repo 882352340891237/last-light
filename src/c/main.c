@@ -3373,20 +3373,32 @@ static void battery_handler(BatteryChargeState st) {
 }
 
 // ---------------------------------------------------------------- compass
+#define TURNS(a) ((a) == A_BIGCOMPASS || (a) == A_SKYMAP)   // screens that follow the compass
 // Every compass shows a steadied heading: a change under 3 degrees is ignored, so it holds still while you
-// do; a change up to 20 degrees moves it half way (the next readings bring the rest); a real turn jumps.
+// do; a change up to 20 degrees moves it half way each time; a real turn jumps.
 // Kept in tenths of a degree, clockwise from magnetic north, and safe across 359 to 0.
-static void compass_handler(CompassHeadingData h) {
-  bool first = !s_have_heading, st = first || h.compass_status != s_heading.compass_status;
-  s_heading = h; s_have_heading = true;
-  int raw = (int)((int64_t)(TRIG_MAX_ANGLE - h.magnetic_heading) * 3600 / TRIG_MAX_ANGLE) % 3600;
-  if (first || s_head_x10 < 0) s_head_x10 = raw;
+// The system sends nothing while the watch is still, so a timer finishes a move that stopped half way.
+static AppTimer *s_head_timer;
+static void head_step(void *ctx) {
+  s_head_timer = NULL;
+  if (!s_have_heading || !(s_compass_on || TURNS(s_view))) return;
+  int raw = (int)((int64_t)(TRIG_MAX_ANGLE - s_heading.magnetic_heading) * 3600 / TRIG_MAX_ANGLE) % 3600;
+  int d = (raw - s_head_x10 + 5400) % 3600 - 1800;
+  if (s_head_x10 < 0) s_head_x10 = raw;
+  else if (d > -30 && d < 30) return;
   else {
-    int d = (raw - s_head_x10 + 5400) % 3600 - 1800;
-    if (d > -30 && d < 30) { if (st) layer_mark_dirty(s_canvas); return; }
-    s_head_x10 = (s_head_x10 + (d > 200 || d < -200 ? d : d / 2) + 3600) % 3600;
+    int step = d > 200 || d < -200 ? d : d / 2;
+    s_head_x10 = (s_head_x10 + step + 3600) % 3600;
+    if (abs(d - step) >= 30) s_head_timer = app_timer_register(150, head_step, NULL);
   }
   layer_mark_dirty(s_canvas);
+}
+static void compass_handler(CompassHeadingData h) {
+  if (!s_have_heading) s_head_x10 = -1;   // the first reading counts as it is
+  else if (h.compass_status != s_heading.compass_status) layer_mark_dirty(s_canvas);
+  s_heading = h; s_have_heading = true;
+  if (s_head_timer) { app_timer_cancel(s_head_timer); s_head_timer = NULL; }
+  head_step(NULL);
 }
 
 static void compass_off(void *ctx) {
@@ -3410,7 +3422,6 @@ static void show_compass(void) {
   layer_mark_dirty(s_canvas);
 }
 
-#define TURNS(a) ((a) == A_BIGCOMPASS || (a) == A_SKYMAP)   // screens that follow the compass
 static void cal_off(void *ctx) { s_cal_timer = NULL; s_cal_on = false; layer_mark_dirty(s_canvas); }
 static void show_calendar(void) {
   s_cal_on = true;
@@ -3923,8 +3934,10 @@ static void say_hello(void *ctx) {
 static void restart_hello(void) { s_hello_ok = false; s_hello_tries = 0; app_timer_register(1500, say_hello, NULL); }
 
 // ---------------------------------------------------------------- events
+static time_t s_bt_lost;   // when the phone went out of reach
 static void tick(struct tm *t, TimeUnits u) {
   if (!LL_APP && (s_set.hour_buzz || s_set.chime_tune) && !quiet_time_is_active()) chime(t);   // the face only, so the app never buzzes twice
+  if (!s_bt && s_phone_pct >= 0 && time(NULL) - s_bt_lost >= 3600) { s_phone_pct = s_phone_left = -1; s_phone_chg = false; }   // too old to show; the phone sends it again when it's back
   refresh_map(false);
   layer_mark_dirty(s_canvas);
 }
@@ -3941,6 +3954,7 @@ static void bt_settled(void *ctx) {
   }
 }
 static void bt_handler(bool connected) {
+  if (s_bt && !connected) s_bt_lost = time(NULL);
   s_bt = connected;
   if (s_bt_timer) app_timer_reschedule(s_bt_timer, 10000);
   else s_bt_timer = app_timer_register(10000, bt_settled, NULL);

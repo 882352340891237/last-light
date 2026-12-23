@@ -4,6 +4,11 @@ Each stage below is a commit in this repository's history. Two earlier snapshots
 
 Versions 0.5.1, 0.5.4, 0.8.9 and 0.8.10 went to the Pebble store. The ones between them were test builds.
 
+## v0.8.13 (not released yet)
+
+- The compasses and the sky map finish a small turn. They could stop up to about 10 degrees short when you turned the watch a little and then held it still.
+- The phone's battery goes blank after an hour without the phone. It used to show the last known level for as long as the phone was away.
+
 ## v0.8.12 (23 December 2026)
 
 - **Sleep was wrong for much of the day.** Last night's sleep shrank as the day went on (7h30 showed as 5h37 by late afternoon) or had part of the night before added to it. It's now the same total as the watch's own health screen, and the average is of your last seven nights.
