@@ -2449,6 +2449,10 @@ static void draw_big_moon(int cx, int cy, int r, double elong, bool south) {
       if (c) gfx_pixel(cx + x, cy + y, c);
     }
 }
+static void fmt_range(char *b, size_t n, const char *t1, const char *t2) {   // without the gap a 12-hour time starts with; "--:--" if either is unknown
+  if (*t1 == '-' || *t2 == '-') snprintf(b, n, "--:--");
+  else snprintf(b, n, "%s-%s", t1, *t2 == ' ' ? t2 + 1 : t2);
+}
 static void draw_sun_view(void) {
   time_t now = time(NULL);
   char d[16], b[24], c2[24];
@@ -2462,19 +2466,22 @@ static void draw_sun_view(void) {
   bool k0 = have && astro_sun_events(ln, lat, lon, &r0, &s0);
   bool k6 = have && astro_sun_alt_events(ln, lat, lon, 6, &r6, &s6);
   bool kc = have && astro_sun_alt_events(ln, lat, lon, -6, &rc, &sc);
+  if (k0 && !k6) { r6 = s6 = r0 + (s0 - r0) / 2; k6 = true; }   // a winter sun that stays below 6 degrees: golden until noon and from noon
   int cap = 26;
   char t1[8], t2[8];
   fmt_t(t1, sizeof t1, kc, rc); lr(cap, "Dawn", t1, C_LGREY, C_WHITE); cap += 18;
   fmt_t(t1, sizeof t1, k0, r0); lr(cap, "Sunrise", t1, C_WHITE, C_WHITE); cap += 18;
   fmt_t(t1, sizeof t1, k0, r0); fmt_t(t2, sizeof t2, k6, r6);
-  snprintf(b, sizeof b, "%s-%s", t1, t2); lr(cap, "Golden", b, C_YELLOW, C_YELLOW); cap += 18;
+  fmt_range(b, sizeof b, t1, t2); lr(cap, "Golden", b, C_YELLOW, C_YELLOW); cap += 18;
   fmt_t(t1, sizeof t1, k6, s6); fmt_t(t2, sizeof t2, k0, s0);
-  snprintf(b, sizeof b, "%s-%s", t1, t2); lr(cap, "Golden", b, C_ORANGE, C_ORANGE); cap += 18;
+  fmt_range(b, sizeof b, t1, t2); lr(cap, "Golden", b, C_ORANGE, C_ORANGE); cap += 18;
   fmt_t(t1, sizeof t1, k0, s0); lr(cap, "Sunset", t1, C_WHITE, C_WHITE); cap += 18;
   fmt_t(t1, sizeof t1, kc, sc); lr(cap, "Dusk", t1, C_LGREY, C_WHITE); cap += 18;
-  if (k0) { int m = (int)((s0 - r0) / 60); snprintf(b, sizeof b, "%dh%02d", m / 60, m % 60); } else snprintf(b, sizeof b, "--");
-  lr(cap, "Daylight", b, C_LGREY, C_WHITE); cap += 18;
-  gfx_hline(0, W - 1, cap - 3, C_DGREY);
+  if (k0) { int m = (int)((s0 - r0) / 60); snprintf(b, sizeof b, "%dh%02d", m / 60, m % 60); } 
+  else if (have) strcpy(b, abs((int)(lat - s_astro.sun_dec)) < 90 ? "24h" : "0h");   // no sunrise: is the noon sun up?
+  else strcpy(b, "--");
+  lr(cap, "Daylight", b, C_LGREY, C_WHITE); cap += 21;
+  gfx_hline(0, W - 1, cap - 4, C_DGREY);
   // moonrise and moonset today: step through the local day
   time_t day0 = ln - 12 * 3600, mr = 0, ms = 0;
   if (have) {
@@ -2488,8 +2495,11 @@ static void draw_sun_view(void) {
     }
   }
   fmt_t(t1, sizeof t1, mr != 0, mr); fmt_t(t2, sizeof t2, ms != 0, ms);
-  snprintf(b, sizeof b, "%s-%s", t1, t2);
-  lr(cap, "Moon", b, C_LGREY, C_WHITE); cap += 18;
+  fmt_range(b, sizeof b, t1, t2);
+  if (mr && !ms) lr(cap, "Moonrise", t1, C_LGREY, C_WHITE);   // about once a month a day has only one of the two
+  else if (ms && !mr) lr(cap, "Moonset", t2, C_LGREY, C_WHITE);
+  else lr(cap, "Moon", b, C_LGREY, C_WHITE);
+  cap += 18;
   double el = s_astro.moon_elong;
   int ill = (int)((1 - a_cos(el)) * 50 + 0.5);
   static const char *ph[8] = {"New", "Waxing crescent", "First quarter", "Waxing gibbous", "Full", "Waning gibbous", "Last quarter", "Waning crescent"};

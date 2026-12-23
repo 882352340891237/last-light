@@ -11,11 +11,13 @@ Versions 0.5.1, 0.5.4, 0.8.9 and 0.8.10 went to the Pebble store. The ones betwe
 - When a download fails, rain, pressure, sea and air quality no longer show old numbers as new, and rain no longer says "dry 6h+" when it isn't known.
 - Tides: the tide screen uses feet with US units, and heights in feet are no longer 2% too big.
 - Sun and moon: the next full moon could be a day late.
+- Sun and moon, far north and south: daylight shows 24h or 0h when the sun doesn't rise or set, and golden hour is right on winter days when the sun stays low. A day with only a moonrise or only a moonset says which one it is.
 - Sky: an equinox or solstice stays on the screen until the end of its day.
 - Timer: an hour or more shows as minutes and seconds (65:00, not 1:05).
 - Leaving the sky map always switches the compass off again. It could stay on and use the battery.
 - Buzz strength works for all the chimes, and the countdown keeps its name after a restart.
 - The world time screen on a new install starts with the battery row, as the settings page says.
+- A preset rule with the same start and end time means all day (it never matched before).
 - Settings page: plain names for the night and cloud choices, shorter texts, and nothing listed that can't work where you are (chimes in the app, the app's own screens on the watchface).
 
 ## v0.8.10 (23 December 2026)

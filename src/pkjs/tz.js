@@ -11,7 +11,7 @@ var ZONES = [
   ['Los Angeles', 'LAX', -480, 'US', 'Los Angeles', 34.05, -118.24],
   ['Denver', 'DEN', -420, 'US', 'Denver', 39.74, -104.99],
   ['Phoenix', 'PHX', -420, '', 'Phoenix', 33.45, -112.07],
-  ['Chicago, Mexico City', 'CHI', -360, 'US', 'Chicago', 41.88, -87.63],
+  ['Chicago', 'CHI', -360, 'US', 'Chicago', 41.88, -87.63],
   ['Mexico City', 'MEX', -360, '', 'Mexico City', 19.43, -99.13],
   ['New York, Toronto', 'NYC', -300, 'US', 'New York', 40.71, -74.01],
   ['Halifax', 'HFX', -240, 'US', 'Halifax', 44.65, -63.57],
@@ -35,8 +35,8 @@ var ZONES = [
   ['Tonga, Samoa', 'TBU', 780, '', 'Tonga', -21.14, -175.2],
   // the rest of the original Casio world-time cities (the AE-1200's 48 plus UTC)
   ['Pago Pago', 'PPG', -660, '', 'Pago Pago', -14.28, -170.7],
-  ['Vancouver', 'YVR', -420, '', 'Vancouver', 49.28, -123.12],   // B.C. on permanent daylight time since Nov 2026,
-  ['Edmonton', 'YEA', -360, '', 'Edmonton', 53.55, -113.49],   // Alberta likewise,
+  ['Vancouver', 'YVR', -420, '', 'Vancouver', 49.28, -123.12],   // British Columbia stays on daylight time all year from Nov 2026
+  ['Edmonton', 'YEA', -360, '', 'Edmonton', 53.55, -113.49],   // Alberta too
   ['Santiago', 'SCL', -240, 'CL', 'Santiago', -33.45, -70.67],
   ['Halifax (Casio YHZ)', 'YHZ', -240, 'US', 'Halifax', 44.65, -63.57],
   ["St. John's", 'YYT', -210, 'US', "St John's", 47.56, -52.71],
