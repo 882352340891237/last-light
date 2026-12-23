@@ -43,7 +43,7 @@ Two programs, same code. Use either or both.
 | Only here | Chimes | App grid, stopwatch and timer |
 | In the store as | [Last Light](https://apps.repebble.com/dfbc05f2b2034286945d1d53) | [Last Light App Version](https://apps.repebble.com/11b9ed73c27f43b9b7a83ef7) |
 
-To use both: wear the Last Light watchface, and press Up or Down once to open the app on the compass. Tap the map to open it up to the world time view, then press Up and Down to go through cities in every time zone. After 30 seconds the app goes back to your watchface. To set it up on the watch: Settings > Quick Launch > Tap Up or Tap Down > Last Light App. You can change the opening screen, the taps and the time in the app's settings.
+To use both: wear the Last Light watchface, and press Up or Down once to open the app on the compass. Tap the map to open it up to the world time view, then press Up and Down to go through cities in every time zone, or swipe to open a different view. After 30 seconds the app goes back to your watchface. To set it up on the watch: Settings > Quick Launch > Tap Up or Tap Down > Last Light App. You can change the opening screen, the taps and the time in the app's settings.
 
 Pebble only gives touch to apps. If that changes, taps and swipes will work on the watchface too.
 
