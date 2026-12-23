@@ -99,8 +99,7 @@ Store release of everything since 0.5.4 (see the 0.6.0 to 0.8.9 entries for the 
 - Buzz strength and speed, for the chimes and feel the time.
 - A date format for the screens (Fri 9 Jan, Fri Jan 9, 9/1, 1/9 or 01-09).
 - World time names each time zone after its best-known city.
-- Sky map names stay clear of the stars and of each other, and the moon shows its phase lit from the sun's side.
-- The app version had too little memory left for its fonts after updating from 0.5.4, so its text could go missing: letter shapes are now read from flash.
+- Sky map names stay clear of the stars and of each other, and the moon shows its phase, tilted as in the real sky.
 - Colours for the rows and the top-left area: a background (black, the time box's colour, or white, pale yellow, peach, mint, LCD olive, sky blue or grey) and a text colour.
 
 Fixes since 0.8.5, found on a real watch: the settings page no longer closes while you're on it (the app's auto-quit closed it), the air quality value no longer runs into its label (long values now shrink the label), the sky view always shows two fishing times, the hourly steps chart shows real hours, the timer can be set to any length in minutes and seconds (Up and Down on the watch too), swiping through the app's screens includes the stopwatch and timer, and the world time steps skip the empty UTC-12 ocean zone. Planets on the map were taken out again (too small to tell apart).
