@@ -58,6 +58,12 @@ Right now Pebble only gives touch to watch apps, not watchfaces. That is why the
 
 Almost everything can be changed on the settings page, which shows a live preview of your watch as you go, and has a Reset to defaults button.
 
+| A day passing | Some of the looks | Rows you choose | App version screens |
+|:-:|:-:|:-:|:-:|
+| <img src="docs/demos/day.gif" width="200" alt="A whole day passing on the map: the night shadow, sun and moon move and the clock runs"> | <img src="docs/demos/looks.gif" width="200" alt="Box colours, map looks and map sizes, and the pop-up compass"> | <img src="docs/demos/rows.gif" width="200" alt="Custom rows, a date row, text colours and grey labels"> | <img src="docs/demos/app-screens.gif" width="200" alt="App version screens: compass, world time, sun and moon, sky, tides, calendar, app grid and timer"> |
+
+The demos use a test location in the Falkland Islands on the December solstice.
+
 ### The map
 
 - **Four looks:** atlas (forests, deserts, sea depth and city lights; the default), colour, height colours, or no colour.
