@@ -155,7 +155,7 @@ static const Settings DEFAULT_SETTINGS = {
   .cross = 1, .tla = 0, .tlb = 1, .sun_mid = 0, .hour_buzz = 0, .status_x = 0, .compass = 0, .compass_secs = 10, .map_style = 2, .map_proj = 0, .map_border = 0, .map_round = 1,
   .relief = 2, .snow = 1, .twilight_line = 1, .rows = {1, 3, 2, 4}, .gest = {3, LL_APP ? 9 /* A_APPS */ : 0, 1, 4, 11 /* A_ROTATE */, 6}, .tap_rows = 1, .view_secs = 60, .view_light = 1, .flick = {0}, .night = 4, .clouds = 0, .cloud_style = 0, .big_map = 0, .wrows = {20, 23, 8 /* ROW_STATUS */}, .wzone = 3, .pos_map = 0, .pos_time = 2, .tl1 = 0, .tl2 = 0, .tide_graph = 1, .feels = 0, .clock24 = 1, .vibe_bt = 1,
   .second_off = 0, .second_off2 = 0, .second_next = 0, .step_goal = 8000, .sleep_goal = 480,
-  .app_start = 2 /* A_COMPASS */, .app_quit = 30, .date_l = 1 /* DP_WDAY */, .date_r = 3 /* DP_ISO */, .big_status = 1, .pop_order = 4 /* smart */, .pop_style = 1 /* outlined text */,
+  .chime_vol = 50, .app_start = 2 /* A_COMPASS */, .app_quit = 30, .date_l = 1 /* DP_WDAY */, .date_r = 3 /* DP_ISO */, .big_status = 1, .pop_order = 4 /* smart */, .pop_style = 1 /* outlined text */,
   .custom = {{1, 5, 7, 6}, {9, 10, 11, 12}, {13, 17, 14, 0}, {18, 8, 16, 0}},   // see IT_* in the custom rows section
 };
 static Settings s_set;   // starts as DEFAULT_SETTINGS (see init)
@@ -3386,7 +3386,6 @@ static void show_compass(void) {
   layer_mark_dirty(s_canvas);
 }
 
-
 #define TURNS(a) ((a) == A_BIGCOMPASS || (a) == A_SKYMAP)   // screens that follow the compass
 static void cal_off(void *ctx) { s_cal_timer = NULL; s_cal_on = false; layer_mark_dirty(s_canvas); }
 static void show_calendar(void) {
@@ -3446,7 +3445,7 @@ static int tune_add(int n, uint8_t note, uint16_t ms) {
 }
 static void chime_tune(struct tm *t) {
   static const uint8_t SETS[5][4] = {{68, 66, 64, 59}, {64, 68, 66, 59}, {64, 66, 68, 64}, {68, 64, 66, 59}, {59, 66, 68, 64}};
-  static const uint8_t QUART[4][4] = {{1, 2, 3, 4}, {0}, {1, 2}, {3, 4, 0}};   // changes for :00, :15, :30, :45 (index+1, 0 ends)
+  static const uint8_t QUART[4][4] = {{1, 2, 3, 4}, {0}, {1, 2}, {3, 4, 0}};   // which of the SETS ring at :00, :15, :30 and :45
   static const uint8_t NQ[4] = {4, 1, 2, 3};
   int q = t->tm_min / 15, n = 0, h = t->tm_hour % 12 ? t->tm_hour % 12 : 12;
   if (t->tm_min % 15) return;
@@ -3454,7 +3453,7 @@ static void chime_tune(struct tm *t) {
     case 1: case 2:
       if (q && s_set.chime_tune == 1) return;
       for (int k = 0; k < NQ[q]; k++) {
-        const uint8_t *c = SETS[q == 1 ? 0 : QUART[q][k] % 5];
+        const uint8_t *c = SETS[QUART[q][k]];
         for (int i = 0; i < 4; i++) n = tune_add(n, c[i], i == 3 ? 900 : 450);
         n = tune_add(n, 0, 250);
       }
@@ -3519,8 +3518,6 @@ static void open_view(int a) {
   layer_mark_dirty(s_canvas);
   clocks_keep_ticking();
 }
-// Watch faces get no touch for now (Pebble keeps touch to watch apps), so a wrist flick opens the one
-// screen picked in settings, and another flick closes it. It also closes on its own after its time.
 // Companion app: close back to the face after a while with no touch, flick or button (setting).
 static AppTimer *s_quit_timer;
 static bool s_cfg_open;   // the settings page is open on the phone: closing the app would close it too
@@ -3535,6 +3532,8 @@ static void app_quit_kick(void) {
   uint32_t ms = s_set.app_quit * 1000;
   if (s_quit_timer) app_timer_reschedule(s_quit_timer, ms); else s_quit_timer = app_timer_register(ms, quit_now, NULL);
 }
+// A wrist flick opens the view picked in settings and another flick closes it. On the watchface this is the
+// only way in, because Pebble keeps touch to watch apps.
 static void tap_handler(AccelAxisType axis, int32_t dir) {
   app_quit_kick();
   if (s_set.flick[0] == A_ROTATE) { open_view(A_ROTATE); return; }   // each flick moves on to the next view
@@ -3546,8 +3545,7 @@ static int row_at(int y) {   // which row (0-3) a point is on, or -1
   return -1;
 }
 static const uint8_t ROW_VIEW[ROW_N] = {A_NONE, A_SUN, A_WEATHER, A_TIDES, A_HEALTH, A_CAL, A_CAL, A_CAL, A_HEALTH, A_WEATHER, A_WEATHER, A_NONE, A_NONE, A_NONE, A_NONE};
-// Taps and swipes open views (see the settings). In a view a tap closes it, and in the world clocks
-// swiping left or right moves to the next city.
+// Taps and swipes open views (see the settings). In a view a tap closes it, unless the view uses taps itself.
 static void touch_handler(const TouchEvent *e, void *ctx) {
   static int16_t x0, y0;
   static bool down;
@@ -3567,7 +3565,7 @@ static void touch_handler(const TouchEvent *e, void *ctx) {
     if (s_view == A_SKY) { open_view(A_SKYMAP); return; }   // the sky screen's button
     if (s_view == A_SKYMAP) { open_view(A_SKY); return; }
     if (s_view) { close_view(); return; }
-    if (s_compass_on) {   // the small compass: a tap on it opens the full-screen compass, anywhere else closes it
+    if (s_compass_on) {   // the small compass: a tap on it opens the full-screen compass
       int size = PLATE_SIZE;
       if (x0 < size && y0 >= s_block_y && y0 < s_block_y + size) { open_view(A_BIGCOMPASS); return; }
       // a tap anywhere else does what it does on the face; the compass closes on its own after its time
@@ -3626,69 +3624,67 @@ static void read_city(WorldCity *c, const uint8_t *from) {
 }
 
 static void sanitise_settings(void) {
-#define CLAMP(field, lo, hi, dflt) s_set.field = clampi(s_set.field, lo, hi, dflt);
-  CLAMP(compass, 0, 1, 0)
-  CLAMP(app_quit, 0, 240, 30)
+#define CLAMP(field, lo, hi) s_set.field = clampi(s_set.field, lo, hi, DEFAULT_SETTINGS.field);
+  CLAMP(compass, 0, 1)
+  CLAMP(app_quit, 0, 240)
   for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) if (s_set.custom[i][j] >= IT_N) s_set.custom[i][j] = IT_NONE;
   app_quit_kick();
-  CLAMP(compass_secs, 5, 30, 10)
-  CLAMP(map_style, 0, 3, 2)   // 2 atlas, 3 height colours
-  CLAMP(map_proj, 0, 1, 0)
-  CLAMP(units, 0, 1, 0)
-  CLAMP(cross, 0, 2, 1)
-  CLAMP(tla, 0, 3, 0)
-  CLAMP(tlb, 0, 3, 1)
-  if (s_set.app_start >= A_N) s_set.app_start = 0;
-  CLAMP(map_border, 0, 2, 0)
-  CLAMP(map_round, 0, 1, 0)
-  CLAMP(relief, 0, 2, 2)
-  CLAMP(snow, 0, 1, 1)
-  CLAMP(twilight_line, 0, 2, 2)   // 2 = auto: on for the no-colour map
-  static const uint8_t def_rows[4] = {ROW_TIDE, ROW_WEATHER, ROW_SUN, ROW_HEALTH};
-  for (int i = 0; i < 4; i++) s_set.rows[i] = clampi(s_set.rows[i], 0, ROW_N - 1, def_rows[i]);
-  static const uint8_t def_g[6] = {A_WORLD, LL_APP ? A_APPS : A_NONE, A_WEEKS, A_SUN, A_ROTATE, A_HEALTH};
-  for (int i = 0; i < 6; i++) s_set.gest[i] = clampi(s_set.gest[i], 0, A_N - 1, def_g[i]);
-  CLAMP(tap_rows, 0, 1, 1)
-  CLAMP(view_secs, 5, 120, 60)
+  CLAMP(compass_secs, 5, 30)
+  CLAMP(map_style, 0, 3)   // 2 atlas, 3 height colours
+  CLAMP(map_proj, 0, 1)
+  CLAMP(units, 0, 1)
+  CLAMP(cross, 0, 2)
+  CLAMP(tla, 0, 3)
+  CLAMP(tlb, 0, 3)
+  CLAMP(app_start, 0, A_N - 1)
+  CLAMP(map_border, 0, 2)
+  CLAMP(map_round, 0, 1)
+  CLAMP(relief, 0, 2)
+  CLAMP(snow, 0, 1)
+  CLAMP(twilight_line, 0, 2)   // 2 = auto: on for the no-colour map
+  for (int i = 0; i < 4; i++) CLAMP(rows[i], 0, ROW_N - 1)
+  for (int i = 0; i < 6; i++) CLAMP(gest[i], 0, A_N - 1)
+  CLAMP(tap_rows, 0, 1)
+  CLAMP(view_secs, 5, 120)
   s_set.view_light = s_set.view_light ? 1 : 0;
-  for (int i = 0; i < 4; i++) s_set.flick[i] = clampi(s_set.flick[i], 0, A_N - 1, 0);
-  CLAMP(night, 0, 5, 4)
-  CLAMP(cloud_style, 0, 3, 0)
-  CLAMP(big_status, 0, 1, 1)
-  if (!(s_set.date_l < DP_N || (s_set.date_l > DATE_ITEM && s_set.date_l < DATE_ITEM + IT_N))) s_set.date_l = DP_WDAY;
-  if (!(s_set.date_r < DP_N || (s_set.date_r > DATE_ITEM && s_set.date_r < DATE_ITEM + IT_N))) s_set.date_r = DP_ISO;
-  CLAMP(big_map, 0, 3, 0)
+  for (int i = 0; i < 4; i++) CLAMP(flick[i], 0, A_N - 1)
+  CLAMP(night, 0, 5)
+  CLAMP(cloud_style, 0, 3)
+  CLAMP(big_status, 0, 1)
+  if (!(s_set.date_l < DP_N || (s_set.date_l > DATE_ITEM && s_set.date_l < DATE_ITEM + IT_N))) s_set.date_l = DEFAULT_SETTINGS.date_l;
+  if (!(s_set.date_r < DP_N || (s_set.date_r > DATE_ITEM && s_set.date_r < DATE_ITEM + IT_N))) s_set.date_r = DEFAULT_SETTINGS.date_r;
+  CLAMP(big_map, 0, 3)
   for (int i = 0; i < 8; i++) if (s_set.map_items[i] >= IT_N) s_set.map_items[i] = IT_NONE;
-  CLAMP(pop_order, 0, 5, 4) CLAMP(pop_style, 0, 2, 1) CLAMP(pop_join, 0, 1, 0)
-  CLAMP(pop_box, 0, 2, 0)
+  CLAMP(pop_order, 0, 5) CLAMP(pop_style, 0, 2) CLAMP(pop_join, 0, 1)
+  CLAMP(pop_box, 0, 2)
   if (s_set.pop_join) { s_set.pop_box = 2; s_set.pop_join = 0; }   // the old Join switch (saved on the watch) is now Box size: Joined
-  CLAMP(pop_corner, 0, 1, 0) CLAMP(icon_style, 0, 1, 0)
-  CLAMP(grey_labels, 0, 1, 0) CLAMP(box_col, 0, 7, 0) CLAMP(box_sun, 0, 1, 0)
-  CLAMP(box_ink, 0, 7, 0) CLAMP(wzone, 0, 3, 3) CLAMP(tide_hts, 0, 1, 0)
-  CLAMP(planets, 0, 1, 0) CLAMP(health_chart, 0, 1, 0) CLAMP(wind_unit, 0, 4, 0)
-  CLAMP(press_unit, 0, 3, 0) CLAMP(day_fmt, 0, 4, 0) CLAMP(buzz_len, 0, 2, 0)
-  CLAMP(buzz_speed, 0, 2, 0) CLAMP(chime_tune, 0, 4, 0) CLAMP(chime_vol, 10, 100, 50)
-  CLAMP(face_col, 0, 9, 0) CLAMP(face_ink, 0, 7, 0)
+  CLAMP(pop_corner, 0, 1) CLAMP(icon_style, 0, 1)
+  CLAMP(grey_labels, 0, 1) CLAMP(box_col, 0, 7) CLAMP(box_sun, 0, 1)
+  CLAMP(box_ink, 0, 7) CLAMP(wzone, 0, 3) CLAMP(tide_hts, 0, 1)
+  CLAMP(planets, 0, 1) CLAMP(health_chart, 0, 1) CLAMP(wind_unit, 0, 4)
+  CLAMP(press_unit, 0, 3) CLAMP(day_fmt, 0, 4) CLAMP(buzz_len, 0, 2)
+  CLAMP(buzz_speed, 0, 2) CLAMP(chime_tune, 0, 4) CLAMP(chime_vol, 10, 100)
+  CLAMP(face_col, 0, 9) CLAMP(face_ink, 0, 7)
   for (int i = 0; i < 4; i++) if (s_set.corner[i] >= IT_N) s_set.corner[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (s_set.ocean[i] >= IT_N) s_set.ocean[i] = IT_NONE;
-  for (int i = 0; i < 3; i++) if (!(s_set.wrows[i] < ROW_N || (s_set.wrows[i] >= WROW_CITY && s_set.wrows[i] <= WROW_DST))) s_set.wrows[i] = i == 1 ? WROW_DST : WROW_CITIES1;
-  CLAMP(clouds, 0, 1, 0)
-  CLAMP(pos_map, 0, 5, 0)
-  CLAMP(pos_time, 0, 5, 2)
-  CLAMP(tl1, 0, 1, 0)
-  CLAMP(tl2, 0, 2, 0)
-  CLAMP(tide_graph, 0, 1, 1)
-  CLAMP(sun_mid, 0, 1, 0)
-  CLAMP(hour_buzz, 0, 4, 0)
-  CLAMP(status_x, 0, 13, 0)
-  CLAMP(feels, 0, 1, 0)
-  CLAMP(clock24, 0, 1, 1)
-  CLAMP(vibe_bt, 0, 1, 1)
-  CLAMP(second_off, -720, 840, 0)
-  CLAMP(second_off2, -720, 840, s_set.second_off)
+  for (int i = 0; i < 3; i++) if (!(s_set.wrows[i] < ROW_N || (s_set.wrows[i] >= WROW_CITY && s_set.wrows[i] <= WROW_DST))) s_set.wrows[i] = DEFAULT_SETTINGS.wrows[i];
+  CLAMP(clouds, 0, 1)
+  CLAMP(pos_map, 0, 5)
+  CLAMP(pos_time, 0, 5)
+  CLAMP(tl1, 0, 1)
+  CLAMP(tl2, 0, 2)
+  CLAMP(tide_graph, 0, 1)
+  CLAMP(sun_mid, 0, 1)
+  CLAMP(hour_buzz, 0, 4)
+  CLAMP(status_x, 0, 13)
+  CLAMP(feels, 0, 1)
+  CLAMP(clock24, 0, 1)
+  CLAMP(vibe_bt, 0, 1)
+  CLAMP(second_off, -720, 840)
+  s_set.second_off2 = clampi(s_set.second_off2, -720, 840, s_set.second_off);
   if (s_set.second_next < 0) s_set.second_next = 0;
-  CLAMP(step_goal, 1000, 50000, 8000)
-  CLAMP(sleep_goal, 120, 900, 480)
+  CLAMP(step_goal, 1000, 50000)
+  CLAMP(sleep_goal, 120, 900)
 #undef CLAMP
 }
 
