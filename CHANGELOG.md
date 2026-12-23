@@ -74,6 +74,10 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 ## v0.8.10 (23 December 2026)
 
 - Settings page: an opened section has a lighter background, so it's easy to see where it ends and the next one starts.
+- The sky map is on the watchface as well as the app version: pick it for a flick or a swipe, or reach it in "rotate through all views".
+- Sky map, fixed after trying it on a real watch: it now turns with the compass. Held flat it works like a compass, with the way the top of the watch points at the top. Held face down above your head it lines up with the real sky. Tilting only switches between the views, once the watch has been held the new way for half a second, so it no longer jumps between them.
+- The sky map uses the compass while it is still calibrating, and says so in the corner.
+- Planet names on the sky map no longer go missing when the sky is crowded.
 
 ## v0.8.9 (23 December 2026)
 

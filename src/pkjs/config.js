@@ -25,7 +25,7 @@ var TL_OPTIONS = [{ label: 'Watch battery', value: '0' }, { label: 'Watch batter
 var ACTIONS = [
   { label: 'Nothing', value: '0' }, { label: 'World clocks (big map)', value: '3' }, { label: 'Calendar', value: '8' },
   { label: 'Last, this and next week', value: '1' }, { label: 'Sun and moon', value: '4' }, { label: 'Weather', value: '5' },
-  { label: 'Health', value: '6' }, { label: 'Tides', value: '7' }, { label: 'Compass', value: '2' }, { label: 'Full-screen compass', value: '10' }, { label: 'App grid (Last Light app only)', value: '9' }, { label: 'Sky (solar time, seasons, moon, fishing times)', value: '12' }, { label: 'Sky map (Last Light app only)', value: '16' }, { label: 'Feel the time (buzzes hours, quarters, minutes)', value: '13' }, { label: 'Stopwatch (Last Light app only)', value: '14' }, { label: 'Timer (Last Light app only)', value: '15' }, { label: 'Rotate through all views', value: '11' }];
+  { label: 'Health', value: '6' }, { label: 'Tides', value: '7' }, { label: 'Compass', value: '2' }, { label: 'Full-screen compass', value: '10' }, { label: 'App grid (Last Light app only)', value: '9' }, { label: 'Sky (solar time, seasons, moon, fishing times)', value: '12' }, { label: 'Sky map (tilt the watch to change the view)', value: '16' }, { label: 'Feel the time (buzzes hours, quarters, minutes)', value: '13' }, { label: 'Stopwatch (Last Light app only)', value: '14' }, { label: 'Timer (Last Light app only)', value: '15' }, { label: 'Rotate through all views', value: '11' }];
 var CITY_OPTIONS = [{ label: 'None', value: '' }].concat(TZ_OPTIONS.filter(function (o) { return o.value !== 'UTC'; }));
 
 var CONFIG = [

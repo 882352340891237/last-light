@@ -1268,7 +1268,7 @@ static int rotation_index(void);
 // one part for each view in turn, with this view's part lit to show where you are.
 // "Rotate through all views": each use opens the next view in this order; after the last, back to the face.
 static const uint8_t ROTATION[] = {A_WORLD, A_CAL, A_SUN, A_SKY, A_WEATHER, A_HEALTH, A_TIDES, A_BIGCOMPASS, A_SKYMAP, A_STOPWATCH, A_TIMER, A_APPS};
-#define ROT_N ((int)sizeof ROTATION - (LL_APP ? 0 : 4))   // the sky map, stopwatch, timer and app grid come last, and only in the app
+#define ROT_N ((int)sizeof ROTATION - (LL_APP ? 0 : 3))   // the stopwatch, timer and app grid come last, and only in the app
 // Title at the left, the time at the right and the position marker (one part per view) under them.
 static void view_title(const char *left) {
   gfx_text(FONT_ROW, P * 4, 3, left, C_WHITE);
@@ -1519,18 +1519,20 @@ static void draw_sky_view(void) {
 
 // ---------------------------------------------------------------- sky map
 // The sky above you right now, as a round star chart: the middle is straight up, the edge is the horizon,
-// and the way you're facing is at the bottom, so it matches the sky when you look up (east is to the right
-// when you face north). Sun, moon, the five bright planets, the brightest stars and five constellations.
-#if LL_APP   // the app only: the face hasn't the memory for it
+// and everything sits on the side of the screen that points its way, like a compass. Held flat, the way
+// the top of the watch points is at the top. Face down above your head it lines up with the real sky: PebbleOS
+// tilt-compensates the heading and turns it 180 degrees when the watch is face down (ecompass service.c),
+// so there the reported heading is the way the bottom of the watch points.
+// Sun, moon, the five bright planets, the brightest stars and five constellations.
 #include "gen_sky.h"
 static void sky_altaz(double lat, double lon, double dec, double slon, double *alt, double *az) {   // from the point under it
   double h = lon - slon;
   *alt = a_asin(a_sin(lat) * a_sin(dec) + a_cos(lat) * a_cos(dec) * a_cos(h));
   *az = a_fmod360(a_atan2(-a_cos(dec) * a_sin(h), a_cos(lat) * a_sin(dec) - a_sin(lat) * a_cos(dec) * a_cos(h)));
 }
-// Three ways to show it, picked by how you hold the watch: flat (face up) the round chart with the way you
-// face at the bottom; on its side the sky ahead of you down to the horizon; face down above your head the
-// round chart again, turned round so it lines up with the sky behind the watch.
+// Three ways to show it, picked by how you hold the watch: flat (face up) the round chart turned like a
+// compass; on its side the sky ahead of you down to the horizon; face down above your head the round chart
+// lined up with the sky behind the watch.
 enum { SM_FLAT, SM_AHEAD, SM_OVER };
 static int s_sm_mode;
 #define SM_CX 100
@@ -1547,8 +1549,8 @@ static void sm_proj(double alt, double az, double *x, double *y) {
     *x = W / 2 + da * W / SM_SPAN; *y = SM_GY - alt * (SM_GY - SM_TOP) / 75;
     return;
   }
-  double r = SM_R * (90 - alt) / 90, t = az - s_sm_face, dx = r * a_sin(t), dy = r * a_cos(t);
-  if (s_sm_mode == SM_OVER) { dx = -dx; dy = -dy; }
+  double r = SM_R * (90 - alt) / 90, t = az - s_sm_face, dx = r * a_sin(t), dy = -r * a_cos(t);
+  if (s_sm_mode == SM_OVER) dy = -dy;   // face down, PebbleOS reports the heading turned 180 (see the note above)
   *x = SM_CX + dx; *y = SM_CY + dy;
 }
 static bool sm_xy(double alt, double az, int *x, int *y) {
@@ -1560,16 +1562,22 @@ static bool sm_xy(double alt, double az, int *x, int *y) {
   }
   if (alt < 0) return false;
   double r = SM_R * (90 - alt) / 90, t = az - s_sm_face;
-  int dx = (int)(r * a_sin(t)), dy = (int)(r * a_cos(t));
-  if (s_sm_mode == SM_OVER) { dx = -dx; dy = -dy; }
+  int dx = (int)(r * a_sin(t)), dy = -(int)(r * a_cos(t));
+  if (s_sm_mode == SM_OVER) dy = -dy;   // face down, PebbleOS reports the heading turned 180 (see the note above)
   *x = SM_CX + dx; *y = SM_CY + dy;
   return true;
 }
+// Tilt only picks the view, and only once the watch has clearly been held the new way for half a second
+// (5 samples at 10 Hz). Within a view, tilting changes nothing: the flat and above-you views always show
+// the whole sky and turn only with the compass.
 static void sm_accel_handler(AccelData *d, uint32_t n) {
+  static int cand = -1, cnt;
   if (!n || d->did_vibrate) return;
-  int z = d->z, m = s_sm_mode;
-  if (z < -700) m = SM_FLAT; else if (z > 700) m = SM_OVER; else if (z > -450 && z < 450) m = SM_AHEAD;   // in between: keep it
-  if (m != s_sm_mode) { s_sm_mode = m; layer_mark_dirty(s_canvas); }
+  int z = d->z, m = -1;
+  if (z < -600) m = SM_FLAT; else if (z > 600) m = SM_OVER; else if (z > -300 && z < 300) m = SM_AHEAD;   // in between: keep it
+  if (m < 0 || m == s_sm_mode) { cand = -1; return; }
+  if (m != cand) { cand = m; cnt = 0; }
+  if (++cnt >= 5) { s_sm_mode = m; cand = -1; layer_mark_dirty(s_canvas); }
 }
 static bool s_sm_accel;
 static void sm_accel(bool on) {
@@ -1592,12 +1600,15 @@ static void sm_reserve(int x0, int y0, int x1, int y1) {
 // A label beside a point (right, left, below, above), only where it doesn't cover another label or a body.
 static void sm_label(int font, int x, int y, int gap, const char *t, uint8_t c) {
   int w = gfx_text_width_q(font, t) / 4, h = font == FONT_SMALL ? 10 : 13;
-  int tx[4] = {x + gap, x - gap - w, x - w / 2, x - w / 2}, ty[4] = {y - h / 2, y - h / 2, y + gap, y - gap - h};
-  for (int i = 0; i < 4; i++) if (sm_free(tx[i], ty[i] - 1, tx[i] + w, ty[i] + h + 1)) {
+  // right, left, below, above, then the four corners
+  int tx[8] = {x + gap, x - gap - w, x - w / 2, x - w / 2, x + gap - 2, x - gap - w + 2, x + gap - 2, x - gap - w + 2};
+  int ty[8] = {y - h / 2, y - h / 2, y + gap, y - gap - h, y + gap - 3, y + gap - 3, y - gap - h + 3, y - gap - h + 3};
+  for (int i = 0; i < 8; i++) if (sm_free(tx[i], ty[i] - 1, tx[i] + w, ty[i] + h + 1)) {
     sm_reserve(tx[i], ty[i] - 1, tx[i] + w, ty[i] + h + 1);
     gfx_text(font, tx[i] * 4, ty[i], t, c);
     return;
   }
+  if (font == FONT_ROW) sm_label(FONT_SMALL, x, y, gap, t, c);   // a planet's name in the small letters before none
 }
 static void sm_disc(int x, int y, int r, uint8_t c) {
   for (int dy = -r; dy <= r; dy++) for (int dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r + r) gfx_pixel(x + dx, y + dy, c);
@@ -1605,9 +1616,12 @@ static void sm_disc(int x, int y, int r, uint8_t c) {
 static void draw_skymap_view(void) {
   static const char *const DIR8[8] = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
   time_t now = time(NULL);
-  bool have = s_data.have_loc, head = heading_ok(), ahead = s_sm_mode == SM_AHEAD;
+  // Any reading is used, even while the compass still needs calibrating (it says so in the corner), so
+  // the chart always turns with the watch.
+  bool have = s_data.have_loc, head = s_have_heading && s_heading.compass_status != CompassStatusUnavailable, ahead = s_sm_mode == SM_AHEAD;
   double lat = s_data.lat_e4 / 1e4, lon = s_data.lon_e4 / 1e4;
-  s_sm_face = head ? true_heading() : (lat < 0 ? 0 : 180);   // no compass: face the equator
+  s_sm_face = head ? ((int)TRIGANGLE_TO_DEG(TRIG_MAX_ANGLE - s_heading.magnetic_heading) + (s_data.decl_e1 + (s_data.decl_e1 >= 0 ? 5 : -5)) / 10 + 720) % 360
+                   : (lat < 0 ? 0 : 180);   // no compass: face the equator
   static time_t at;
   static AstroState as;
   if (!at || now - at >= 60 || now < at) { astro_compute(now, &as); astro_planets(now, &as); at = now; }
@@ -1646,8 +1660,8 @@ static void draw_skymap_view(void) {
       if (da < -SM_SPAN / 2 || da > SM_SPAN / 2) continue;
       x = W / 2 + (int)(da * W / SM_SPAN); y = SM_GY + 12;
     } else {
-      double t2 = d - s_sm_face; int dx = (int)(SM_R * a_sin(t2)), dy = (int)(SM_R * a_cos(t2));
-      if (s_sm_mode == SM_OVER) { dx = -dx; dy = -dy; }
+      double t2 = d - s_sm_face; int dx = (int)(SM_R * a_sin(t2)), dy = -(int)(SM_R * a_cos(t2));
+      if (s_sm_mode == SM_OVER) dy = -dy;   // face down, PebbleOS reports the heading turned 180 (see the note above)
       x = SM_CX + dx; y = SM_CY + dy;
       if (x - w / 2 - 2 < 0) x = w / 2 + 2;
       if (x + w / 2 + 2 > W - 1) x = W - 3 - w / 2;
@@ -1731,16 +1745,14 @@ static void draw_skymap_view(void) {
   for (int i = 0; i < NS; i++) if (up[i] && SKY_STARS[i].name) sm_label(FONT_SMALL, sx[i], sy[i], 4, SKY_STARS[i].name, C_LGREY);
   // the corners: which way you face, and whether the compass is working
   char b[16];
-  if (head) snprintf(b, sizeof b, "%d\xc2\xb0", s_sm_face); else strcpy(b, "No compass");
+  if (!head) strcpy(b, "No compass");
+  else if (s_heading.compass_status == CompassStatusDataInvalid) strcpy(b, "Calibrating");
+  else snprintf(b, sizeof b, "%d\xc2\xb0", s_sm_face);
   if (!ahead) {
-    gfx_text(FONT_SMALL, 4, 216, s_sm_mode == SM_OVER ? "Above you" : "Looking up", C_LGREY);
+    gfx_text(FONT_SMALL, 4, 216, s_sm_mode == SM_OVER ? "Above you" : "Held flat", C_LGREY);
     gfx_text(FONT_SMALL, (W - 2) * 4 - gfx_text_width_q(FONT_SMALL, b), 216, b, C_LGREY);
   } else gfx_text(FONT_SMALL, (W - 2) * 4 - gfx_text_width_q(FONT_SMALL, b), 216, b, C_LGREY);
 }
-#else
-static void draw_skymap_view(void) {}
-static void sm_accel(bool on) { (void)on; }
-#endif
 
 // ---------------------------------------------------------------- custom rows
 // A custom row shows up to four items picked in settings, laid out left to right: the first at the left
@@ -3484,7 +3496,7 @@ static void open_view(int a) {
   }
   if (a <= A_NONE || a >= A_N) return;
   if (a == A_FEEL) { feel_time(); return; }
-  if ((a == A_APPS || a == A_STOPWATCH || a == A_TIMER || a == A_SKYMAP) && !LL_APP) return;   // the face can't take taps (and has no room for the sky map)
+  if ((a == A_APPS || a == A_STOPWATCH || a == A_TIMER) && !LL_APP) return;   // the face can't take taps
   if (a == A_WORLD && s_view != A_WORLD) world_to_local();   // opens on your own time zone
   if (TURNS(a) && !TURNS(s_view)) {
     if (s_compass_on) { if (s_compass_timer) app_timer_cancel(s_compass_timer); s_compass_timer = NULL; s_compass_on = false; }   // keep the subscription
