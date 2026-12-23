@@ -300,7 +300,6 @@ static int8_t s_phone_pct = -1;   // from the phone, -1 = unknown
 static int16_t s_phone_left = -1;   // phone battery time left in minutes, -1 = unknown
 static bool s_phone_chg;
 
-// The phone's battery uses the same icon as the watch's (an unknown level shows an empty battery).
 // Phone battery: a small smartphone (8 x 12), so it never looks like the watch's own battery. The level is
 // in the number beside it; a yellow bolt on the screen while charging. Colours in one place:
 #define PHONE_BODY C_BLACK
@@ -441,7 +440,6 @@ static void fmt_sleep(char *b, size_t n, int32_t secs) {
   if (secs > 0) snprintf(b, n, "%dh%02d", (int)(secs / 3600), (int)(secs % 3600 / 60)); else snprintf(b, n, "-h--");
 }
 static struct { int32_t steps, steps_avg, sleep, sleep_avg; time_t at; bool dirty; } s_hc = {.dirty = true};
-// 0 normal map, 1 big, 2 huge (Robinson only: the outline fills the width at its true shape)
 // 0 small map; 1 big; 2 huge Robinson; 3 big Robinson at its true shape, on the right (flat maps use 1 instead)
 static int big_mode(void) { return s_set.map_proj && s_set.big_map >= 2 ? s_set.big_map : s_set.big_map ? 1 : 0; }
 #define RIGHT_W ((BIG_H - 2) * W / (BIG_H + ROW_H - 2))   // width of the true-shape map: the huge map's shape at the big map's height
@@ -486,6 +484,7 @@ static int second_offset(time_t now) {
 
 // Countdown for the middle of the sun row: "DAY" and the time to sunset while the sun is up, "NGT" and the
 // time to sunrise while it's down. As 8h12, so it can't be read as a clock time.
+static bool is_night(time_t now);
 static void sun_countdown(time_t now, char *lb, char *val) {
   strcpy(lb, "DAY"); strcpy(val, "-h--");
   if (!s_data.have_loc) return;
@@ -499,7 +498,7 @@ static void sun_countdown(time_t now, char *lb, char *val) {
     if (r > now && (!best || r < best)) { best = r; up = false; }
     if (s > now && (!best || s < best)) { best = s; up = true; }
   }
-  if (!best) return;
+  if (!best) { if (is_night(now)) strcpy(lb, "NGT"); return; }   // polar day or night
   if (!up) strcpy(lb, "NGT");
   int m = (int)((best - now + 59) / 60);
   snprintf(val, 8, "%dh%02d", m / 60, m % 60);

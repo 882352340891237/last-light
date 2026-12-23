@@ -412,7 +412,9 @@ void map_draw_scaled_crop(int x0, int y0, int w, int h, int sx0, int sw, const A
   int sx, sy;
   map_fwd(a->sun_lon, a->sun_dec, &sx, &sy);
   int sun_r = gfx_icon_w(IC_SUNMARK) / 2;
-  gfx_icon(IC_SUNMARK, x0 + (sx - sx0) * w / s_sw - sun_r, y0 + sy * h / MAP_H - sun_r);
+  int px0 = x0 + (sx - sx0) * w / s_sw - sun_r, py0 = y0 + sy * h / MAP_H - sun_r;
+  gfx_icon(IC_SUNMARK, px0, py0);
+  if (!s_opt.proj) { gfx_icon(IC_SUNMARK, px0 - w, py0); gfx_icon(IC_SUNMARK, px0 + w, py0); }   // wraps across the edge, as on the small map
   g_sun_sx = x0 + (sx - sx0) * w / s_sw; g_sun_sy = y0 + sy * h / MAP_H;
   int mx, my;   // the moon too, as on the small map
   map_fwd(a->moon_lon, a->moon_dec, &mx, &my);
