@@ -4,6 +4,10 @@ Each stage below is a commit in this repository's history. Two earlier snapshots
 
 Versions 0.5.1, 0.5.4, 0.8.9 and 0.8.10 went to the Pebble store. The ones between them were test builds.
 
+## Next version (not released yet)
+
+- Timer: the minutes also step by an hour. Tapping the picked minutes goes 1 min, 5 min, 10 min, 1 h, then back to 1 min. The seconds still go 1, 5, 10.
+
 ## v0.8.14 (24 December 2026)
 
 - **Timer:** tap the minutes or the seconds you've picked again to change the step between 1, 5 and 10. The buttons show it ("+5 min", "-10 s"). Timers can now be up to 23:59:59; from an hour they show h:mm:ss in smaller digits.

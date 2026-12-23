@@ -2923,8 +2923,9 @@ static void timer_start(void) {
   s_tm_timer = app_timer_register(s_clk.tm_left * 1000, tm_fire, NULL);
 }
 static uint8_t s_tm_field;          // 0: minutes, 1: seconds are being set
-static uint8_t s_tm_step;           // how much a press adds or takes: 1, 5 or 10 (tap the picked part again to change it)
-static const uint8_t TM_STEPS[3] = {1, 5, 10};
+static uint8_t s_tm_step;           // how much a press adds or takes: 1, 5, 10 or 60 minutes, or 1, 5 or 10 seconds (tap the picked part again)
+static const uint8_t TM_STEPS[4] = {1, 5, 10, 60};
+static int tm_nsteps(void) { return s_tm_field ? 3 : 4; }   // an hour only for the minutes
 static int s_tm_colon_x = 100;      // where the last colon is drawn, for telling the two apart on a tap
 #define TM_MAX_MIN (24 * 60)        // the length is 0:00 to 23:59:59
 static void timer_adjust(int dir) {   // change the minutes or the seconds by the chosen step
@@ -2955,7 +2956,7 @@ static bool clocks_tap(int x, int y) {
     if (y < 30) return false;
     bool left = x < 100;
     if (y < 116) {   // tap the minutes or the seconds to pick them; tap the picked one again for steps of 1, 5 or 10
-      if (!s_clk.tm_end) { uint8_t f = x < s_tm_colon_x ? 0 : 1; if (f == s_tm_field) s_tm_step = (s_tm_step + 1) % 3; else s_tm_field = f; }
+      if (!s_clk.tm_end) { uint8_t f = x < s_tm_colon_x ? 0 : 1; if (f == s_tm_field) s_tm_step = (s_tm_step + 1) % tm_nsteps(); else { s_tm_field = f; if (s_tm_step >= tm_nsteps()) s_tm_step = 0; } }
     }
     else if (y < 172) { if (!s_clk.tm_end) timer_adjust(left ? -1 : 1); }
     else if (left) { if (s_clk.tm_end) timer_pause(); else timer_start(); }
@@ -3055,8 +3056,11 @@ static void draw_timer_view(void) {
   else if (done) gfx_text(FONT_ROW, 100 * 4 - gfx_text_width_q(FONT_ROW, "Done") / 2, 103, "Done", C_RED);
   uint8_t pl = run ? C_BLACK : C_DGREY, pk = run ? C_DGREY : C_WHITE;   // the length can't change while it runs
   char lb[12], mb[12];
-  snprintf(lb, sizeof lb, "-%d %s", TM_STEPS[s_tm_step], s_tm_field ? "s" : "min");
-  snprintf(mb, sizeof mb, "+%d %s", TM_STEPS[s_tm_step], s_tm_field ? "s" : "min");
+  int st = TM_STEPS[s_tm_step];
+  const char *un = s_tm_field ? "s" : st == 60 ? "h" : "min";
+  if (st == 60) st = 1;
+  snprintf(lb, sizeof lb, "-%d %s", st, un);
+  snprintf(mb, sizeof mb, "+%d %s", st, un);
   button_box(P, 122, 98, 168, lb, pl, pk);
   button_box(102, 122, R, 168, mb, pl, pk);
   button_box(P, 174, 98, 220, run ? "Pause" : "Start", run ? C_ORANGE : C_GREEN, C_WHITE);
@@ -4081,7 +4085,7 @@ static void down_click(ClickRecognizerRef r, void *c) {
 static void select_click(ClickRecognizerRef r, void *c) {
   app_quit_kick();
   if (s_view == A_WORLD) { world_to_utc(); open_view(A_WORLD); }
-  else if (s_view == A_TIMER && !s_clk.tm_end) { s_tm_field ^= 1; open_view(A_TIMER); }   // minutes, seconds
+  else if (s_view == A_TIMER && !s_clk.tm_end) { s_tm_field ^= 1; if (s_tm_step >= tm_nsteps()) s_tm_step = 0; open_view(A_TIMER); }   // minutes, seconds
 }
 static void back_click(ClickRecognizerRef r, void *c) {
   if (current_screen() != A_NONE) show_screen(A_NONE); else window_stack_pop(true);
