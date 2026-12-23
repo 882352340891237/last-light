@@ -120,6 +120,8 @@ module.exports = function () {
         var v = get(k);
         if (k === 'RESET' || !/^[A-Z0-9_]+$/.test(k)) return;
         if (typeof v === 'boolean') v = v ? 1 : 0;
+        if (k === 'CD_DATE') v = String(v || 0).replace(/-/g, '');   // yyyymmdd
+        if (k === 'CD_NAME') { v = String(v || '').trim().toUpperCase().replace(/[^ -~]/g, '').slice(0, 7) || 'DAYS'; out.push(k + '=c' + v.split('').map(function (c) { return c.charCodeAt(0); }).join()); return; }
         if (!/^-?\d+(\.\d+)?$/.test(String(v))) return;
         out.push(k + '=' + (k === 'SLEEP_GOAL' ? Math.round(v * 60) : parseInt(v, 10)));
       });

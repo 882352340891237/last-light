@@ -2,7 +2,7 @@
 // settings page always shows and edits the active preset, and switching a preset swaps the saved page
 // values and sends them to the watch. The schedule is checked every minute while the phone is connected.
 //
-// Stored in localStorage 'll-presets': { active: 1-4, snaps: { '1': {...page values...}, ... }, places: { work: [lat, lon], home: [lat, lon] }, lastRule: '...' }
+// Stored in localStorage 'll-presets': { active: 1-4, snaps: { '1': {...page values...}, ... }, places: { work: [lat, lon], home: [lat, lon] }, lastRule: '...', back: 1-4 }
 
 var GLOBAL = /^(PRESET_|SCHED_|R[1-4]_|SAVE_WORK|SAVE_HOME|RESET$|PAGE_MINI$)/;   // page items that belong to all presets
 var NAMES = ['Main', 'Work', 'Travel', 'Beach'];
@@ -105,13 +105,17 @@ function ruleNow(page, now, here, seaKm, distKm) {
 }
 
 // Called every minute: switches only when the matching rule changes, so a preset you pick by hand
-// stays until the schedule next moves on. Returns the new page values, or null for no change.
+// stays until the schedule next moves on. When a rule ends and no other one matches, it goes back to the
+// preset from before the rule (p.back). Returns the new page values, or null for no change.
 function tick(page, now, here, seaKm, distKm) {
   var p = load(), r = ruleNow(page, now, here, seaKm, distKm), id = r ? r.id : '';
   if (id === (p.lastRule || '')) return null;
+  var was = parseInt((p.lastRule || '').split(':')[1], 10) || 0;   // the preset of the rule that just ended
   p.lastRule = id;
-  var out = null;
-  if (r && r.preset !== p.active) out = activate(p, r.preset, page);
+  var out = null, want = r ? r.preset : was === p.active ? p.back : 0;
+  if (r && was !== p.active) p.back = p.active;
+  if (!r && !page.SCHED_ON) want = 0;   // the schedule was turned off: leave things as they are
+  if (want && want !== p.active) out = activate(p, want, page);
   save(p);
   return out;
 }

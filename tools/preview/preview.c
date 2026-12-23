@@ -65,7 +65,7 @@ size_t resource_load(ResHandle h, uint8_t *b, size_t n) { return resource_load_b
 
 HealthValue health_service_peek_current_value(HealthMetric m) { return 64; }
 HealthValue health_service_sum_today(HealthMetric m) { return m == HealthMetricStepCount ? 8432 : 27120; }
-HealthValue health_service_sum(HealthMetric m, time_t a, time_t b) { return m == HealthMetricStepCount ? 8432 : 27120; }
+HealthValue health_service_sum(HealthMetric m, time_t a, time_t b) { return m == HealthMetricStepCount ? 8432 : 27000; }
 HealthValue health_service_sum_averaged(HealthMetric m, time_t a, time_t b, HealthServiceTimeScope s) { return m == HealthMetricStepCount ? 7000 : 27000; }
 
 #define K(n) uint32_t MESSAGE_KEY_##n = __COUNTER__ + 1;
@@ -91,7 +91,7 @@ static void sample(void) {
   s_data.elev = 42; s_data.elev_gain = 0; s_data.elev_time = t;
   for (int i = 0; i < 8; i++) { s_data.tide_t[i] = t - 8 * 3600 + i * 22350; s_tide_cm[i] = i & 1 ? 40 : 320; }
   s_wx.h_start = t - t % 3600; s_wx.hi10 = 210; s_wx.lo10 = 140; s_wx.hum = 60;
-  for (int i = 0; i < 48; i++) { s_wx.h_temp[i] = 20 - abs(i % 24 - 4) / 3; s_wx.h_rain[i] = i > 8 && i < 15 ? 60 : 5; }
+  for (int i = 0; i < 48; i++) { s_wx.h_temp[i] = 2 * (20 - abs(i % 24 - 4) / 3); s_wx.h_rain[i] = i > 8 && i < 15 ? 60 : 5; }
   uint8_t g[CLOUD_W * CLOUD_H];   // made-up weather systems
   for (int y = 0; y < CLOUD_H; y++) for (int x = 0; x < CLOUD_W; x++) {
     double v = sin(x * .55 + y * .9) + sin(x * .23 - y * .6 + 1) + sin(y * 1.1 + x * .11 + 2);
@@ -118,11 +118,12 @@ static void settings_in(void) {
     if (!k) continue;
     Tuple *t = &s_tuple[k].t;
     t->key = k; s_got[k] = true;
-    if (*e == 'b') {
+    if (*e == 'b' || *e == 'c') {   // b: bytes, c: the letters of a text
       int n = 0;
       char *q = e;
-      while ((*q == 'b' || *q == ',') && n < 40) t->value->data[n++] = strtol(q + 1, &q, 10);
-      t->type = TUPLE_BYTE_ARRAY; t->length = n;
+      while ((*q == 'b' || *q == 'c' || *q == ',') && n < 40) t->value->data[n++] = strtol(q + 1, &q, 10);
+      t->value->data[n] = 0;
+      t->type = *e == 'c' ? TUPLE_CSTRING : TUPLE_BYTE_ARRAY; t->length = n;
     } else { t->type = TUPLE_INT; t->length = 4; t->value->int32 = atoi(e); }
   }
   s_set = DEFAULT_SETTINGS;

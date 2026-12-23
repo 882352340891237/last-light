@@ -130,10 +130,19 @@ function sampleAltitude() {
     { timeout: 15000, maximumAge: 5 * 60 * 1000 });
 }
 
+// A typed latitude or longitude in degrees. Takes a decimal comma ("51,48") and N, S, E or W ("0.01 W") as
+// well as a plain number; NaN for anything else, so a half-read number never puts you in the wrong place.
+function coordinate(v) {
+  var m = /^([-+\u2212]?)(\d+(?:[.,]\d*)?)\s*\u00b0?\s*([NSEW]?)$/i.exec(String(v).trim());
+  if (!m) return NaN;
+  return parseFloat(m[2].replace(',', '.')) * ((m[1] && m[1] !== '+') || /[SW]/i.test(m[3]) ? -1 : 1);
+}
+
+var locTries = 0;
 function withLocation(cb) {
   var s = settings();
   if (String(s.LOC_MODE) === '1' && s.LOC_LAT !== undefined && s.LOC_LAT !== '' && s.LOC_LON !== '') {
-    var la = parseFloat(s.LOC_LAT), lo = parseFloat(s.LOC_LON);
+    var la = coordinate(s.LOC_LAT), lo = coordinate(s.LOC_LON);
     if (isFinite(la) && isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180) { cb(la, lo); return; }
     log('manual location out of range, using the phone');
   }
@@ -144,7 +153,12 @@ function withLocation(cb) {
   }, function () {
     var last = null;
     try { last = JSON.parse(localStorage.getItem('lastpos')); } catch (e) {}
-    if (last) cb(last[0], last[1]); else { log('no location'); refreshing = false; }
+    if (last) { cb(last[0], last[1]); return; }
+    log('no location');
+    refreshing = false;
+    // A new install may still be waiting for the location permission: ask again in 1, 2, 4 ... 32 minutes,
+    // rather than leaving the sun, moon and tides blank until the next hourly refresh.
+    if (locTries < 6) setTimeout(function () { refreshAll(true); }, 60000 * Math.pow(2, locTries++));
   }, { timeout: 15000, maximumAge: 10 * 60 * 1000 });
 }
 
@@ -564,7 +578,7 @@ function onWeather(env) {
   if (hi !== null) msg.WX_HI = Math.round(hi * 10);
   if (lo !== null) msg.WX_LO = Math.round(lo * 10);
   var hum = num(p.humidity); if (hum) msg.WX_HUM = Math.round(hum.value);
-  // hourly: 48 temperatures (deg C) and chances of rain from the series start (local midnight)
+  // hourly: 48 temperatures (half degrees C) and chances of rain from the series start (local midnight)
   try {
     var ht = p.hourly_temperature && p.hourly_temperature.series, hr = p.hourly_precipitation && p.hourly_precipitation.series;
     if (ht && ht.numericValue && Array.isArray(ht.numericValue.values) && isFinite(ht.start)) {
@@ -572,7 +586,7 @@ function onWeather(env) {
       for (var i = 0; i < 48; i++) {
         var v = ht.numericValue.values[i];
         if (v === null || v === undefined || !isFinite(v)) temps.push(128);
-        else { var cdeg = unit === '°F' ? (v - 32) * 5 / 9 : v; temps.push(Math.max(-127, Math.min(127, Math.round(cdeg))) & 255); }
+        else { var cdeg = unit === '°F' ? (v - 32) * 5 / 9 : v; temps.push(Math.max(-127, Math.min(127, Math.round(cdeg * 2))) & 255); }
         var rv = hr && hr.numericValue && hr.numericValue.values && hr.numericValue.values[i];
         rains.push(rv === null || rv === undefined || !isFinite(rv) ? 255 : Math.max(0, Math.min(100, Math.round(rv))));
       }
@@ -875,8 +889,16 @@ function checkSchedule() {
     var here = isFinite(lastLat) ? [lastLat, lastLon] : null, seaKm = NaN, cache = null;
     try { cache = JSON.parse(localStorage.getItem(TIDE_KEY)); } catch (e) {}
     if (here && cache && cache.sea) seaKm = distKm(here[0], here[1], cache.sea[0], cache.sea[1]);
-    var out = presets.tick(settings(), new Date(), here, seaKm, distKm);
-    if (out) { saveSettings(out); log('schedule: preset ' + out.PRESET_ACTIVE); sendSettings(); }
+    var old = settings(), out = presets.tick(old, new Date(), here, seaKm, distKm);
+    if (out) {
+      // A preset saved before a setting existed doesn't hold it: send the default, or the watch would keep the old preset's.
+      clayConfig.forEach(function (sec) {
+        (sec.items || []).forEach(function (i) { var k = i.messageKey; if (k && out[k] === undefined && old[k] !== undefined) out[k] = i.defaultValue; });
+      });
+      saveSettings(out);
+      log('schedule: preset ' + out.PRESET_ACTIVE);
+      sendSettings();
+    }
   } catch (e) { log('schedule: ' + e); }
 }
 

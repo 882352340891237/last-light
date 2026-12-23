@@ -132,7 +132,7 @@ typedef struct { uint8_t n; WorldCity c[CASIO_MAX]; } Casio;
 _Static_assert(sizeof(World) <= PERSIST_DATA_MAX_LENGTH, "World must fit one persist key");
 static World s_world;
 // hourly forecast from the phone's weather plugin
-typedef struct { int32_t h_start; int8_t h_temp[48]; uint8_t h_rain[48]; int16_t hi10, lo10; int8_t hum; } Wx;
+typedef struct { int32_t h_start; int8_t h_temp[48] /* half degrees C, -128 unknown */; uint8_t h_rain[48]; int16_t hi10, lo10; int8_t hum; } Wx;
 static Wx s_wx = {.hi10 = INT16_MIN, .lo10 = INT16_MIN, .hum = -1};
 static int16_t s_tide_cm[28];      // tide heights in cm (INT16_MIN unknown), same order as tide_t
 static bool s_test_hold_tides;     // emulator tests only: keep injected tides
@@ -146,7 +146,7 @@ typedef struct {
   int32_t rate_pct_per_day_x10;            // last good estimate
 } BatLog;
 
-enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_WX = 6, K_TIDE_CM = 7, K_SETLEN = 8, K_EXTRA = 9, K_CLOCKS = 10, K_CASIO_N = 19, K_CASIO0 = 20, K_LAUNCH = 30 };
+enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_WX_OLD = 6 /* whole degrees */, K_TIDE_CM = 7, K_SETLEN = 8, K_EXTRA = 9, K_CLOCKS = 10, K_WX = 11, K_CASIO_N = 19, K_CASIO0 = 20, K_LAUNCH = 30 };
 // bytes of Settings that hold settings (the last field's end, not the padded size); update with each new field
 #define SETTINGS_LEN ((int)(offsetof(Settings, face_ink) + 1))
 #define DATA_VERSION 1
@@ -676,12 +676,12 @@ static void wind_arrow(int x, int cap, int from_deg, uint8_t c) {
     }
 }
 
-// temperatures arrive in tenths of °C, the hourly graph in whole °C; wind in km/h
+// temperatures arrive in tenths of °C, the hourly graph in half °C (so whole °F come back exactly); wind in km/h
 static int rdiv10(int v) { return (v >= 0 ? v + 5 : v - 5) / 10; }
 static int tdeg(int t10) { return s_set.units ? rdiv10(t10 * 9 / 5 + 320) : rdiv10(t10); }
-static int cdeg(int c) { return s_set.units ? rdiv10(c * 18 + 320) : c; }
+static int cdeg(int c2) { return s_set.units ? rdiv10(c2 * 9 + 320) : rdiv10(c2 * 5); }
 static int wind_u(void) { return s_set.wind_unit ? s_set.wind_unit : s_set.units ? 2 : 1; }   // 1 km/h, 2 mph, 3 knots, 4 m/s
-static int wspd(int kmh) { int u = wind_u(); return u == 2 ? (kmh * 10 + 8) / 16 : u == 3 ? (kmh * 100 + 92) / 185 : u == 4 ? (kmh * 10 + 18) / 36 : kmh; }
+static int wspd(int kmh) { int u = wind_u(); return u == 2 ? (kmh * 100000 + 80467) / 160934 : u == 3 ? (kmh * 1000 + 926) / 1852 : u == 4 ? (kmh * 10 + 18) / 36 : kmh; }
 static const char *wind_unit_name(void) { static const char *const N[] = {"", "km/h", "mph", "kn", "m/s"}; return N[wind_u()]; }
 
 // Rain likely soon: 50 % or more in any of the next three hours of the hourly forecast.
@@ -782,6 +782,8 @@ static bool countdown_on(int y, int mon, int d) { return s_set.cd_date && s_set.
 // The next holiday from today (today included): its name and the day.
 static const char *next_holiday(time_t *when) {
   time_t now = time(NULL);
+  struct tm d = *localtime(&now);
+  now = day_noon(d.tm_year + 1900, d.tm_mon + 1, d.tm_mday);   // from noon, so a 23-hour day can't skip a date (Easter can be one)
   for (int k = 0; k < 370; k++) {
     time_t t = now + (time_t)k * 86400;
     struct tm *q = localtime(&t);
@@ -900,6 +902,11 @@ static void draw_tide_row(int cap) {
       {.p = {SPACE(9)}, .n = 1},
     };
     bool ar = s_data.tide_brg >= 0;
+    // big tides in feet are wide: the arrow goes first, then the unit
+    #define TOO_WIDE (item_w_q(&g[0]) + item_w_q(&g[1]) + (ar ? 9 * 4 : 0) > (R - P) * 4)
+    if (TOO_WIDE) ar = false;
+    if (TOO_WIDE) for (int i = 0; i < 2; i++) hts[i][strcspn(hts[i], "mf")] = 0;
+    #undef TOO_WIDE
     draw_row(cap, g, ar ? 3 : 2);
     if (ar) wind_arrow(R - 8, cap, (s_data.tide_brg + 180) % 360, col);
     return;
@@ -980,11 +987,20 @@ static void health_refresh(void) {
   s_hc.steps = (int32_t)health_service_sum_today(HealthMetricStepCount);
   s_hc.steps_avg = (int32_t)health_service_sum_averaged(HealthMetricStepCount, start, start + SECONDS_PER_DAY,
                                                         HealthServiceTimeScopeDailyWeekdayOrWeekend);
-  // last night = 18:00 yesterday to noon today, so sleep started this evening isn't added to it
-  time_t end = start + 12 * 3600;
-  s_hc.sleep = (int32_t)health_service_sum(HealthMetricSleepSeconds, start - 6 * 3600, now < end ? now : end);
-  s_hc.sleep_avg = (int32_t)health_service_sum_averaged(HealthMetricSleepSeconds, start - 6 * 3600, end,
-                                                        HealthServiceTimeScopeDaily);
+  // Last night is the day's own total: the system counts a night towards the day you wake up. A sum over any
+  // other hours is no good, because the system spreads each day's total evenly over that day.
+  s_hc.sleep = (int32_t)health_service_sum_today(HealthMetricSleepSeconds);
+  // Its own average of the sleep comes out wrong or even negative, so average the last week's totals here, once a day.
+  static time_t avg_day;
+  if (avg_day != start) {
+    int32_t sum = 0, days = 0;
+    for (int k = 1; k <= 7; k++) {
+      int32_t v = (int32_t)health_service_sum(HealthMetricSleepSeconds, start - k * SECONDS_PER_DAY, start - (k - 1) * SECONDS_PER_DAY);
+      if (v > 0) { sum += v; days++; }
+    }
+    s_hc.sleep_avg = days ? sum / days : 0;
+    avg_day = start;
+  }
   s_hc.at = now; s_hc.dirty = false;
 }
 
@@ -1326,7 +1342,7 @@ static void wx_graph(int x0, int x1, int top, int bot, bool labels, bool stale) 
   }
   if (tmax < tmin) return;
   int lo = tmin, hi = tmax;
-  if (hi - lo < 4) { int m = (hi + lo) / 2; lo = m - 2; hi = m + 2; }
+  if (hi - lo < 8) { int m = (hi + lo) / 2; lo = m - 4; hi = m + 4; }   // at least 4 degrees tall
   int px = -1, py = 0, inset = labels ? 6 : 1;
   for (int i = 0; i < n && i0 + i < 48; i++) {
     int8_t v = s_wx.h_temp[i0 + i];
@@ -2368,10 +2384,7 @@ static void draw_world_view(void) {
     gfx_text(FONT_DATE, 195 * 4 - wr, y + BOX_DATE_Y, dr, C_BLACK);
   }
   box_paint(BIG_H - 1);
-  struct tm *lt = localtime(&now);
-  int local_min = lt->tm_hour * 60 + lt->tm_min, city_min = g.tm_hour * 60 + g.tm_min;
-  int dd = g.tm_mday != lt->tm_mday ? (city_min < local_min ? 1 : -1) : 0;   // a day ahead or behind
-  int diff = city_min - local_min + dd * 1440;
+  int diff = off - (int)(localtime(&now)->tm_gmtoff / 60);
   char b[24], d2[12];
   if (abs(diff) % 60) snprintf(d2, sizeof d2, "%s%d:%02d", diff >= 0 ? "+" : "-", abs(diff) / 60, abs(diff) % 60);
   else snprintf(d2, sizeof d2, "%s%dh", diff >= 0 ? "+" : "-", abs(diff) / 60);
@@ -2566,7 +2579,8 @@ static void draw_weather_view(void) {
     if (v > tmax) tmax = v;
   }
   if (tmax < tmin) { gfx_text(FONT_ROW, P * 4, 180, "No hourly data yet", C_LGREY); return; }
-  if (tmax - tmin < 4) { tmax += 2; tmin -= 2; }
+  int glo = tmin, ghi = tmax;
+  if (ghi - glo < 8) { ghi += 4; glo -= 4; }   // a flat day keeps a flat line; the labels still show the real high and low
   int w = gx1 - gx0, prevx = -1, prevy = 0;
   for (int i = 0; i < n && i0 + i < 48; i++) {
     int x = gx0 + i * w / (n - 1);
@@ -2579,7 +2593,7 @@ static void draw_weather_view(void) {
   for (int i = 0; i < n && i0 + i < 48; i++) {
     int8_t v = s_wx.h_temp[i0 + i];
     if (v == -128) { prevx = -1; continue; }
-    int x = gx0 + i * w / (n - 1), y = gb - 6 - (v - tmin) * (gb - gt - 12) / (tmax - tmin);
+    int x = gx0 + i * w / (n - 1), y = gb - 6 - (v - glo) * (gb - gt - 12) / (ghi - glo);
     if (prevx >= 0) { gfx_line(prevx, prevy, x, y, C_ORANGE); gfx_line(prevx, prevy + 1, x, y + 1, C_ORANGE); }
     prevx = x; prevy = y;
   }
@@ -2829,6 +2843,9 @@ typedef struct {
 } Clocks;
 static Clocks s_clk = {.wake = -1, .tm_set = 300, .tm_left = 300};
 static void open_view(int a);
+static void view_keep(void);
+static uint32_t view_ms(void);
+static time_t s_used_at;   // when a view was last opened or used
 static void app_quit_kick(void);
 static AppTimer *s_clk_tick, *s_tm_timer;
 static int64_t now_ms(void) { time_t t; uint16_t ms; time_ms(&t, &ms); return (int64_t)t * 1000 + ms; }
@@ -2851,15 +2868,17 @@ static void timer_done(void) {
 }
 static void tm_fire(void *ctx) { s_tm_timer = NULL; if (s_clk.tm_end) timer_done(); if (s_canvas) layer_mark_dirty(s_canvas); }
 static void clocks_tick(void *ctx);
-static void clocks_keep_ticking(void) {   // once a second while either screen shows something moving
+static void clocks_keep_ticking(void) {   // while either screen shows something moving
   bool moving = (s_view == A_STOPWATCH && s_clk.sw_start) || (s_view == A_TIMER && s_clk.tm_end);
-  if (moving && !s_clk_tick) s_clk_tick = app_timer_register(s_view == A_STOPWATCH ? 100 : 1000, clocks_tick, NULL);
+  // The stopwatch shows tenths, so ten times a second while you're using it, then once a second to save the battery.
+  bool tenths = s_view == A_STOPWATCH && time(NULL) - s_used_at < (time_t)(view_ms() / 1000);
+  if (moving && !s_clk_tick) s_clk_tick = app_timer_register(tenths ? 100 : 1000, clocks_tick, NULL);
 }
 static void clocks_tick(void *ctx) {
   s_clk_tick = NULL;
   if (s_view != A_STOPWATCH && s_view != A_TIMER) return;
   app_quit_kick();                 // the app stays open while you watch it
-  open_view(s_view);               // keeps the screen from timing out, and redraws
+  view_keep();                     // keeps the screen from timing out, and redraws
   clocks_keep_ticking();
 }
 static void timer_start(void) {
@@ -3323,6 +3342,7 @@ static void load_state(void) {
     persist_read_data(K_CASIO0 + k, &s_casio.c[k * CASIO_CHUNK], cnt * sizeof(WorldCity));
   }
   casio_index();
+  if (persist_exists(K_WX_OLD)) persist_delete(K_WX_OLD);
   if (persist_get_size(K_WX) == (int)sizeof s_wx) persist_read_data(K_WX, &s_wx, sizeof s_wx);
   sanitise_settings();
   sanitise_weather();
@@ -3385,12 +3405,23 @@ static void show_calendar(void) {
   else s_cal_timer = app_timer_register(s_set.compass_secs * 1000, cal_off, NULL);
   layer_mark_dirty(s_canvas);
 }
+// The backlight stays on for as long as a view normally does after your last touch, button or flick. A screen
+// that stays open longer (the app's first screen, a running stopwatch or timer) doesn't keep it on.
+static AppTimer *s_light_timer;
+static void light_done(void *ctx) { s_light_timer = NULL; light_enable(false); }   // hand it back to the system
+static uint32_t view_ms(void) { return (s_set.view_secs ? s_set.view_secs : 60) * 1000; }
+static void view_used(void) {
+  s_used_at = time(NULL);
+  if (!s_set.view_light) return;
+  light_enable(true);
+  if (s_light_timer) app_timer_reschedule(s_light_timer, view_ms()); else s_light_timer = app_timer_register(view_ms(), light_done, NULL);
+}
 static void view_off(void *ctx) {
   s_view_timer = NULL;
   if (TURNS(s_view)) { guide_set(false, false); if (!s_compass_on) compass_service_unsubscribe(); }
   sm_accel(false);
   s_view = A_NONE;
-  light_enable(false);   // hand the backlight back to the system
+  if (s_light_timer) { app_timer_cancel(s_light_timer); light_done(NULL); }
   layer_mark_dirty(s_canvas);
 }
 // Close what is open now, instead of waiting for its timer.
@@ -3469,7 +3500,7 @@ static void chime(struct tm *t) {
     case 2: if (t->tm_min == 0) vibes_enqueue_custom_pattern(two); break;
     case 3:
       if (t->tm_min == 0) {
-        static uint32_t seg[23];
+        static uint32_t seg[24];   // twelve buzzes and their pauses
         int h = t->tm_hour % 12 ? t->tm_hour % 12 : 12, n = 0;
         for (int i = 0; i < h; i++) { seg[n++] = bz_on(120); seg[n++] = bz_off(300); }
         VibePattern p = {.durations = seg, .num_segments = n - 1};
@@ -3480,6 +3511,10 @@ static void chime(struct tm *t) {
   }
 }
 
+static void view_keep(void) {   // starts the open view's time again, and redraws it
+  if (s_view_timer) app_timer_reschedule(s_view_timer, view_ms()); else s_view_timer = app_timer_register(view_ms(), view_off, NULL);
+  layer_mark_dirty(s_canvas);
+}
 static void open_view(int a) {
   if (a == A_ROTATE) { a = rotate_next(); if (a == A_NONE) { close_all(); return; } }
   if (a == A_WEEKS || a == A_COMPASS) {   // these two draw on the face, so leave any full-screen view first
@@ -3503,10 +3538,8 @@ static void open_view(int a) {
   else if (s_view == A_BIGCOMPASS && a == A_SKYMAP) guide_set(false, false);
   sm_accel(a == A_SKYMAP);
   s_view = a;
-  uint32_t ms = (s_set.view_secs ? s_set.view_secs : 60) * 1000;
-  if (s_set.view_light) light_enable(true);
-  if (s_view_timer) app_timer_reschedule(s_view_timer, ms); else s_view_timer = app_timer_register(ms, view_off, NULL);
-  layer_mark_dirty(s_canvas);
+  view_used();
+  view_keep();
   clocks_keep_ticking();
 }
 // Companion app: close back to the face after a while with no touch, flick or button (setting).
@@ -3587,8 +3620,7 @@ static void apply_inputs(void) {
   bool want_tap = s_set.flick[0] != 0, want_touch = (any || LL_APP) && touch_service_is_enabled();
   if (want_tap != tap_on) { if (want_tap) accel_tap_service_subscribe(tap_handler); else accel_tap_service_unsubscribe(); tap_on = want_tap; }
   if (want_touch != touch_on) { if (want_touch) touch_service_subscribe(touch_handler, NULL); else touch_service_unsubscribe(); touch_on = want_touch; }
-  if (!want_touch && !LL_APP) close_view();
-  if (!want_tap && !want_touch) close_compass();
+  if (!want_tap && !want_touch) { close_view(); close_compass(); }
 }
 
 // ---------------------------------------------------------------- phone messages
@@ -3741,7 +3773,9 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   if (la && lo) {
     int32_t a = tint(la), b = tint(lo);
     if (a >= -900000 && a <= 900000 && b >= -1800000 && b <= 1800000) {   // ignore anything off the globe
+      bool moved = !s_data.have_loc || abs(a - s_data.lat_e4) > 100 || abs(b - s_data.lon_e4) > 100;
       s_data.lat_e4 = a; s_data.lon_e4 = b; s_data.have_loc = 1; data = true;
+      if (moved && s_sky.at) s_sky.at -= 600;   // solar noon and the fishing times are for the old place: work them out again
     }
   }
   if ((t = dict_find(it, MESSAGE_KEY_WX_TIME))) {
@@ -3825,7 +3859,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   if ((t = dict_find(it, MESSAGE_KEY_WX_LO))) s_wx.lo10 = clampi(tint(t), -900, 700, INT16_MIN);
   if ((t = dict_find(it, MESSAGE_KEY_WX_HUM))) s_wx.hum = clampi(tint(t), -1, 100, -1);
   if ((t = dict_find(it, MESSAGE_KEY_WX_HOURLY)) && t->type == TUPLE_BYTE_ARRAY && t->length >= 4) {
-    // start (int32, UTC), then up to 48 x (temperature int8 deg C, -128 unknown) and 48 x (rain % uint8, 255 unknown)
+    // start (int32, UTC), then up to 48 x (temperature int8 half degrees C, -128 unknown) and 48 x (rain % uint8, 255 unknown)
     memcpy(&s_wx.h_start, t->value->data, 4);
     int n = (t->length - 4) / 2;
     if (n > 48) n = 48;

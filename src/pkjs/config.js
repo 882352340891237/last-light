@@ -57,7 +57,7 @@ var CONFIG = [
         options: [{ label: 'The other battery (phone or watch; Android only for the phone)', value: '0' }, { label: 'Steps', value: '1' }, { label: 'Second time (globe)', value: '2' }, { label: 'Temperature', value: '3' }, { label: 'Next sunrise or sunset', value: '4' }, { label: 'Sunrise', value: '12' }, { label: 'Sunset', value: '13' }, { label: 'Daylight left (or time to sunrise)', value: '11' }, { label: 'UV index', value: '6' }, { label: 'Wind', value: '7' }, { label: 'Chance of rain', value: '8' }, { label: 'Next tide', value: '9' }, { label: 'Last night\'s sleep', value: '10' }, { label: 'Nothing', value: '5' }] },
       { type: 'toggle', messageKey: 'TIDE_GRAPH', label: 'Tide row: small tide curve instead of wave icons', defaultValue: true },
       { type: 'toggle', messageKey: 'TIDE_HTS', label: 'Tide row: show each tide\'s height', defaultValue: false,
-        description: 'Shows the height after each time (in metres or feet) in place of the curve or icons, where the tide source gives heights.' },
+        description: 'Shows the height after each time (in metres or feet) in place of the curve or icons, where the tide source gives heights. Open-Meteo and the Irish service measure from about mean sea level, so low tides can be below zero; the others use the zero of printed tide tables.' },
       { type: 'select', messageKey: 'ICON_STYLE', label: 'Icon style', defaultValue: '0',
         description: '3D icons are lit from where the sun is on the map.',
         options: [{ label: '3D', value: '0' }, { label: 'Flat', value: '1' }] },
@@ -207,7 +207,7 @@ var CONFIG = [
       { type: 'select', messageKey: 'APP_START', label: 'The app opens on', defaultValue: '2', description: 'These are the app\'s own settings. The watchface has its own page.',
         options: [{ label: 'The face', value: '0' }].concat(ACTIONS.filter(function (a) { return a.value !== '0'; })) },
       { type: 'select', messageKey: 'APP_QUIT', label: 'The app closes back to the face after', defaultValue: '30',
-        options: [{ label: '15 seconds', value: '15' }, { label: '30 seconds', value: '30' }, { label: '1 minute', value: '60' }, { label: '2 minutes', value: '120' }, { label: '4 minutes', value: '240' }, { label: 'Never', value: '0' }],
+        options: [{ label: '15 seconds', value: '15' }, { label: '30 seconds', value: '30' }, { label: '1 minute', value: '60' }, { label: '2 minutes', value: '120' }, { label: '4 minutes', value: '240' }, { label: 'Never (uses more battery)', value: '0' }],
         description: 'Counted from your last touch, flick or button press.' },
       { type: 'select', messageKey: 'G_TAPMAP', label: 'Tap the map', defaultValue: '3', options: ACTIONS },
       { type: 'select', messageKey: 'G_TAPTIME', label: 'Tap the time', defaultValue: '0', options: ACTIONS },
@@ -264,7 +264,7 @@ var CONFIG = [
       { type: 'input', messageKey: 'PRESET_NAME2', label: 'Name of preset 2', defaultValue: 'Work' },
       { type: 'input', messageKey: 'PRESET_NAME3', label: 'Name of preset 3', defaultValue: 'Travel' },
       { type: 'input', messageKey: 'PRESET_NAME4', label: 'Name of preset 4', defaultValue: 'Beach' },
-      { type: 'toggle', messageKey: 'SCHED_ON', label: 'Switch presets on a schedule', description: 'Checked every minute while your phone is connected. A preset you pick by hand stays until the schedule next changes.', defaultValue: false },
+      { type: 'toggle', messageKey: 'SCHED_ON', label: 'Switch presets on a schedule', description: 'Checked every minute while your phone is connected. When a rule ends and no other matches, the preset from before it comes back. A preset you pick by hand stays until the schedule next changes.', defaultValue: false },
       { type: 'select', messageKey: 'R1_WHEN', label: 'Rule 1: when', defaultValue: '2', options: WHEN },
       { type: 'select', messageKey: 'R1_PRESET', label: 'Rule 1: use preset', defaultValue: '2', options: PRESETS },
       { type: 'input', messageKey: 'R1_FROM', label: 'Rule 1: from', defaultValue: '08:30', attributes: { type: 'time' } },
@@ -294,7 +294,8 @@ var CONFIG = [
       { type: 'input', messageKey: 'LOC_LAT', label: 'Manual latitude', defaultValue: '',
         attributes: { placeholder: 'e.g. 51.48', type: 'text' } },
       { type: 'input', messageKey: 'LOC_LON', label: 'Manual longitude', defaultValue: '',
-        attributes: { placeholder: 'e.g. -0.01', type: 'text' } }
+        attributes: { placeholder: 'e.g. -0.01', type: 'text' },
+        description: 'In degrees. South and west are negative, or add S or W. If either can\'t be read, the phone\'s location is used.' }
     ]
   },
   {

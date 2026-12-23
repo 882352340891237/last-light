@@ -6,6 +6,19 @@ Versions 0.5.1, 0.5.4, 0.8.9 and 0.8.10 went to the Pebble store. The ones betwe
 
 ## v0.8.11 (not released yet)
 
+- **Sleep was wrong for much of the day.** Last night's sleep shrank as the day went on (7h30 showed as 5h37 by late afternoon) or had part of the night before added to it. It's now the same total as the watch's own health screen, and the average is of your last seven nights.
+- **The backlight could stay on for ever** in the app, with "closes back to the face after: Never" or a running stopwatch or timer. It now goes off after the time a view stays open, counted from your last touch, button or flick. The stopwatch redraws once a second after that.
+- US units: about four in ten temperatures in the hourly forecast were 1°F out, and winds above about 37 mph often showed 1 mph too much.
+- Tide row with heights: long times and heights ("10.5ft") no longer run into the next tide. The arrow makes way first, then the unit.
+- World time: a place more than 24 hours from yours (Hawaii and Kiritimati) shows the right difference.
+- Weather screen: on a day with little change, the high and low beside the graph were 2° too far apart each way.
+- Sky: solar noon and fishing times are worked out again as soon as you move or your first location arrives, not up to ten minutes later.
+- Easter could be skipped as the next holiday late on the evening before the clocks change.
+- A new install asks for your location again after a minute if it wasn't allowed yet, not after an hour.
+- Typed locations can use a decimal comma or N, S, E and W ("51,48" was read as 51, and "0.01 W" as east). Anything unreadable uses the phone's location.
+- Preset schedule: when a rule ends and no other matches, the preset from before it comes back. It used to stay on the rule's preset.
+- The settings page's preview shows your countdown.
+- An open view on the watchface no longer closes when the phone sends its settings.
 - **Privacy text corrected.** The settings page said the phone sends your rounded location to Open-Meteo once a day. It's about once an hour, for the sea, air pressure, rain and air quality.
 - **Air pressure in inHg and mmHg was ten times too small** (3.08 instead of 30.80).
 - When a download fails, rain, pressure, sea and air quality no longer show old numbers as new, and rain no longer says "dry 6h+" when it isn't known.
