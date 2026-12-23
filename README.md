@@ -43,7 +43,7 @@ Two programs, same code. Use either or both.
 | Only here | Chimes | App grid, stopwatch and timer |
 | In the store as | [Last Light](https://apps.repebble.com/dfbc05f2b2034286945d1d53) | [Last Light App Version](https://apps.repebble.com/11b9ed73c27f43b9b7a83ef7) |
 
-To use both, wear the watchface and give the app a short press of a button: on the watch, go to Settings > Quick Launch, pick Tap Up or Tap Down, and choose Last Light App. That press then opens the app on the compass, and it goes back to the face after 30 seconds. Tap Up and Tap Down normally open Health and the Timeline, so pick the one you use less, or use a Hold button instead. The screen it opens on and the 30 seconds can be changed in the app's settings.
+To use both: wear the Last Light watchface, and press Up or Down once to open the app on the compass. After 30 seconds it goes back to your watchface. To set it up on the watch: Settings > Quick Launch > Tap Up or Tap Down > Last Light App. You can change the opening screen and the time in the app's settings.
 
 Pebble only gives touch to apps. If that changes, taps and swipes will work on the watchface too.
 
