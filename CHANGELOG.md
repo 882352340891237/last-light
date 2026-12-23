@@ -71,6 +71,10 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - The world time screen opens on a city in your own time zone.
 - In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
 
+## v0.8.10 (23 December 2026)
+
+- Settings page: an opened section has a lighter background, so it's easy to see where it ends and the next one starts.
+
 ## v0.8.9 (23 December 2026)
 
 Store release of everything since 0.5.4 (see the 0.6.0 to 0.8.9 entries for the details), for both the watchface and the app version.
