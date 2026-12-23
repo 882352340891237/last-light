@@ -101,6 +101,8 @@ typedef struct {
   uint8_t buzz_speed;     // gaps between buzzes: 0 normal, 1 slow, 2 fast
   uint8_t chime_tune;     // 0 off, 1 Westminster on the hour, 2 Westminster quarters, 3 cuckoo, 4 two beeps
   uint8_t chime_vol;      // speaker volume, 10-100
+  uint8_t face_col;       // rows and top left background: 0 black, 1 as the time box, 2.. the time box colours (BOX_COL + 2)
+  uint8_t face_ink;       // their text: 0 automatic, then as BOX_INK
 } Settings;
 
 typedef struct {
@@ -146,7 +148,7 @@ typedef struct {
 
 enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_WX = 6, K_TIDE_CM = 7, K_SETLEN = 8, K_EXTRA = 9, K_CLOCKS = 10, K_CASIO_N = 19, K_CASIO0 = 20, K_LAUNCH = 30 };
 // bytes of Settings that hold settings (the last field's end, not the padded size); update with each new field
-#define SETTINGS_LEN ((int)(offsetof(Settings, chime_vol) + 1))
+#define SETTINGS_LEN ((int)(offsetof(Settings, face_ink) + 1))
 #define DATA_VERSION 1
 
 static const Settings DEFAULT_SETTINGS = {
@@ -570,9 +572,10 @@ static void box_bg(int y) {
 
 // Time box colour. The box is drawn black on white; this repaints its greys as a mix of the chosen ink and
 // paper, leaving coloured pixels and the black corners alone.
+static const uint8_t PAPERS[8] = {0xFF, 0xFE, 0xF9, 0xDE, 0xE9, 0xDB, 0xEA, 0xC0};   // the time box colours
+static const uint8_t INKS[8] = {0, 0xC0, 0xFF, 0xD5, 0xF0, 0xC3, 0xC4, 0xF8};   // 0 = automatic
 static uint8_t box_paper(void) {
-  static const uint8_t pal[8] = {0xFF, 0xFE, 0xF9, 0xDE, 0xE9, 0xDB, 0xEA, 0xC0};   // mint and sky blue: the paler greens and blues look white on the watch
-  uint8_t p = pal[s_set.box_col & 7];
+  uint8_t p = PAPERS[s_set.box_col & 7];
   if (s_set.box_sun && s_data.have_loc) {
     double lat = s_data.lat_e4 / 1e4, lon = s_data.lon_e4 / 1e4;
     double alt = a_asin(a_sin(lat) * a_sin(s_astro.sun_dec) + a_cos(lat) * a_cos(s_astro.sun_dec) * a_cos(lon - s_astro.sun_lon));
@@ -580,26 +583,58 @@ static uint8_t box_paper(void) {
   }
   return p;
 }
+// Repaints the greys in a rectangle as a mix of ink (for white) and paper (for black); colours stay as drawn.
+// skip: a rectangle left alone (x0, y0, x1, y1), or NULL.
+static void grey_paint(int x0, int y0, int x1, int y1, uint8_t paper, uint8_t ink, const int *skip, const int *skip2) {
+  for (int yy = y0; yy <= y1; yy++) for (int x = x0; x <= x1; x++) {
+    if (skip && x >= skip[0] && x <= skip[2] && yy >= skip[1] && yy <= skip[3]) continue;
+    if (skip2 && x >= skip2[0] && x <= skip2[2] && yy >= skip2[1] && yy <= skip2[3]) continue;
+    uint8_t c = gfx_get(x, yy), lv = c & 3;
+    if (((c >> 4) & 3) != lv || ((c >> 2) & 3) != lv) continue;   // a colour: leave it
+    uint8_t o = 0xC0;
+    for (int sh = 0; sh <= 4; sh += 2) {
+      int a = (paper >> sh) & 3, b = (ink >> sh) & 3;
+      o |= (uint8_t)((a * 3 + (b - a) * lv + 1) / 3) << sh;
+    }
+    gfx_pixel(x, yy, o);
+  }
+}
+static bool light(uint8_t c) { return ((c >> 4) & 3) + ((c >> 2) & 3) + (c & 3) >= 5; }
 static void box_paint(int y) {
   uint8_t paper = box_paper();
-  static const uint8_t inks[8] = {0, 0xC0, 0xFF, 0xD5, 0xF0, 0xC3, 0xC4, 0xF8};
-  uint8_t ink = inks[s_set.box_ink & 7];
+  uint8_t ink = INKS[s_set.box_ink & 7];
   if (!ink || ink == paper) ink = paper == 0xC0 ? 0xFF : 0xC0;   // auto, or a text colour that would vanish on this box
   if (paper == 0xFF && ink == 0xC0) return;   // black on white: as drawn
   static const uint8_t cut[4] = {3, 1, 1, 0};
   for (int yy = y + 1; yy <= y + BOX_H - 2; yy++) {
     int e = yy - (y + 1) < 4 ? cut[yy - (y + 1)] : y + BOX_H - 2 - yy < 4 ? cut[y + BOX_H - 2 - yy] : 0;
-    for (int x = e; x < W - e; x++) {
-      uint8_t c = gfx_get(x, yy), lv = c & 3;
-      if (((c >> 4) & 3) != lv || ((c >> 2) & 3) != lv) continue;   // a colour: leave it
-      uint8_t o = 0xC0;
-      for (int sh = 0; sh <= 4; sh += 2) {
-        int a = (ink >> sh) & 3, b = (paper >> sh) & 3;
-        o |= (uint8_t)((a * 3 + (b - a) * lv + 1) / 3) << sh;
-      }
-      gfx_pixel(x, yy, o);
-    }
+    grey_paint(e, yy, W - 1 - e, yy, ink, paper, NULL, NULL);   // the box is drawn black on white, so ink and paper swap
   }
+}
+// The rows and the top left: drawn white on black, then repainted in the chosen colours (setting FACE_COL).
+static void face_paint(const int *map) {
+  if (!s_set.face_col && !s_set.face_ink) return;
+  uint8_t paper = s_set.face_col == 1 ? box_paper() : s_set.face_col ? PAPERS[(s_set.face_col - 2) & 7] : 0xC0;
+  uint8_t ink = INKS[s_set.face_ink & 7];
+  if (!ink || ink == paper) ink = light(paper) ? 0xC0 : 0xFF;
+  int box[4] = {0, s_box_y, W - 1, s_box_y + BOX_H - 1};
+  if (!light(paper)) { grey_paint(0, 0, W - 1, 227, paper, ink, map, box); return; }
+  // On a light background, pale coloured pixels (the sun icons, peach and yellow) would fade into it, so
+  // the black next to them becomes an outline in the text colour. Rows are read before they're repainted.
+  static uint8_t prev[W], cur[W], next[W];
+  for (int x = 0; x < W; x++) { prev[x] = C_BLACK; cur[x] = gfx_get(x, 0); }
+  #define PALE(c) (((((c) >> 4) & 3) != ((c) & 3) || (((c) >> 2) & 3) != ((c) & 3)) && light(c))
+  for (int y = 0; y <= 227; y++) {
+    for (int x = 0; x < W; x++) next[x] = y < 227 ? gfx_get(x, y + 1) : C_BLACK;
+    grey_paint(0, y, W - 1, y, paper, ink, map, box);
+    for (int x = 0; x < W; x++) {
+      if (cur[x] != C_BLACK) continue;
+      if ((x >= map[0] && x <= map[2] && y >= map[1] && y <= map[3]) || (y >= box[1] && y <= box[3])) continue;
+      if ((x > 0 && PALE(cur[x - 1])) || (x < W - 1 && PALE(cur[x + 1])) || PALE(prev[x]) || PALE(next[x])) gfx_pixel(x, y, ink);
+    }
+    memcpy(prev, cur, W); memcpy(cur, next, W);
+  }
+  #undef PALE
 }
 
 static bool is_night(time_t now) {
@@ -1505,6 +1540,17 @@ static int s_sm_mode;
 #define SM_TOP 24   // ahead: 75 degrees up
 #define SM_SPAN 120 // ahead: degrees across
 static int s_sm_face;   // the way you face, degrees
+// Where a point would be in the current view, even below the horizon (for the moon's lit side).
+static void sm_proj(double alt, double az, double *x, double *y) {
+  if (s_sm_mode == SM_AHEAD) {
+    double da = a_fmod360(az - s_sm_face + 540) - 180;
+    *x = W / 2 + da * W / SM_SPAN; *y = SM_GY - alt * (SM_GY - SM_TOP) / 75;
+    return;
+  }
+  double r = SM_R * (90 - alt) / 90, t = az - s_sm_face, dx = r * a_sin(t), dy = r * a_cos(t);
+  if (s_sm_mode == SM_OVER) { dx = -dx; dy = -dy; }
+  *x = SM_CX + dx; *y = SM_CY + dy;
+}
 static bool sm_xy(double alt, double az, int *x, int *y) {
   if (s_sm_mode == SM_AHEAD) {
     double da = a_fmod360(az - s_sm_face + 540) - 180;
@@ -1649,11 +1695,30 @@ static void draw_skymap_view(void) {
     if (i == 6) gfx_line(x - r - 4, y + 2, x + r + 4, y - 2, 0xE9);   // Saturn's ring
     sm_disc(x, y, r + 1, C_BLACK); sm_disc(x, y, r, B[i].c);
     if (i == 5) gfx_hline(x - r + 1, x + r - 1, y, 0xE4);   // Jupiter's band
-    if (i == 1) {   // the moon's dark part, roughly: the side away from the sun
-      double lit = (1 - a_cos(as.moon_elong)) / 2;
-      int side = bx[0] >= x ? 1 : -1, cut = (int)((1 - 2 * lit) * r);
-      for (int dy = -r; dy <= r; dy++) for (int dx = -r; dx <= r; dx++)
-        if (dx * dx + dy * dy <= r * r + r && dx * -side > -cut) gfx_pixel(x + dx, y + dy, C_DGREY);
+    if (i == 1) {   // the moon's phase, tilted as in the real sky, with a curved edge
+      // The lit side faces the sun along the great circle through both (not a straight line on the chart,
+      // which the round projection bends): take a point 2 degrees from the moon towards the sun and see
+      // which way it lies from the moon in this view.
+      double salt, saz, malt, maz, mx2, my2, px2, py2;
+      sky_altaz(lat, lon, as.sun_dec, as.sun_lon, &salt, &saz);
+      sky_altaz(lat, lon, as.moon_dec, as.moon_lon, &malt, &maz);
+      double vm[3] = {a_cos(malt) * a_sin(maz), a_cos(malt) * a_cos(maz), a_sin(malt)};
+      double vs[3] = {a_cos(salt) * a_sin(saz), a_cos(salt) * a_cos(saz), a_sin(salt)};
+      double d = vm[0] * vs[0] + vm[1] * vs[1] + vm[2] * vs[2], vt[3], tl = 0;
+      for (int j = 0; j < 3; j++) { vt[j] = vs[j] - d * vm[j]; tl += vt[j] * vt[j]; }
+      tl = a_sqrt(tl);
+      double vp[3];
+      for (int j = 0; j < 3; j++) vp[j] = vm[j] * a_cos(2) + (tl > 1e-6 ? vt[j] / tl : 0) * a_sin(2);
+      sm_proj(malt, maz, &mx2, &my2);
+      sm_proj(a_asin(vp[2]), a_fmod360(a_atan2(vp[0], vp[1])), &px2, &py2);
+      double ux = px2 - mx2, uy = py2 - my2, ul = a_sqrt(ux * ux + uy * uy);
+      if (ul < 0.001) { ux = 1; uy = 0; } else { ux /= ul; uy /= ul; }
+      double k = 1 - 2 * (1 - a_cos(as.moon_elong)) / 2;   // where the edge crosses the middle line: 1 new, 0 half, -1 full
+      for (int dy = -r; dy <= r; dy++) for (int dx = -r; dx <= r; dx++) {
+        if (dx * dx + dy * dy > r * r + r) continue;
+        double u = dx * ux + dy * uy, v = -dx * uy + dy * ux, w = r * r - v * v;
+        if (u <= k * a_sqrt(w > 0 ? w : 0)) gfx_pixel(x + dx, y + dy, C_DGREY);
+      }
     }
   }
   // names: planets first so they always get room, then constellations, then the brightest stars
@@ -3204,6 +3269,12 @@ static void canvas_update(Layer *layer, GContext *ctx) {
     }
     draw_row_type(caps[i], r);
   }
+  {   // the rows and the top left in their own colours, leaving the map alone
+    int m[4];
+    if (s_set.big_map) { m[0] = 0; m[1] = s_block_y; m[2] = W - 1; m[3] = s_block_y + block_height() - 2; }
+    else { m[0] = MAP_X; m[1] = g_map_y; m[2] = W - 1; m[3] = g_map_y + MAP_H - 1; }
+    face_paint(m);
+  }
   if (s_compass_on) draw_compass();
   gfx_end();
   graphics_release_frame_buffer(ctx, fb);
@@ -3573,7 +3644,7 @@ static void sanitise_settings(void) {
   for (int i = 0; i < 8; i++) if (s_set.map_items[i] >= IT_N) s_set.map_items[i] = IT_NONE;
   s_set.pop_order = clampi(s_set.pop_order, 0, 5, 4); s_set.pop_style = clampi(s_set.pop_style, 0, 2, 1); s_set.pop_join = clampi(s_set.pop_join, 0, 1, 0); s_set.pop_box = clampi(s_set.pop_box, 0, 2, 0); if (s_set.pop_join) { s_set.pop_box = 2; s_set.pop_join = 0; }   // the old Join switch (saved on the watch) is now Box size: Joined
   s_set.pop_corner = clampi(s_set.pop_corner, 0, 1, 0); s_set.icon_style = clampi(s_set.icon_style, 0, 1, 0);
-  s_set.grey_labels = clampi(s_set.grey_labels, 0, 1, 0); s_set.box_col = clampi(s_set.box_col, 0, 7, 0); s_set.box_sun = clampi(s_set.box_sun, 0, 1, 0); s_set.box_ink = clampi(s_set.box_ink, 0, 7, 0); s_set.wzone = clampi(s_set.wzone, 0, 3, 3); s_set.tide_hts = clampi(s_set.tide_hts, 0, 1, 0); s_set.planets = clampi(s_set.planets, 0, 1, 0); s_set.health_chart = clampi(s_set.health_chart, 0, 1, 0); s_set.wind_unit = clampi(s_set.wind_unit, 0, 4, 0); s_set.press_unit = clampi(s_set.press_unit, 0, 3, 0); s_set.day_fmt = clampi(s_set.day_fmt, 0, 4, 0); s_set.buzz_len = clampi(s_set.buzz_len, 0, 2, 0); s_set.buzz_speed = clampi(s_set.buzz_speed, 0, 2, 0); s_set.chime_tune = clampi(s_set.chime_tune, 0, 4, 0); s_set.chime_vol = clampi(s_set.chime_vol, 10, 100, 50);
+  s_set.grey_labels = clampi(s_set.grey_labels, 0, 1, 0); s_set.box_col = clampi(s_set.box_col, 0, 7, 0); s_set.box_sun = clampi(s_set.box_sun, 0, 1, 0); s_set.box_ink = clampi(s_set.box_ink, 0, 7, 0); s_set.wzone = clampi(s_set.wzone, 0, 3, 3); s_set.tide_hts = clampi(s_set.tide_hts, 0, 1, 0); s_set.planets = clampi(s_set.planets, 0, 1, 0); s_set.health_chart = clampi(s_set.health_chart, 0, 1, 0); s_set.wind_unit = clampi(s_set.wind_unit, 0, 4, 0); s_set.press_unit = clampi(s_set.press_unit, 0, 3, 0); s_set.day_fmt = clampi(s_set.day_fmt, 0, 4, 0); s_set.buzz_len = clampi(s_set.buzz_len, 0, 2, 0); s_set.buzz_speed = clampi(s_set.buzz_speed, 0, 2, 0); s_set.chime_tune = clampi(s_set.chime_tune, 0, 4, 0); s_set.chime_vol = clampi(s_set.chime_vol, 10, 100, 50); s_set.face_col = clampi(s_set.face_col, 0, 9, 0); s_set.face_ink = clampi(s_set.face_ink, 0, 7, 0);
   for (int i = 0; i < 4; i++) if (s_set.corner[i] >= IT_N) s_set.corner[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (s_set.ocean[i] >= IT_N) s_set.ocean[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (!(s_set.wrows[i] < ROW_N || (s_set.wrows[i] >= WROW_CITY && s_set.wrows[i] <= WROW_DST))) s_set.wrows[i] = i == 1 ? WROW_DST : WROW_CITIES1;
@@ -3621,7 +3692,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   SET(FLICK1, flick[0]) SET(FLICK2, flick[1]) SET(FLICK3, flick[2]) SET(FLICK4, flick[3])
   SET(FEELS, feels) SET(CLOCK24, clock24) SET(VIBE_BT, vibe_bt) SET(SECOND_OFF, second_off) SET(SECOND_OFF2, second_off2) SET(SECOND_NEXT, second_next)
   SET(DATE_L, date_l) SET(DATE_R, date_r) SET(BIG_STATUS, big_status) SET(POP_ORDER, pop_order) SET(POP_STYLE, pop_style) SET(POP_JOIN, pop_join) SET(POP_BOX, pop_box) SET(POP_CORNER, pop_corner) SET(ICON_STYLE, icon_style) SET(BOX_COL, box_col) SET(BOX_SUN, box_sun) SET(BOX_INK, box_ink) SET(WZONE, wzone) SET(TIDE_HTS, tide_hts) SET(CD_DATE, cd_date) SET(GREY_LBL, grey_labels)
-  SET(STEP_GOAL, step_goal) SET(SLEEP_GOAL, sleep_goal) SET(HEALTH_CHART, health_chart) SET(WIND_UNIT, wind_unit) SET(PRESS_UNIT, press_unit) SET(DAY_FMT, day_fmt) SET(BUZZ_LEN, buzz_len) SET(BUZZ_SPEED, buzz_speed) SET(CHIME_TUNE, chime_tune) SET(CHIME_VOL, chime_vol)
+  SET(STEP_GOAL, step_goal) SET(SLEEP_GOAL, sleep_goal) SET(HEALTH_CHART, health_chart) SET(WIND_UNIT, wind_unit) SET(PRESS_UNIT, press_unit) SET(DAY_FMT, day_fmt) SET(BUZZ_LEN, buzz_len) SET(BUZZ_SPEED, buzz_speed) SET(CHIME_TUNE, chime_tune) SET(CHIME_VOL, chime_vol) SET(FACE_COL, face_col) SET(FACE_INK, face_ink)
 #undef SET
 #define SETM(key, field) if ((t = dict_find(it, MESSAGE_KEY_##key))) { s_set.field = tint(t); settings = map_changed = true; }
   SETM(UNITS, units) SETM(SUN_MID, sun_mid) SETM(HOUR_BUZZ, hour_buzz) SETM(STATUS_X, status_x) SETM(CROSS, cross) SETM(TLA, tla) SETM(TLB, tlb) SETM(APP_START, app_start) SETM(APP_QUIT, app_quit)

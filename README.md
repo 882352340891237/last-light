@@ -73,7 +73,7 @@ Almost everything can be changed on the settings page, which shows a live previe
 
 ### The time box
 
-Eight box colours and eight text colours, or let the box follow the sun: your colour by day, pale yellow in golden hour, black with white digits at night.
+Eight box colours and eight text colours, or let the box follow the sun: your colour by day, pale yellow in golden hour, black with white digits at night. The rows and the top-left area can have their own background and text colour too, or match the box.
 
 | <img src="docs/features/box-0.png" width="110"> | <img src="docs/features/box-1.png" width="110"> | <img src="docs/features/box-2.png" width="110"> | <img src="docs/features/box-3.png" width="110"> | <img src="docs/features/box-4.png" width="110"> | <img src="docs/features/box-5.png" width="110"> | <img src="docs/features/box-6.png" width="110"> | <img src="docs/features/box-7.png" width="110"> |
 |---|---|---|---|---|---|---|---|

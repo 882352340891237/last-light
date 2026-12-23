@@ -1,7 +1,7 @@
 {
   "name": "last-light",
   "author": "Last Light",
-  "version": "0.8.8",
+  "version": "0.8.9",
   "keywords": [
     "pebble-app"
   ],
@@ -234,7 +234,9 @@
       "BUZZ_LEN",
       "BUZZ_SPEED",
       "CHIME_TUNE",
-      "CHIME_VOL"
+      "CHIME_VOL",
+      "FACE_COL",
+      "FACE_INK"
     ],
     "resources": {
       "media": [

@@ -18,8 +18,8 @@ typedef struct __attribute__((packed)) {
 
 typedef struct {
   uint8_t n;
-  const Glyph *glyphs;
-  const uint8_t *data;
+  const Glyph *glyphs;   // in memory
+  uint32_t data;         // byte offset of the bitmaps in the fonts resource (they stay in flash)
 } Font;
 
 // icons.bin: a table of IconHdr, then pixels as Pebble 8-bit colours (ARGB2222, alpha 0 = transparent).
@@ -28,34 +28,47 @@ typedef struct __attribute__((packed)) {
   uint16_t off;
 } IconHdr;
 
-static uint8_t *s_font_blob;
+static uint8_t *s_font_blob;   // every font's glyph table, back to back
+static ResHandle s_font_res;
+static uint8_t *s_gbuf;        // one glyph's bitmap, read from flash when drawn
+static int s_gbuf_n;
 static Font s_fonts[NUM_FONTS];
 // Flat icons stay in flash too (17 KB, too much for the heap): only their small header table is in memory.
 static ResHandle s_ic_res;
 static uint8_t s_ic_n;
 static IconHdr s_icons[48];
 
-static uint8_t *load(uint32_t id) {
-  ResHandle h = resource_get_handle(id);
-  size_t n = resource_size(h);
-  uint8_t *p = malloc(n);
-  if (p) resource_load(h, p, n);
-  return p;
-}
-
 // 3D icons stay in flash: only their headers are in memory, and each is read when drawn.
 static ResHandle s_ic3_res;
 static uint16_t s_ic3_n;   // 3D icons: count; each header and its pixels are read from flash per draw
 void gfx_init(void) {
-  s_font_blob = load(RESOURCE_ID_FONTS);
-  int nf = s_font_blob[0];
-  for (int i = 0; i < nf && i < NUM_FONTS; i++) {
-    uint16_t off = s_font_blob[1 + 2 * i] | (s_font_blob[2 + 2 * i] << 8);
-    uint8_t *f = s_font_blob + off;
-    s_fonts[i].n = f[0];
-    s_fonts[i].glyphs = (const Glyph *)(f + 1);
-    s_fonts[i].data = f + 1 + f[0] * sizeof(Glyph);
+  // Only the glyph tables (about 2 KB) are kept in memory: the bitmaps (12 KB) are read from flash per
+  // glyph, because the app version had too little heap left for all of them.
+  s_font_res = resource_get_handle(RESOURCE_ID_FONTS);
+  uint8_t hd[1 + 2 * NUM_FONTS];
+  resource_load_byte_range(s_font_res, 0, hd, sizeof hd);
+  int nf = hd[0] < NUM_FONTS ? hd[0] : NUM_FONTS;
+  uint16_t off[NUM_FONTS]; uint8_t cnt[NUM_FONTS]; int total = 0;
+  for (int i = 0; i < nf; i++) {
+    off[i] = hd[1 + 2 * i] | (hd[2 + 2 * i] << 8);
+    resource_load_byte_range(s_font_res, off[i], &cnt[i], 1);
+    total += cnt[i] * sizeof(Glyph);
   }
+  s_font_blob = malloc(total);
+  uint8_t *q = s_font_blob;
+  for (int i = 0; s_font_blob && i < nf; i++) {
+    resource_load_byte_range(s_font_res, off[i] + 1, q, cnt[i] * sizeof(Glyph));
+    s_fonts[i].n = cnt[i];
+    s_fonts[i].glyphs = (const Glyph *)q;
+    s_fonts[i].data = off[i] + 1 + cnt[i] * sizeof(Glyph);
+    for (int j = 0; j < cnt[i]; j++) {
+      const Glyph *g = &s_fonts[i].glyphs[j];
+      int n = ((g->w + 3) >> 2) * g->h;
+      if (n > s_gbuf_n) s_gbuf_n = n;
+    }
+    q += cnt[i] * sizeof(Glyph);
+  }
+  s_gbuf = malloc(s_gbuf_n);
   s_ic_res = resource_get_handle(RESOURCE_ID_ICONS);
   resource_load_byte_range(s_ic_res, 0, &s_ic_n, 1);
   if (s_ic_n > 48) s_ic_n = 48;
@@ -67,7 +80,7 @@ void gfx_init(void) {
 }
 
 void gfx_deinit(void) {
-  free(s_font_blob);
+  free(s_font_blob); free(s_gbuf);
 }
 
 // ---------------------------------------------------------------- framebuffer
@@ -182,7 +195,9 @@ int gfx_text(int font, int x_q, int cap_y, const char *s, uint8_t colour) {
     if (g->w) {
       int gx = ((pen + 2) >> 2) + g->x0, gy = cap_y + g->y0;
       int rb = (g->w + 3) >> 2;
-      const uint8_t *d = f->data + g->off;
+      if (!s_gbuf) break;
+      const uint8_t *d = s_gbuf;
+      resource_load_byte_range(s_font_res, f->data + g->off, s_gbuf, rb * g->h);
       for (int y = 0; y < g->h; y++) {
         for (int x = 0; x < g->w; x++) {
           int a = (d[y * rb + (x >> 2)] >> (6 - 2 * (x & 3))) & 3;
