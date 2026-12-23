@@ -92,7 +92,7 @@ function ruleNow(page, now, here, seaKm, distKm) {
     if (when <= 3) {
       var dayOk = when === 1 || (when === 2 ? day >= 1 && day <= 5 : day === 0 || day === 6);
       var a = minutes(page['R' + i + '_FROM']), b = minutes(page['R' + i + '_TO']);
-      if (a < 0 || b < 0) ok = dayOk;
+      if (a < 0 || b < 0 || a === b) ok = dayOk;   // no times, or the same twice: all day
       else if (a <= b) ok = dayOk && min >= a && min < b;
       else ok = (dayOk && min >= a) || (min < b && (when === 1 || (when === 2 ? day >= 2 && day <= 6 : day === 0 || day === 1)));   // past midnight: the day it started
     } else if (when === 4 || when === 5) {

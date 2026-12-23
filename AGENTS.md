@@ -17,7 +17,7 @@ This file explains how Last Light is put together, so that a person or an AI cod
 | `src/c/astro.c`, `astro.h` | watch | Sun and moon positions, sunrise and sunset, golden hour, and degree-based trig on Pebble's integer tables |
 | `src/c/gfx.c`, `gfx.h` | watch | Direct frame-buffer drawing: anti-aliased text from our own glyph atlases, icons, lines, fills, clipping |
 | `src/c/gen_layout.h` | watch | **Generated** by `tools/gen_assets.py`: map size and position, row and box geometry, table sizes. Don't edit by hand |
-| `src/pkjs/index.js` | phone | Location (snapped to a ~1 km grid), the weather plugin, tides (official services via `tide_stations.js`, else Open-Meteo Marine), cloud cover, monthly WMM.COF check, settings handling, sending queue |
+| `src/pkjs/index.js` | phone | Location (snapped to a ~1 km grid), the weather plugin, tides (official services via `tide_stations.js`, else Open-Meteo Marine), hourly extras (sea, air pressure, rain, air quality), cloud cover, monthly WMM.COF check, settings handling, sending queue |
 | `src/pkjs/config.js` | phone | The settings themselves (Clay items, grouped in sections with ids) |
 | `src/pkjs/page.js` | phone (inside the settings page) | How the settings page looks and works: watch preview, preset tabs, pictures, pickers, hiding settings that don't apply. Reads and sets Clay's items, never stores anything itself |
 | `src/pkjs/pics.js` | phone (inside the settings page) | Small pictures of the full screens for the settings page's lists |
@@ -28,6 +28,7 @@ This file explains how Last Light is put together, so that a person or an AI cod
 | `src/pkjs/wmm.js` | phone | World Magnetic Model 2025, so the compass can show true north |
 | `tools/gen_assets.py` | your computer | Bakes `resources/data/*.bin` and `gen_layout.h` from map data, fonts and icon PNGs |
 | `tools/gen_icons3d.py` | your computer | Bakes the 3D icon style (`resources/data/icons3d.bin`, `src/c/gen_icons3d.h`): each shaded icon lit from 16 directions. The watch reads them from flash as it draws |
+| `tools/gen_sky.py`, `tools/gen_tzmap.py`, `tools/gen_tide_stations.py` | your computer | Bake the sky map's stars, the time zone borders and the list of tide stations |
 | `resources/data/*.bin` | watch | Baked fonts, icons, maps (flat `_eq`, Robinson `_rb`), colour table and cities |
 | `app/` | build | Companion app manifest (own UUID, plus ReadApps and LaunchApps for the app grid), `app_mode.h`, `app_mode.js`, menu icon and `build.sh` |
 | `docs/design/` | none | Design drafts and the original spec, kept for history |
@@ -46,16 +47,16 @@ This file explains how Last Light is put together, so that a person or an AI cod
 1. Add the key to the **end** of `pebble.messageKeys` in **both** `package.json` and `app/package.json`. Keys are numbered by their place in the list, so a key added in the middle renumbers the ones after it.
 2. Add the control to `src/pkjs/config.js`. Select values are strings.
 3. Add a field to the **end** of `Settings` in `main.c`, below the "append new settings here" comment. Then update `SETTINGS_LEN` to end at the new last field. Older saved settings are a prefix of the struct, so they still load.
-4. Give it a default in `s_set`, clamp it where the others are clamped, and read it in the inbox handler with `SET` or `SETM`.
+4. Give it a default in `DEFAULT_SETTINGS`, clamp it in `sanitise_settings()`, and read it in the inbox handler with `SET` or `SETM`.
 5. If an old setting is replaced, migrate it in both `migrateSettings()` in `index.js` and the load code in `main.c`. See `tl1`/`tl2` becoming `tla`/`tlb` for an example.
 
 **Settings page.** A new item in `config.js` shows up by itself: selects with a few short choices become buttons, the rest stay Clay controls. Sliders become less/more buttons, because Clay's slider changed when a finger scrolled past it. `PAGE_MINI` belongs to the page and never goes to the watch. In the real Pebble app Clay's style sheet comes after `page.js`'s, so test new styles both ways. In `page.js`, add it to `SHOW` if it only matters with another setting, or to `PICTURES` for picture choices. The preview runs the watch's C code (`preview.js`): run `python3 tools/preview/build.py` after any change to `src/c` or `resources/data`, and `--check` before a release. `stack` and `rowState` in `page.js` still copy the row rules of `compute_layout()` and `row_shown()` for the Layout list and the places to tap. All settings must survive a save untouched: never rename a `messageKey` or an option `value`.
 
-**Watchface memory.** The face has only a few KB of heap to spare (check with `pebble logs`, then install another app: the exit line shows "Heap Usage"). When it runs out, AppMessage can't allocate its inbox and every message from the phone is dropped, so settings stop reaching the watch with no other sign. Put big app-only features behind `#if LL_APP` (the sky map is) and test an update from the store version, which shows this at once.
+**Watchface memory.** The face has only a few KB of heap to spare (check with `pebble logs`, then install another app: the exit line shows "Heap Usage"). When it runs out, AppMessage can't allocate its inbox and every message from the phone is dropped, so settings stop reaching the watch with no other sign. Put big app-only features behind `#if LL_APP` and test an update from the store version, which shows this at once.
 
 **Add a row type**: add a `ROW_*` value in `main.c`, draw it in the row drawing switch, and add it to `ROWS` in `config.js`.
 
-**Add a full-screen view**: add an `A_*` value in `main.c` (before `A_N`), draw it in the view code, add it to `ACTIONS` in `config.js`. The app reaches views the same way as the face (flick, taps, swipes); its only button is Back.
+**Add a full-screen view**: add an `A_*` value in `main.c` (before `A_N`), draw it in the view code, add it to `ACTIONS` in `config.js`. The app reaches views the same way as the face (flick, taps, swipes). Back closes a view; Up, Down and Select only do something on the world time and timer screens.
 
 **Change the map, fonts or icons**: edit `tools/gen_assets.py` or the PNGs in `resources/icons/`, then run the tool. It needs Natural Earth 50 m land, Natural Earth 10 m geography regions, and ERA5 climatology and elevation arrays. See the docstring at the top of the tool. Commit the new `.bin` files and `gen_layout.h`. If you change an icon PNG that has a 3D version, also run `python3 tools/gen_icons3d.py`.
 
@@ -108,4 +109,4 @@ pebble screenshot --emulator emery --vnc --no-open shot.png
 
 ## Custom rows and map items
 
-Rows, map corners and the ocean strip draw from one item catalogue (`IT_*` in `main.c`, `ITEMS` in `config.js`; keep the numbers in step). `item_get` fills an item, `draw_items` lays out up to four in a row and drops what doesn't fit. To add an item: add an `IT_*` value before `IT_N`, a case in `item_get`, and an entry in `ITEMS`.
+Custom rows, the date row, map pop-ups and the battery row draw from one item catalogue (`IT_*` in `main.c`, `ITEMS` in `config.js`; keep the numbers in step). `item_get` fills an item, `draw_items` lays out up to four in a row and drops what doesn't fit. To add an item: add an `IT_*` value before `IT_N`, a case in `item_get`, and an entry in `ITEMS`.

@@ -272,24 +272,6 @@ static void moon_dir(const AstroState *a, double *ux, double *uy) {
 
 // Draw the moon (radius 3, 4 greys of anti-aliasing) centred on screen pixel (px, py).
 // (mx0, my0, sw, sh) map a screen pixel back to the small map's pixel for the Robinson outline test.
-// The planets (setting): a 3 px dot in each planet's colour, with a black edge so it shows on land, sea and
-// night alike, at the point where that planet is straight overhead. Mercury grey, Venus white, Mars orange,
-// Jupiter peach, Saturn yellow.
-static void planets_draw(const AstroState *a, int x0, int y0, int w, int h, int sx0, int sw) {
-  if (!s_opt.planets) return;
-  static const uint8_t col[5] = {0xEA, 0xFF, 0xF4, 0xF9, 0xFC};
-  for (int i = 4; i >= 0; i--) {   // Mercury and Venus last, on top: they sit nearest the sun
-    int px, py;
-    map_fwd(a->pl_lon[i], a->pl_dec[i], &px, &py);
-    if (py < 0 || py >= MAP_H || px < sx0 || px >= sx0 + sw) continue;
-    int qx = x0 + (2 * (px - sx0) + 1) * w / (2 * sw), qy = y0 + (2 * py + 1) * h / (2 * MAP_H);
-    for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) {   // a 3 px disc in a black ring
-      int r2 = dx * dx + dy * dy;
-      if (r2 > 5) continue;
-      gfx_pixel(qx + dx, qy + dy, r2 > 2 ? C_BLACK : col[i]);
-    }
-  }
-}
 static void moon_draw_at(int px, int py, const AstroState *a, int x0, int y0, int w, int h) {
   double ux, uy;
   moon_dir(a, &ux, &uy);
@@ -410,7 +392,6 @@ void map_draw(const AstroState *a, bool have_loc, double lat, double lon) {
   int mx, my;
   map_fwd(a->moon_lon, a->moon_dec, &mx, &my);
   moon_draw(mx, my, a);
-  planets_draw(a, MAP_X, g_map_y, MAP_W, MAP_H, 0, MAP_W);
 
   map_frame(MAP_X, g_map_y, MAP_W, MAP_H);
   gfx_noclip();
@@ -439,8 +420,7 @@ void map_draw_scaled_crop(int x0, int y0, int w, int h, int sx0, int sw, const A
     int px = x0 + (2 * (mx - sx0) + 1) * w / (2 * s_sw), py = y0 + (2 * my + 1) * h / (2 * MAP_H);
     moon_draw_at(px, py, a, x0, y0, w, h);
   }
-  planets_draw(a, x0, y0, w, h, sx0, s_sw);
-  for (int k = 0; k < g_map_npts; k++) {   // world time cities: small red pluses (the user's pick, 23 Dec)
+  for (int k = 0; k < g_map_npts; k++) {   // world time cities: small red pluses
     int px, py;
     map_fwd(g_map_pts[2 * k + 1] / 100.0, g_map_pts[2 * k] / 100.0, &px, &py);
     if (py < 0 || py >= MAP_H || px < 0 || px >= MAP_W) continue;

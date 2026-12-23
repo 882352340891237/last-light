@@ -47,77 +47,21 @@ function packLists(config) {
 
 function log(m) { console.log('[last-light] ' + m); }
 
-function migrateSettings() {   // version 1 had a row order and a two-week calendar switch
-  var s = settings();
-  var oldInstall = !!s.DEFAULTS_V4;   // set by every version since 0.4.0, so this phone ran an older one
+// Brings settings saved by an older version up to date. The oldest version in the store was 0.5.1.
+// DEFAULTS_V4, _V6 and _V8 mark what has already been done; a new install starts with all three.
+function migrateSettings() {
+  var s = settings(), before = JSON.stringify(s);
   // 0.6.8: the defaults changed, but someone updating keeps the look they had. Any setting they never
   // touched still holds the old default on the watch, so pin it on the settings page too; otherwise a
   // first Save would quietly switch their layout. (Applies once, only to installs from before 0.6.)
-  if (oldInstall && !s.DEFAULTS_V8 && !s.DEFAULTS_V6) {
+  if (s.DEFAULTS_V4 && !s.DEFAULTS_V6 && !s.DEFAULTS_V8) {
     var was = { MAP_ROUND: false, ROW1: '3', ROW2: '2', ROW3: '1', STEP_GOAL: 10000, FLICK1: '3', APP_START: '0',
                 G_UP: '8', G_LEFT: '5', G_RIGHT: '2', WROW2: '21', WROW3: '22', BIG_STATUS: false };   // icons: everyone gets 3D (0.8.7), so the update shows
     Object.keys(was).forEach(function (k) { if (s[k] === undefined || k === 'BIG_STATUS') s[k] = was[k]; });
-    if (s.BIG_MAP === true || s.BIG_MAP === false) s.BIG_MAP = s.BIG_MAP ? '1' : '0';   // was an on/off switch
-    s.DEFAULTS_V6 = true;   // its once-only changes (app opens on the compass, new world rows) are new-install defaults now
   }
-  if (!s.DEFAULTS_V8) { s.DEFAULTS_V8 = true; saveSettings(s); }
-  // 21 Dec 2026: the atlas look and the twilight line became the defaults; apply them once to existing setups
-  if (!s.DEFAULTS_V4) {
-    s.MAP_STYLE = '2'; s.TWILIGHT_LINE = '1'; s.DEFAULTS_V4 = true;
-    saveSettings(s);
-  }
-  // the top-left lines had different choices on each line: now both offer the same four
-  if (s.TLA === undefined && (s.TL1 !== undefined || s.TL2 !== undefined)) {
-    s.TLA = String(s.TL1) === '1' ? '2' : '0';
-    s.TLB = String(s.TL2) === '1' ? '0' : String(s.TL2) === '2' ? '2' : '1';
-    delete s.TL1; delete s.TL2;
-    saveSettings(s);
-  }
-  // the twilight line was an on/off switch: off now means 'only on the no-colour map'
-  if (s.TWILIGHT_LINE === true || s.TWILIGHT_LINE === false) {
-    s.TWILIGHT_LINE = s.TWILIGHT_LINE ? '1' : '2';
-    saveSettings(s);
-  }
-  // up to version 3 a flick could only show the compass: keep that as the first flick
-  if (s.FLICK1 === undefined && s.COMPASS !== undefined) {
-    var on = s.COMPASS === true || s.COMPASS === 1 || s.COMPASS === '1';
-    if (on) s.FLICK1 = '2';
-    delete s.COMPASS;
-    saveSettings(s);
-  }
-  // the first version 2 test build had a swipe toggle and a compass select (1 flick, 2 swipe, 3 both)
-  if (s.SWIPE !== undefined || typeof s.COMPASS === 'string') {
-    var c = parseInt(s.COMPASS, 10) || 0;
-    if (typeof s.COMPASS === 'string') s.COMPASS = (c & 1) === 1;
-    if (c & 2) s.G_RIGHT = '2';
-    if (s.SWIPE === true) s.G_UP = '1';
-    delete s.SWIPE;
-    saveSettings(s);
-  }
-  // 22 Dec 2026 (0.6.4): the old corner and ocean picks become the first map pop-ups
-  if (s.MAP_ITEM1 === undefined) {
-    var old = ['OCEAN1', 'OCEAN2', 'OCEAN3', 'CORNER3', 'CORNER4', 'CORNER1', 'CORNER2'].map(function (k) { return s[k]; }).filter(function (v) { return v && v !== '0'; });
-    for (var mi = 0; mi < 8; mi++) s['MAP_ITEM' + (mi + 1)] = mi < old.length ? old[mi] : '0';
-    saveSettings(s);
-  }
-  // 22 Dec 2026: the app opens on the compass by default
-  if (!s.DEFAULTS_V6) {
-    if (s.APP_START === undefined || s.APP_START === '0') s.APP_START = '2';
-    if ((s.WROW2 === undefined || s.WROW2 === '21') && (s.WROW3 === undefined || s.WROW3 === '22')) { s.WROW2 = '23'; s.WROW3 = '21'; }   // world screen: new daylight-saving row
-    if (s.BIG_MAP === true || s.BIG_MAP === false) s.BIG_MAP = s.BIG_MAP ? '1' : '0';   // was an on/off switch
-    s.DEFAULTS_V6 = true;
-    saveSettings(s);
-  }
-  if (s.ROW_ORDER === undefined || s.ROW2 !== undefined) return;
-  var ord = [[2, 3, 4], [2, 4, 3], [3, 2, 4], [3, 4, 2], [4, 2, 3], [4, 3, 2]][parseInt(s.ROW_ORDER, 10) || 0] || [2, 3, 4];
-  var cal = parseInt(s.CALENDAR, 10) || 0;
-  if (cal === 1) ord = [ord[0], 5, 6];
-  if (cal === 2) ord = [ord[0], 6, 7];
-  s.ROW1 = '1'; s.ROW2 = String(ord[0]); s.ROW3 = String(ord[1]); s.ROW4 = String(ord[2]);
-  var u = parseInt(s.UTC_OFFSET, 10) || 0;
-  if (u === 0) s.SECOND_TZ = 'UTC';
-  delete s.ROW_ORDER; delete s.CALENDAR; delete s.UTC_OFFSET;
-  saveSettings(s);
+  s.DEFAULTS_V4 = s.DEFAULTS_V6 = s.DEFAULTS_V8 = true;
+  if (s.BIG_MAP === true || s.BIG_MAP === false) s.BIG_MAP = s.BIG_MAP ? '1' : '0';   // was an on/off switch
+  if (JSON.stringify(s) !== before) saveSettings(s);
 }
 
 // The settings live where Clay keeps them, so the settings page and this script share one copy.
@@ -512,11 +456,11 @@ function updateTides(lat, lon) {
 // Sea temperature and wave height (at the tides' sea point, or the nearest sea cell), pressure with its
 // 3-hour change, humidity and dew point, when rain starts or stops in the next six hours (15-minute data),
 // and the US air quality index. All asked for the same ~1 km grid cell as the tides; nothing else is sent.
-var EXTRA_KEY = 'extras';
-var EXTRA_MS = 50 * 60 * 1000;
+var EXTRA_KEY = 'extras';   // cached {lat, lon, parts: {air, sea, aqi}}, each part with the time it was fetched
+var EXTRA_MS = 50 * 60 * 1000, EXTRA_KEEP_MS = 2 * 3600 * 1000;
 function i16(v, k) { return isFinite(v) && v !== null ? Math.max(-32000, Math.min(32000, Math.round(v * k))) : -32768; }
-function rainTimes(m) {   // [start, end] in unix seconds from 15-minute precipitation; 0 = not in the window
-  if (!m || !m.time || !m.precipitation) return [0, 0];
+function rainTimes(m) {   // [start, end] in unix seconds from 15-minute precipitation; 0 = not in the window, -1 = unknown
+  if (!m || !m.time || !m.precipitation) return [-1, 0];
   var now = Date.now() / 1000, start = 0, end = 0;
   for (var i = 0; i < m.time.length; i++) {
     var t = m.time[i], p = m.precipitation[i];
@@ -527,44 +471,59 @@ function rainTimes(m) {   // [start, end] in unix seconds from 15-minute precipi
   }
   return [start, end];
 }
-function sendExtras(x) {
-  send({ SEA_T10: i16(x.sea, 10), WAVE_CM: i16(x.wave, 100), PRESS10: i16(x.press, 10), PTREND10: i16(x.ptrend, 10),
-         HUM: isFinite(x.hum) && x.hum !== null ? Math.round(x.hum) : -1, DEW10: i16(x.dew, 10),
-         AQI: isFinite(x.aqi) && x.aqi !== null ? Math.round(x.aqi) : -1, RAIN_AT: x.rain ? x.rain[0] : 0, RAIN_END: x.rain ? x.rain[1] : 0 });
+function sendExtras(parts) {
+  var air = parts.air || {}, sea = parts.sea || {}, aqi = parts.aqi || {}, rain = air.rain || [-1, 0];
+  send({ SEA_T10: i16(sea.temp, 10), WAVE_CM: i16(sea.wave, 100), PRESS10: i16(air.press, 10), PTREND10: i16(air.ptrend, 10),
+         HUM: isFinite(air.hum) && air.hum !== null ? Math.round(air.hum) : -1, DEW10: i16(air.dew, 10),
+         AQI: isFinite(aqi.us) && aqi.us !== null ? Math.round(aqi.us) : -1, RAIN_AT: rain[0], RAIN_END: rain[1] });
 }
 function updateExtras(lat, lon) {
-  var x = null;
-  try { x = JSON.parse(localStorage.getItem(EXTRA_KEY)); } catch (e) {}
-  if (x && x.lat !== undefined && distKm(x.lat, x.lon, lat, lon) <= 2 && Date.now() - x.fetched < EXTRA_MS) { sendExtras(x); return; }
-  var p = snapToGrid(lat, lon), sea = p;
-  var tc = null;
+  var old = null, tc = null, parts = {}, now = Date.now(), left = 1, asked = 0, failed = 0;
+  try { old = JSON.parse(localStorage.getItem(EXTRA_KEY)); } catch (e) {}
+  var here = old && old.parts && distKm(old.lat, old.lon, lat, lon) <= 2;
+  function done() {
+    if (--left) return;
+    if (asked && failed === asked && here && !Object.keys(parts).length) return;   // offline: the watch greys out what it has when it gets old
+    localStorage.setItem(EXTRA_KEY, JSON.stringify({ lat: lat, lon: lon, parts: parts }));
+    sendExtras(parts);
+  }
+  // Each part comes from its own address. If one fails, its last answer for this place is kept for up to two hours.
+  function part(name, url, read) {
+    var was = here ? old.parts[name] : null;
+    if (was && now - was.at < EXTRA_MS) { parts[name] = was; return; }
+    left++; asked++;
+    getText(url, function (txt) {
+      var p = read(JSON.parse(txt));
+      p.at = Date.now();
+      parts[name] = p;
+      done();
+    }, function (why) {
+      log('extras, ' + name + ': ' + why);
+      failed++;
+      if (was && now - was.at < EXTRA_KEEP_MS) parts[name] = was;
+      done();
+    });
+  }
   try { tc = JSON.parse(localStorage.getItem(TIDE_KEY)); } catch (e) {}
+  var p = snapToGrid(lat, lon), sea = p;
   if (tc && tc.sea && distKm(lat, lon, tc.sea[0], tc.sea[1]) < 40) sea = snapToGrid(tc.sea[0], tc.sea[1]);
-  var out = { lat: lat, lon: lon, fetched: Date.now() };
-  var left = 3;
-  function done() { if (--left) return; localStorage.setItem(EXTRA_KEY, JSON.stringify(out)); sendExtras(out); }
-  getText('https://api.open-meteo.com/v1/forecast?latitude=' + p[0].toFixed(3) + '&longitude=' + p[1].toFixed(3) +
+  part('air', 'https://api.open-meteo.com/v1/forecast?latitude=' + p[0].toFixed(3) + '&longitude=' + p[1].toFixed(3) +
     '&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1' +
-    '&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT', function (txt) {
-    var d = JSON.parse(txt), c = d.current || {};
-    out.press = c.pressure_msl; out.hum = c.relative_humidity_2m; out.dew = c.dew_point_2m;
-    var h = d.hourly && d.hourly.pressure_msl;
-    if (h && h.length && h[0] !== null && isFinite(c.pressure_msl)) out.ptrend = c.pressure_msl - h[0];
-    out.rain = rainTimes(d.minutely_15);
-    done();
-  }, function (why) { log('extras: ' + why); if (x) { out.press = x.press; out.hum = x.hum; out.dew = x.dew; out.ptrend = x.ptrend; } done(); });
-  if (tc && tc.list && !tc.list.length) { done(); }   // inland: no sea to ask about
-  else getText('https://marine-api.open-meteo.com/v1/marine?latitude=' + sea[0].toFixed(3) + '&longitude=' + sea[1].toFixed(3) +
-    '&current=sea_surface_temperature,wave_height&cell_selection=sea', function (txt) {
-    var c = JSON.parse(txt).current || {};
-    out.sea = c.sea_surface_temperature; out.wave = c.wave_height;
-    done();
-  }, function (why) { log('sea: ' + why); if (x) { out.sea = x.sea; out.wave = x.wave; } done(); });
-  getText('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=' + p[0].toFixed(3) + '&longitude=' + p[1].toFixed(3) +
-    '&current=us_aqi', function (txt) {
-    out.aqi = (JSON.parse(txt).current || {}).us_aqi;
-    done();
-  }, function (why) { log('air quality: ' + why); if (x) out.aqi = x.aqi; done(); });
+    '&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT', function (d) {
+    var c = d.current || {}, h = d.hourly && d.hourly.pressure_msl, out = { press: c.pressure_msl, hum: c.relative_humidity_2m, dew: c.dew_point_2m, rain: rainTimes(d.minutely_15) };
+    if (h && h.length && h[0] !== null && isFinite(c.pressure_msl) && c.pressure_msl !== null) out.ptrend = c.pressure_msl - h[0];
+    return out;
+  });
+  if (!(tc && tc.list && !tc.list.length)) {   // inland there's no sea to ask about
+    part('sea', 'https://marine-api.open-meteo.com/v1/marine?latitude=' + sea[0].toFixed(3) + '&longitude=' + sea[1].toFixed(3) +
+      '&current=sea_surface_temperature,wave_height&cell_selection=sea', function (d) {
+      var c = d.current || {};
+      return { temp: c.sea_surface_temperature, wave: c.wave_height };
+    });
+  }
+  part('aqi', 'https://air-quality-api.open-meteo.com/v1/air-quality?latitude=' + p[0].toFixed(3) + '&longitude=' + p[1].toFixed(3) +
+    '&current=us_aqi', function (d) { return { us: (d.current || {}).us_aqi }; });
+  done();
 }
 
 // ---------------------------------------------------------------- weather (Pebble app plugin)
@@ -630,14 +589,14 @@ function subscribeWeather() {
   if (weatherSub) return;
   if (typeof Pebble.subscribeToSource !== 'function') { log('this Pebble app has no weather plugin'); return; }
   try {
-  weatherSub = Pebble.subscribeToSource({
-    category: 'weather',
-    item: 'location',
-    properties: ['temperature', 'feels_like', 'uv_index', 'precipitation', 'daily_precipitation', 'wind_speed',
-      'wind_direction', 'condition_code', 'high', 'low', 'humidity', 'hourly_temperature', 'hourly_precipitation'],
-    onData: onWeather,
-    onError: function (e) { log('weather: ' + (e && e.code)); }
-  });
+    weatherSub = Pebble.subscribeToSource({
+      category: 'weather',
+      item: 'location',
+      properties: ['temperature', 'feels_like', 'uv_index', 'precipitation', 'daily_precipitation', 'wind_speed',
+        'wind_direction', 'condition_code', 'high', 'low', 'humidity', 'hourly_temperature', 'hourly_precipitation'],
+      onData: onWeather,
+      onError: function (e) { log('weather: ' + (e && e.code)); }
+    });
   } catch (e) { log('weather subscribe failed: ' + e); }
 }
 
@@ -660,8 +619,8 @@ function refreshAll(force) {
   });
 }
 
-// Phone battery for the top-left rows. Uses the web Battery Status API, which the Android app offers;
-// on iPhone it is missing, and the watch shows "--".
+// Phone battery: from the Pebble app's phone plugin, or the web Battery Status API where there's no plugin.
+// With neither, the watch shows "--".
 var phoneBat = null;
 // Phone battery time left in minutes, -1 unknown: the phone's own estimate (Android), otherwise from
 // how fast the level has dropped since it was last unplugged
@@ -850,24 +809,17 @@ function loadMagneticModel() {
   try { c = JSON.parse(localStorage.getItem(WMM_KEY)); } catch (e) {}
   if (c && c.text) wmm.setModel(c.text);   // a cached newer model, if any
   if (c && Date.now() - c.at < 30 * 24 * 3600 * 1000) return;
-  var xhr = new XMLHttpRequest();
-  xhr.onload = function () {
-    var text = xhr.status === 200 ? xhr.responseText : '';
-    var epoch = parseFloat(text);
-    var keep = epoch > wmm.modelEpoch() && wmm.setModel(text) ? text : (c && c.text) || '';
+  getText(WMM_URL, function (text) {
+    var keep = parseFloat(text) > wmm.modelEpoch() && wmm.setModel(text) ? text : (c && c.text) || '';
     localStorage.setItem(WMM_KEY, JSON.stringify({ at: Date.now(), text: keep }));
-  };
-  xhr.onerror = function () {};
-  xhr.open('GET', WMM_URL);
-  xhr.send();
+  }, function (why) { log('magnetic model: ' + why); });
 }
 
 // App grid (companion app only): the Pebble app's Watch State plugin lists the apps in your locker
 // (watch/app, needs ReadApps) and opens one (launch_app, needs LaunchApps).
 var WATCH_STATE = '00000000-0000-0000-0001-000000000007';
 function lockerApps() { try { return JSON.parse(localStorage.getItem('ll-apps')) || []; } catch (e) { return []; } }
-// With nothing picked, the grid takes the first nine watch apps in the order the Pebble app lists them
-// (meant to match the watch's app menu; untested on a real phone, see the logged order).
+// With nothing picked, the grid takes the first nine watch apps in the order the Pebble app lists them.
 function defaultGrid(apps) {
   return apps.filter(function (a) { return a.type === 'watchapp' && !/^Last Light/.test(a.name); }).slice(0, 9);
 }
@@ -903,7 +855,6 @@ function watchLocker() {
           return { id: i.instanceId, name: (p.name && p.name.shortText && p.name.shortText.text) || '?', type: (p.type && p.type.shortText && p.type.shortText.text) || '' };
         });
         localStorage.setItem('ll-apps', JSON.stringify(list));
-        log('app list order: ' + list.map(function (a) { return a.name + ' (' + a.type + ')'; }).join(', '));
         sendGrid();
       },
       onError: function (err) { log('app list: ' + (err && err.code)); }
@@ -978,7 +929,7 @@ Pebble.addEventListener('showConfiguration', function () {
     o.label = (i + 1) + ': ' + (typeof nm === 'string' && nm.trim() ? nm.trim().slice(0, 20) : presets.names[i]);
   });
   clay.meta.userData = { lists: clayLists, watch: require('./preview'), pics: require('./pics'),
-    offs: tz.options.map(function (o) { return tz.zoneInfo(o.value, 1797900720000).off; }),   // at the preview's sample moment
+    offs: tz.options.map(function (o) { return tz.zoneInfo(o.value, 1797944280000).off; }),   // at the preview's sample moment (T0 in tools/preview/preview.c)
     snaps: presets.load().snaps, starts: presets.starts, names: presets.names, isApp: IS_APP };
   if (IS_APP) send({ CFG_OPEN: 1 });   // keeps the watch app open: its auto-quit would close this page too
   Pebble.openURL(clay.generateUrl());
@@ -989,7 +940,7 @@ Pebble.addEventListener('webviewclosed', function (e) {
   if (!e || !e.response) return;
   try { clay.getSettings(e.response); } catch (err) { log('settings not saved: ' + err); return; }   // also stores clay-settings
   if (settings().RESET) {   // back to the defaults: keep only the markers that stop old migrations re-running
-    saveSettings({ DEFAULTS_V4: true, DEFAULTS_V6: true });
+    saveSettings({ DEFAULTS_V4: true, DEFAULTS_V6: true, DEFAULTS_V8: true });
     presets.reset();
     send({ RESET: 1 });
     log('settings reset to defaults');

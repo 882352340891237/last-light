@@ -2,74 +2,23 @@
 
 Each stage below is a commit in this repository's history. Two earlier snapshots can also be browsed as branches: `stage-1-design` (the drafts, including the Casio-style layout) and `stage-2-v0.1.0-terminator` (the first build). `main` is the latest version.
 
-## design (19 December 2026)
+Versions 0.5.1, 0.5.4, 0.8.9 and 0.8.10 went to the Pebble store. The ones between them were test builds.
 
-Research and layout drafts, kept in `docs/design/`.
+## v0.8.11 (not released yet)
 
-- Looked at existing day/night map faces and analysed how they work.
-- Drew several layouts. A layout in the style of a Casio digital watch (round world-time dial, segment time display, map panel) was drawn and set aside in favour of the Last Time-style layout. The Casio-style drafts are kept for a possible later variant.
-- Picked the Last Time-style layout: a map top right, a battery, Bluetooth and heart block top left, a big time box, and rows for sun, weather, tides and health.
-
-## v0.1.0 "Terminator" (20 December 2026)
-
-The first build under the working name "Terminator".
-
-- A live day, night and twilight world map with snow by season, mountain relief, the sun and the moon in its phase.
-- Time box, date, weather from the Pebble app's weather plugin, tides from Open-Meteo Marine, steps, heart rate and sleep.
-- Flat or Robinson map, a second time zone, and manual tide shift settings (later removed).
-
-## v0.2.0 (20 December 2026)
-
-No separate snapshot of this stage was kept, so it has no tag. Its changes are in v0.3.0.
-
-
-- Renamed to **Last Light**.
-- Night darkness options, map looks (colour, atlas and no colour) and cloud cover.
-- Full-screen views: world clocks on a big map, sun and moon with golden hour, weather graph, health, tide chart, calendar and compass.
-- Touch turned out not to reach watchfaces, so a wrist flick opens one chosen view instead.
-
-## v0.3.0 (20 December 2026)
-
-- Added the companion watch app, **Last Light App**, built from the same code. It has touch and button control of all the views.
-- Bigger default map, an uncropped true-shape Robinson map, a location crosshair setting, and settings that carry over between versions.
-- Top-left lines can show watch or phone battery, or time left. Added a "Time and units" settings section, °F, GPS elevation and a tide-direction arrow.
-- Code comments, AGENTS.md and a cleaned-up README for publishing under GPLv3.
-
-## v0.4.0 (21 December 2026)
-
-- The moon's shadow points away from the sun as the two sit on the map.
-- Atlas look and the twilight line are the defaults (existing settings switch once).
-- New map look: height colours (green lowlands, khaki hills, brown mountains).
-- The umbrella turns blue when rain is likely in the next 3 hours.
-- Sun row middle can show daylight left (or time to sunrise at night) instead of the second time.
-- Optional short buzz on the hour.
-- The world screen shows all of the original Casio world-time cities (48 plus UTC) as marks you can step through, each with its own daylight-saving rules.
-- The battery, Bluetooth and heart row has a third item you can pick: the other battery, steps, second time, temperature or the next sunrise or sunset.
-
-## v0.5.0 (21 December 2026)
-
-- Tides come from official services where they exist: LINZ (New Zealand), NOAA (United States), the Canadian Hydrographic Service, the Marine Institute (Ireland) and Kartverket (Norway). Elsewhere they still come from Open-Meteo Marine, which is also the fallback.
-- Tides are fetched again after a move of 10 km (was 20 km), and the arrow to the water is worked out again every hour from your latest location.
-- The phone checks monthly for a newer World Magnetic Model file (`data/WMM.COF`), so the compass can move to WMM2030 without a rebuild.
-- The battery row's third item can also be UV, wind, rain chance, the next tide, last night's sleep, daylight left, sunrise or sunset.
-
-## v0.5.1 (21 December 2026)
-
-- The Internet permission now lists every web host the phone uses (the official tide services and the magnetic model check), with an up-to-date reason. Without this the phone app could block the official tide requests and fall back to Open-Meteo.
-
-## v0.5.2 (21 December 2026)
-
-- The compass plate is taller (87 px) so it covers the map and the whole row under it instead of cutting that row in half. If the time box sits right under the map, it keeps the old size.
-- The companion app now behaves like the watchface: the wrist flick, taps and swipes open and close views, and views close after their set time. Its only button is Back, which closes a view and then exits. The screen the app opens on stays until you close it.
-
-## v0.5.3 (21 December 2026)
-
-- Swipes that open views now start at the screen edge they move away from, with about 30 px of grace (swipe up from the bottom edge, left from the right edge, and so on). Swipes in the middle of the screen no longer open views by accident. Stepping between cities in the world view still works from anywhere.
-
-## v0.5.4 (21 December 2026)
-
-- The world time screen opens on a city in your own time zone.
-- In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
+- **Privacy text corrected.** The settings page said the phone sends your rounded location to Open-Meteo once a day. It's about once an hour, for the sea, air pressure, rain and air quality.
+- **Air pressure in inHg and mmHg was ten times too small** (3.08 instead of 30.80).
+- When a download fails, rain, pressure, sea and air quality no longer show old numbers as new, and rain no longer says "dry 6h+" when it isn't known.
+- Tides: the tide screen uses feet with US units, and heights in feet are no longer 2% too big.
+- Sun and moon: the next full moon could be a day late.
+- Sun and moon, far north and south: daylight shows 24h or 0h when the sun doesn't rise or set, and golden hour is right on winter days when the sun stays low. A day with only a moonrise or only a moonset says which one it is.
+- Sky: an equinox or solstice stays on the screen until the end of its day.
+- Timer: an hour or more shows as minutes and seconds (65:00, not 1:05).
+- Leaving the sky map always switches the compass off again. It could stay on and use the battery.
+- Buzz strength works for all the chimes, and the countdown keeps its name after a restart.
+- The world time screen on a new install starts with the battery row, as the settings page says.
+- A preset rule with the same start and end time means all day (it never matched before).
+- Settings page: plain names for the night and cloud choices, shorter texts, and nothing listed that can't work where you are (chimes in the app, the app's own screens on the watchface).
 
 ## v0.8.10 (23 December 2026)
 
@@ -114,31 +63,17 @@ Fixes since 0.8.5, found on a real watch: the settings page no longer closes whi
 
 ## v0.8.8 (23 December 2026)
 
-Release candidate, replaced by 0.8.9: everything under 0.8.9 except the row colours and the moon phase.
+- Names on the sky map stay clear of the stars and of each other.
 
 ## v0.8.7 (23 December 2026)
 
-Release candidate, replaced by 0.8.8: everything listed under 0.8.8 except the sky map label fix.
+- App version: a sky map, opened by tapping the Sky screen.
+- Chime tunes on the speaker, buzz strength and speed, and a date format for the screens.
+- World time names each time zone after its best-known city.
+- Fix: the face ran out of memory, so it silently dropped settings from the phone.
 
 ## v0.8.6 (23 December 2026)
 
-Release candidate, replaced by 0.8.7.
-
-- New settings page with a live watch preview that stays on screen, and a Reset to defaults button.
-- Presets (Main, Work, Travel, Beach) that can switch by time of day or by place.
-- Custom rows and a date row you fill yourself; normal, big and huge maps with up to eight pop-ups over the oceans.
-- Time box colours and text colours (white on black, for example), with an option to follow the sun; optional 3D icons lit by the sun.
-- A new full-screen compass with true north and a calibration guide.
-- App version: made for a Quick Launch button. It opens on the compass, goes back to the face after 30 seconds, and has an app grid for nine watch apps.
-- Updating keeps your current look.
-- The compasses keep turning for as long as they are open.
-- App version: swipes work anywhere on the screen, tapping the time opens the app grid, and the app grid is part of "rotate through all views". On world time, Up and Down step through every time zone in use, one city each, with the zone's real borders shown on the map.
-- A new Sky view: solar noon, true solar time, sun vs clock, the next solstice or equinox, sun sign, moon age, new and full moon, supermoons and fishing times.
-- About 25 new row items: the sky ones, active minutes, distance, deep sleep, time since you last moved, tide height now, sea temperature, waves, pressure, humidity, dew point, air quality, when rain starts, a countdown to a date and the next holiday.
-- The weather view adds next rain, pressure with its trend, humidity and dew point, and air quality; the tide view adds the water now, the sea temperature and waves.
-- Feel the time (buzzes the hours, quarters and minutes) and a choice of chimes, off by default.
-
-- App version: a stopwatch with laps and a countdown timer (minutes and seconds); the app grid can hold Last Light's own screens as well as other apps.
 - Health view: steps or heart rate for each hour of the day, deep sleep and active minutes.
 - Tide view: which way the water is and how far.
 - Wind in km/h, mph, knots or m/s, and pressure in hPa, inHg or mmHg.
@@ -147,38 +82,14 @@ Fixes since 0.8.5, found on a real watch: the settings page no longer closes whi
 
 ## v0.8.5 (23 December 2026)
 
-Test build, replaced by 0.8.6.
-
 - **App grid mixes Last Light's own screens with other apps.** Each of the nine tiles can be another watch app or any Last Light screen: world time, sun and moon, sky, weather, tides, health, calendar, weeks, either compass, the stopwatch, the timer, or the feel-the-time buzz.
 
 ## v0.8.4 (23 December 2026)
-
-Test build, replaced by 0.8.5.
 
 - **Planets on the map** (setting, off by default): Mercury, Venus, Mars, Jupiter and Saturn as small coloured dots where each is overhead.
 - **App version: stopwatch with laps and a countdown timer.** Open them with any tap, swipe or flick, or as the screen the app opens on. Stopwatch: tap the left half to start or stop, the right half for a lap (or reset when stopped). Timer: +1 and +5 minutes, start or pause, reset. The timer buzzes when it ends, even if the app was closed (the watch reopens it). The app stays open while either is running and on screen.
 
 ## v0.8.3 (23 December 2026)
-
-Release candidate, replaced by 0.8.6.
-
-Store release of everything since 0.5.4 (see the 0.6.0 to 0.8.3 entries for the details), for both the watchface and the app version.
-
-- New settings page with a live watch preview that stays on screen, and a Reset to defaults button.
-- Presets (Main, Work, Travel, Beach) that can switch by time of day or by place.
-- Custom rows and a date row you fill yourself; normal, big and huge maps with up to eight pop-ups over the oceans.
-- Time box colours and text colours (white on black, for example), with an option to follow the sun; optional 3D icons lit by the sun.
-- A new full-screen compass with true north and a calibration guide.
-- App version: made for a Quick Launch button. It opens on the compass, goes back to the face after 30 seconds, and has an app grid for nine watch apps.
-- Updating keeps your current look.
-- The compasses keep turning for as long as they are open.
-- App version: swipes work anywhere on the screen, tapping the time opens the app grid, and the app grid is part of "rotate through all views". On world time, Up and Down step through every time zone in use, one city each, with the zone's real borders shown on the map.
-- A new Sky view: solar noon, true solar time, sun vs clock, the next solstice or equinox, sun sign, moon age, new and full moon, supermoons and fishing times.
-- About 25 new row items: the sky ones, active minutes, distance, deep sleep, time since you last moved, tide height now, sea temperature, waves, pressure, humidity, dew point, air quality, when rain starts, a countdown to a date and the next holiday.
-- The weather view adds next rain, pressure with its trend, humidity and dew point, and air quality; the tide view adds the water now, the sea temperature and waves.
-- Feel the time (buzzes the hours, quarters and minutes) and a choice of chimes, off by default.
-
-New since 0.8.2:
 
 - **Sea and weather extras**, from Open-Meteo about once an hour: sea temperature and wave height, air pressure with its 3-hour trend, humidity and dew point, when rain starts or stops in the next six hours, and the US air quality index. They show in the weather and tide views and as row items.
 - **Tides:** the tide view's bottom line shows the water now, the sea temperature and waves. New setting "Tide row: show each tide's height" puts the height after each time.
@@ -189,10 +100,6 @@ New since 0.8.2:
 
 ## v0.8.2 (23 December 2026)
 
-- Release candidate, replaced by 0.8.3 before it reached the store. The store summary moved to 0.8.3.
-
-New since 0.8.1:
-
 - **Sky view** (in "rotate through all views", and a choice for any tap, swipe or flick): solar noon, true solar time, how far the sun is ahead of or behind the clock (equation of time), the next solstice or equinox, the sun sign, the moon's age, the next new and full moon, the next perigee or supermoon, and the day's major and minor solunar (fishing) periods. All worked out on the watch, nothing downloaded.
 - **New row items** for custom rows, the date row and map pop-ups: solar noon, solar time, sun vs clock, days to the next solstice or equinox, sun sign, moon age, next moonrise or moonset, days to new moon, full moon and perigee (or supermoon), the next solunar period, active minutes, distance walked, active calories, deep sleep and time since you last moved.
 - World time: the time zone shows as a dotted outline and lit up together by default (the other choices stay). The world time cities on the map are red instead of pink.
@@ -200,24 +107,18 @@ New since 0.8.1:
 
 ## v0.8.1 (23 December 2026)
 
-- Release candidate, replaced by 0.8.2 before it reached the store. The store summary moved to 0.8.2.
-
-New since 0.8.0:
-
 - World time: the map shows the real borders of the time zone you step to (from the time zone database, with daylight saving on today's date), as a dotted outline or lit up ("Time zone on the map"). This replaces the straight 15-degree lines.
 - World time: every UTC offset in use somewhere gets a stop with one city: your own cities first, then the best-known city, then the biggest city in that zone (Marquesas, Eucla, Chatham and Kiritimati included). Open ocean zones show as "UTC-12" and so on.
 - Fixes from a code review: the hourly buzz never worked on the watchface; the phone battery in a custom row or pop-up stayed hidden after a save; low tides below zero lost their minus sign and the tide view's hour labels were often missing; a broken reply from an official tide service now falls back to Open-Meteo; swiping up in a full-screen view no longer opens the weeks behind it.
 
 ## v0.8.0 (23 December 2026)
 
-- Release candidate, replaced by 0.8.1 before it reached the store. The store summary moved to 0.8.1.
 - World time: swipes move between screens like everywhere else; Up and Down step through the time zones. Once you step away from your own zone, dashed lines on the map mark that zone (its standard 15-degree slice).
 - Turning the preset schedule on during a scheduled time applies as soon as you save.
 - Settings page: "Reset to defaults" is now under the watch at the top as well as at the end. The Save bar was covering the one at the end.
 
 ## v0.7.9 (23 December 2026)
 
-- Release candidate, replaced by 0.8.0 before it reached the store. The store summary moved to 0.8.0.
 - Swipes work anywhere on the screen instead of only from an edge. Inside a screen, swipe right goes back one screen; on world time, left and right step through the time zones.
 - Tapping the time opens the app grid by default (the "Tap the time" setting).
 - The app grid is the last stop in "rotate through all views", and its tiles are black with a thin grey outline.
@@ -225,17 +126,15 @@ New since 0.8.0:
 
 ## v0.7.8 (23 December 2026)
 
-- Release candidate, replaced by 0.7.9 before it reached the store. The store summary moved to 0.7.9.
 - "Time box text colour" (automatic, black, white, grey, red, blue, green or orange). A text colour that matches the box switches to black or white.
 
 ## v0.7.7 (23 December 2026)
 
-- Release candidate, replaced by 0.7.8 before it reached the store. The store summary moved to 0.7.8.
 - Fix: both compasses stopped turning about 11 seconds after they opened. The watch's quick compass check ("peek") switches the compass off again after 11 seconds, so the face no longer uses it. The first reading arrives on its own.
 
 ## v0.7.6 (23 December 2026)
 
-- Release candidate, replaced by 0.7.7 before it reached the store. The store summary moved to 0.7.7.
+- The settings page preview runs the watch's own drawing code, and everything can be reset to the defaults.
 
 ## v0.7.5 (23 December 2026)
 
@@ -350,3 +249,71 @@ New since 0.8.0:
 - **World time:** the first row always shows the city, its offset and the difference from you (shortened for long city names); a new row shows daylight saving (on or off, and the next change).
 - **App:** opens on the compass by default (made for a Quick Launch button), closes back to the face after 30 seconds without use (setting), and has a new app grid: nine apps as tiles with no gaps, tap to open (uses the Pebble app's app list and launcher).
 - A switch at the top of the settings page resets everything to defaults.
+
+## v0.5.4 (21 December 2026)
+
+- The world time screen opens on a city in your own time zone.
+- In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
+
+## v0.5.3 (21 December 2026)
+
+- Swipes that open views now start at the screen edge they move away from, with about 30 px of grace (swipe up from the bottom edge, left from the right edge, and so on). Swipes in the middle of the screen no longer open views by accident. Stepping between cities in the world view still works from anywhere.
+
+## v0.5.2 (21 December 2026)
+
+- The compass plate is taller (87 px) so it covers the map and the whole row under it instead of cutting that row in half. If the time box sits right under the map, it keeps the old size.
+- The companion app now behaves like the watchface: the wrist flick, taps and swipes open and close views, and views close after their set time. Its only button is Back, which closes a view and then exits. The screen the app opens on stays until you close it.
+
+## v0.5.1 (21 December 2026)
+
+- The Internet permission now lists every web host the phone uses (the official tide services and the magnetic model check), with an up-to-date reason. Without this the phone app could block the official tide requests and fall back to Open-Meteo.
+
+## v0.5.0 (21 December 2026)
+
+- Tides come from official services where they exist: LINZ (New Zealand), NOAA (United States), the Canadian Hydrographic Service, the Marine Institute (Ireland) and Kartverket (Norway). Elsewhere they still come from Open-Meteo Marine, which is also the fallback.
+- Tides are fetched again after a move of 10 km (was 20 km), and the arrow to the water is worked out again every hour from your latest location.
+- The phone checks monthly for a newer World Magnetic Model file (`data/WMM.COF`), so the compass can move to WMM2030 without a rebuild.
+- The battery row's third item can also be UV, wind, rain chance, the next tide, last night's sleep, daylight left, sunrise or sunset.
+
+## v0.4.0 (21 December 2026)
+
+- The moon's shadow points away from the sun as the two sit on the map.
+- Atlas look and the twilight line are the defaults (existing settings switch once).
+- New map look: height colours (green lowlands, khaki hills, brown mountains).
+- The umbrella turns blue when rain is likely in the next 3 hours.
+- Sun row middle can show daylight left (or time to sunrise at night) instead of the second time.
+- Optional short buzz on the hour.
+- The world screen shows all of the original Casio world-time cities (48 plus UTC) as marks you can step through, each with its own daylight-saving rules.
+- The battery, Bluetooth and heart row has a third item you can pick: the other battery, steps, second time, temperature or the next sunrise or sunset.
+
+## v0.3.0 (20 December 2026)
+
+- Added the companion watch app, **Last Light App**, built from the same code. It has touch and button control of all the views.
+- Bigger default map, an uncropped true-shape Robinson map, a location crosshair setting, and settings that carry over between versions.
+- Top-left lines can show watch or phone battery, or time left. Added a "Time and units" settings section, °F, GPS elevation and a tide-direction arrow.
+- Code comments, AGENTS.md and a cleaned-up README for publishing under GPLv3.
+
+## v0.2.0 (20 December 2026)
+
+No separate snapshot of this stage was kept, so it has no tag. Its changes are in v0.3.0.
+
+- Renamed to **Last Light**.
+- Night darkness options, map looks (colour, atlas and no colour) and cloud cover.
+- Full-screen views: world clocks on a big map, sun and moon with golden hour, weather graph, health, tide chart, calendar and compass.
+- Touch turned out not to reach watchfaces, so a wrist flick opens one chosen view instead.
+
+## v0.1.0 "Terminator" (20 December 2026)
+
+The first build under the working name "Terminator".
+
+- A live day, night and twilight world map with snow by season, mountain relief, the sun and the moon in its phase.
+- Time box, date, weather from the Pebble app's weather plugin, tides from Open-Meteo Marine, steps, heart rate and sleep.
+- Flat or Robinson map, a second time zone, and manual tide shift settings (later removed).
+
+## design (19 December 2026)
+
+Research and layout drafts, kept in `docs/design/`.
+
+- Looked at existing day/night map faces and analysed how they work.
+- Drew several layouts. A layout in the style of a Casio digital watch (round world-time dial, segment time display, map panel) was drawn and set aside in favour of the Last Time-style layout. The Casio-style drafts are kept for a possible later variant.
+- Picked the Last Time-style layout: a map top right, a battery, Bluetooth and heart block top left, a big time box, and rows for sun, weather, tides and health.
