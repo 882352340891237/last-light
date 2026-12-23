@@ -12,7 +12,8 @@ Versions 0.5.1, 0.5.4, 0.8.9 and 0.8.10 went to the Pebble store. The ones betwe
 - Tides: the tide screen uses feet with US units, and heights in feet are no longer 2% too big.
 - Sun and moon: the next full moon could be a day late.
 - Far north and south: the sun and moon screen's daylight shows 24h or 0h when the sun doesn't rise or set, and golden hour is right on winter days when the sun stays low. A day with only a moonrise or only a moonset says which one it is.
-- Sky: an equinox or solstice stays on the screen until the end of its day.
+- **Sky: about half the time the next solstice was skipped**, and the equinox after it was shown instead. Checked against an astronomy library for 400 dates from 2026 to 2030. A solstice or equinox now also stays on the screen until the end of its day.
+- Moon: its position is about five times more exact, so moonrise, moonset, new and full moon are within a few minutes. The fishing times are to the minute and match the moonrise on the sun and moon screen.
 - Timer: an hour or more shows as minutes and seconds (65:00, not 1:05).
 - Leaving the sky map always switches the compass off again. It could stay on and use the battery.
 - Buzz strength works for all the chimes, and the countdown keeps its name after a restart.

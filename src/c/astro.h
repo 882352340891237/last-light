@@ -20,6 +20,7 @@ bool astro_sun_events(time_t local_noon, double lat, double lon, time_t *rise, t
 bool astro_sun_alt_events(time_t local_noon, double lat, double lon, double alt, time_t *rise, time_t *set);
 
 double astro_eot(time_t t);       // equation of time, minutes (sun fast when positive)
+time_t astro_next_season(time_t t, int *kind);   // next equinox or solstice after t; kind 0 March, 1 June, 2 September, 3 December
 double astro_moon_km(time_t t);   // earth-moon distance, km
 
 double a_sin(double deg);

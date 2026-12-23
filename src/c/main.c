@@ -1395,22 +1395,22 @@ typedef struct {
 static Sky s_sky;
 static const char *SIGNS[12] = {"Capricorn", "Aquarius", "Pisces", "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius"};
 static double wrap180(double a) { a = a_fmod360(a); return a > 180 ? a - 360 : a; }
-// The next time the moon's elongation reaches an angle (0 new, 180 full), to the hour; 0 if not in 32 days.
+// The next time the moon's elongation reaches an angle (0 new, 180 full); 0 if not in 32 days.
 static time_t next_phase(time_t from, double elong) {
+  AstroState a; astro_compute(from, &a);
+  double e = wrap180(a.moon_elong - elong);
   time_t t = from;
-  for (int step = 86400, n = 32; step >= 3600; step /= 24, n = 24) {   // find the day, then the hour in it
-    AstroState a; astro_compute(t, &a);
-    double e = wrap180(a.moon_elong - elong);
+  for (int step = 86400, n = 32; ; step = 3600, n = 24) {   // find the day, then the hour in it
+    double e1 = e;
     for (; n > 0; n--) {
       astro_compute(t + step, &a);
-      double e1 = wrap180(a.moon_elong - elong);
+      e1 = wrap180(a.moon_elong - elong);
       if (e < 0 && e1 >= 0 && e1 < 90) break;
       e = e1; t += step;
     }
     if (!n) return 0;
-    if (step == 3600) return t + step;
+    if (step == 3600) return t + (time_t)(3600 * -e / (e1 - e));
   }
-  return 0;
 }
 static const Sky *sky_get(void) {
   time_t now = time(NULL);
@@ -1429,20 +1429,9 @@ static const Sky *sky_get(void) {
   s_sky.solar_min = ((int)((now % 86400) / 60 + 4 * lon + eot) % 1440 + 1440) % 1440;   // minutes into the solar day
   static const uint8_t SIGN_DAY[12] = {20, 19, 21, 20, 21, 21, 23, 23, 23, 23, 22, 22};   // first day of the next sign in each month
   s_sky.sign = (tm.tm_mon + (tm.tm_mday >= SIGN_DAY[tm.tm_mon] ? 1 : 0)) % 12;
-  if (newday) {   // next solstice or equinox, today's included: the day the declination crosses zero or turns
-    AstroState a; double d0, d1, d2;
-    astro_compute(ln - 2 * 86400, &a); d0 = a.sun_dec; astro_compute(ln - 86400, &a); d1 = a.sun_dec;
-    s_sky.season = 0;
-    for (int i = 0; i < 370 && s_sky.season < day0; i++) {
-      astro_compute(ln + i * 86400, &a); d2 = a.sun_dec;
-      if ((d1 < 0) != (d2 < 0)) { s_sky.season = ln + (i - 1) * 86400 + (time_t)(86400 * d1 / (d1 - d2)); s_sky.season_kind = d2 > 0 ? 0 : 2; }
-      else if ((d1 - d0) * (d2 - d1) < 0) {   // the turn: the top of a parabola through the three days
-        double den = d0 - 2 * d1 + d2;
-        s_sky.season = ln + (i - 1) * 86400 + (time_t)(den != 0 ? 86400 * 0.5 * (d0 - d2) / den : 0); s_sky.season_kind = d1 > 0 ? 1 : 3;
-      }
-      d0 = d1; d1 = d2;
-    }
-    // new and full moon (to the hour) and perigee (to six hours) in the next 32 days
+  if (newday) {
+    s_sky.season = astro_next_season(day0, &s_sky.season_kind);   // from midnight, so one that's today still counts
+    // new and full moon, and perigee (to six hours) in the next 32 days
     s_sky.newmoon = next_phase(now, 0);
     s_sky.fullmoon = next_phase(now, 180);
     double k0 = astro_moon_km(now), k1 = astro_moon_km(now + 21600);
@@ -1467,8 +1456,11 @@ static const Sky *sky_get(void) {
       time_t t = t0 + i * 900;
       astro_compute(t, &c);
       double h1 = wrap180(lon - c.moon_lon), m1 = moon_up(&c, lat, lon);
-      if (nmaj < 2 && ((h0 < 0 && h1 >= 0 && h1 - h0 < 90) || (h0 > 90 && h1 < -90))) s_sky.major[nmaj++] = t;   // upper transit, or lower (wrapping past 180)
-      if (nmin < 2 && ((m0 < 0) != (m1 < 0))) s_sky.minor[nmin++] = t;
+      if (nmaj < 2 && ((h0 < 0 && h1 >= 0 && h1 - h0 < 90) || (h0 > 90 && h1 < -90))) {   // upper transit, or lower (wrapping past 180)
+        double to = h0 < 0 ? -h0 : 180 - h0, all = wrap180(h1 - h0);
+        s_sky.major[nmaj++] = t - 900 + (time_t)(900 * to / all);
+      }
+      if (nmin < 2 && ((m0 < 0) != (m1 < 0))) s_sky.minor[nmin++] = t - (time_t)(900 * m1 / (m1 - m0));
       h0 = h1; m0 = m1;
     }
   }
@@ -1506,13 +1498,13 @@ static void draw_sky_view(void) {
   static const char *SEAS[4] = {"Equinox", "Solstice", "Equinox", "Solstice"};
   fmt_days(b, sizeof b, k->season); lr(cap, SEAS[k->season_kind & 3], b, C_LGREY, C_WHITE); cap += 18;
   lr(cap, "Sun sign", SIGNS[k->sign], C_LGREY, C_WHITE); cap += 18;
-  gfx_hline(0, W - 1, cap - 3, C_DGREY);
+  cap += 3; gfx_hline(0, W - 1, cap - 4, C_DGREY);   // clear of the tails of g and y above it
   snprintf(b, sizeof b, "%d.%d days", k->age_x10 / 10, k->age_x10 % 10); lr(cap, "Moon age", b, C_LGREY, C_WHITE); cap += 18;
   fmt_days(b, sizeof b, k->newmoon); lr(cap, "New moon", b, C_LGREY, C_WHITE); cap += 18;
   if (k->super) { fmt_days(b, sizeof b, k->fullmoon); lr(cap, "Supermoon", b, C_YELLOW, C_WHITE); }   // the next full moon, close to us
   else { fmt_days(b, sizeof b, k->perigee); lr(cap, "Perigee", b, C_LGREY, C_WHITE); }
   cap += 18;
-  gfx_hline(0, W - 1, cap - 3, C_DGREY);
+  cap += 3; gfx_hline(0, W - 1, cap - 4, C_DGREY);   // clear of the tails of g and y above it
   fmt_t(t1, sizeof t1, k->major[0] != 0, k->major[0]); fmt_t(t2, sizeof t2, k->major[1] != 0, k->major[1]);
   snprintf(b, sizeof b, "%s %s", t1, t2); lr(cap, "Major", b, C_LGREY, C_WHITE); cap += 18;
   fmt_t(t1, sizeof t1, k->minor[0] != 0, k->minor[0]); fmt_t(t2, sizeof t2, k->minor[1] != 0, k->minor[1]);

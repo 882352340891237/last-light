@@ -49,16 +49,21 @@ static double julian_days_since_j2000(time_t t) {
   return ((double)t - 946728000.0) / 86400.0;   // 2000-01-01 12:00 UTC
 }
 
-// The sun's declination (degrees) and the equation of time (minutes), from the NOAA solar calculator equations.
-static void sun_noaa(double d, double *decl, double *eot) {
-  double T = d / 36525.0;
-  double L0 = a_fmod360(280.46646 + T * (36000.76983 + T * 0.0003032));
-  double M = 357.52911 + T * (35999.05029 - 0.0001537 * T);
-  double e = 0.016708634 - T * (0.000042037 + 0.0000001267 * T);
+// The sun from the NOAA solar calculator equations. T is in centuries since J2000.
+static double sun_mean_lon(double T) { return a_fmod360(280.46646 + T * (36000.76983 + T * 0.0003032)); }
+static double sun_anomaly(double T) { return 357.52911 + T * (35999.05029 - 0.0001537 * T); }
+static double sun_node(double T) { return 125.04 - 1934.136 * T; }
+static double sun_apparent_lon(double T) {   // along the ecliptic, degrees: 0 at the March equinox, 90 at the June solstice
+  double M = sun_anomaly(T);
   double C = a_sin(M) * (1.914602 - T * (0.004817 + 0.000014 * T)) + a_sin(2 * M) * (0.019993 - 0.000101 * T) +
              a_sin(3 * M) * 0.000289;
-  double om = 125.04 - 1934.136 * T;
-  double lam = L0 + C - 0.00569 - 0.00478 * a_sin(om);
+  return sun_mean_lon(T) + C - 0.00569 - 0.00478 * a_sin(sun_node(T));
+}
+// The sun's declination (degrees) and the equation of time (minutes).
+static void sun_noaa(double d, double *decl, double *eot) {
+  double T = d / 36525.0;
+  double L0 = sun_mean_lon(T), M = sun_anomaly(T), om = sun_node(T), lam = sun_apparent_lon(T);
+  double e = 0.016708634 - T * (0.000042037 + 0.0000001267 * T);
   double eps0 = 23 + (26 + ((21.448 - T * (46.815 + T * (0.00059 - T * 0.001813)))) / 60) / 60;
   double eps = eps0 + 0.00256 * a_cos(om);
   *decl = a_asin(a_sin(eps) * a_sin(lam));
@@ -120,21 +125,22 @@ void astro_compute(time_t t, AstroState *o) {
   double sl = -(utcmin - 720 + eot) / 4;
   o->sun_lon = a_fmod360(sl + 180) - 180;
 
-  // Moon (simplified series, about 0.5 degrees)
-  double L = 218.316 + 13.176396 * d, Mm = 134.963 + 13.064993 * d, F = 93.272 + 13.229350 * d;
-  double D = 297.850 + 12.190749 * d, Ms = 357.529 + 0.98560028 * d;
+  // Moon: the largest terms of the lunar theory (Meeus, chapter 47), within about 0.1 degrees
+  double L = 218.3165 + 13.17639648 * d, Mm = 134.9634 + 13.06499295 * d, F = 93.2721 + 13.22935024 * d;
+  double D = 297.8502 + 12.19074912 * d, Ms = 357.5291 + 0.98560028 * d;
   double lon = L + 6.289 * a_sin(Mm) + 1.274 * a_sin(2 * D - Mm) + 0.658 * a_sin(2 * D) + 0.214 * a_sin(2 * Mm) -
-               0.186 * a_sin(Ms) - 0.114 * a_sin(2 * F);
+               0.185 * a_sin(Ms) - 0.114 * a_sin(2 * F) + 0.059 * a_sin(2 * D - 2 * Mm) + 0.057 * a_sin(2 * D - Ms - Mm) +
+               0.053 * a_sin(2 * D + Mm) + 0.046 * a_sin(2 * D - Ms) - 0.041 * a_sin(Ms - Mm) - 0.035 * a_sin(D) - 0.030 * a_sin(Ms + Mm);
   lon = a_fmod360(lon);
-  double lat = 5.128 * a_sin(F);
+  double lat = 5.128 * a_sin(F) + 0.281 * a_sin(Mm + F) + 0.278 * a_sin(Mm - F) + 0.173 * a_sin(2 * D - F) +
+               0.055 * a_sin(2 * D - Mm + F) + 0.046 * a_sin(2 * D - Mm - F);
   double eps = 23.439;
   double ra = a_atan2(a_sin(lon) * a_cos(eps) - (a_sin(lat) / a_cos(lat)) * a_sin(eps), a_cos(lon));
   double dec = a_asin(a_sin(lat) * a_cos(eps) + a_cos(lat) * a_sin(eps) * a_sin(lon));
   double gmst = a_fmod360(280.46061837 + 360.98564736629 * d);
   o->moon_dec = dec;
   o->moon_lon = a_fmod360(ra - gmst + 180) - 180;
-  double sunlon = a_fmod360(280.46 + 0.9856474 * d + 1.915 * a_sin(357.528 + 0.9856003 * d));
-  o->moon_elong = a_fmod360(lon - sunlon);
+  o->moon_elong = a_fmod360(lon - sun_apparent_lon(d / 36525.0));
 }
 void astro_planets(time_t t, AstroState *o) {
   double d = julian_days_since_j2000(t);
@@ -173,6 +179,20 @@ double astro_eot(time_t t) {
   double decl, eot;
   sun_noaa(julian_days_since_j2000(t), &decl, &eot);
   return eot;
+}
+
+// The next equinox or solstice after t: when the sun's longitude reaches the next multiple of 90 degrees.
+// kind: 0 March equinox, 1 June solstice, 2 September equinox, 3 December solstice.
+time_t astro_next_season(time_t t, int *kind) {
+  double lam = a_fmod360(sun_apparent_lon(julian_days_since_j2000(t) / 36525.0));
+  int q = (int)(lam / 90) + 1;
+  double left = q * 90 - lam;
+  for (int i = 0; i < 4; i++) {   // the sun moves about 0.9856 degrees a day: step there, then correct
+    t += (time_t)(left / 0.9856 * 86400);
+    left = a_fmod360(q * 90 - sun_apparent_lon(julian_days_since_j2000(t) / 36525.0) + 180) - 180;
+  }
+  *kind = q % 4;
+  return t;
 }
 
 // Earth-moon distance (km) from the main terms of the lunar theory (Meeus, chapter 47): good to a few
