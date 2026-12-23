@@ -25,7 +25,7 @@ var TL_OPTIONS = [{ label: 'Watch battery', value: '0' }, { label: 'Watch batter
 var ACTIONS = [
   { label: 'Nothing', value: '0' }, { label: 'World clocks (big map)', value: '3' }, { label: 'Calendar', value: '8' },
   { label: 'Last, this and next week', value: '1' }, { label: 'Sun and moon', value: '4' }, { label: 'Weather', value: '5' },
-  { label: 'Health', value: '6' }, { label: 'Tides', value: '7' }, { label: 'Compass', value: '2' }, { label: 'Full-screen compass', value: '10' }, { label: 'App grid (Last Light app only)', value: '9' }, { label: 'Sky (solar time, seasons, moon, fishing times)', value: '12' }, { label: 'Feel the time (buzzes hours, quarters, minutes)', value: '13' }, { label: 'Stopwatch (Last Light app only)', value: '14' }, { label: 'Timer (Last Light app only)', value: '15' }, { label: 'Rotate through all views', value: '11' }];
+  { label: 'Health', value: '6' }, { label: 'Tides', value: '7' }, { label: 'Compass', value: '2' }, { label: 'Full-screen compass', value: '10' }, { label: 'App grid (Last Light app only)', value: '9' }, { label: 'Sky (solar time, seasons, moon, fishing times)', value: '12' }, { label: 'Sky map (Last Light app only)', value: '16' }, { label: 'Feel the time (buzzes hours, quarters, minutes)', value: '13' }, { label: 'Stopwatch (Last Light app only)', value: '14' }, { label: 'Timer (Last Light app only)', value: '15' }, { label: 'Rotate through all views', value: '11' }];
 var CITY_OPTIONS = [{ label: 'None', value: '' }].concat(TZ_OPTIONS.filter(function (o) { return o.value !== 'UTC'; }));
 
 var CONFIG = [
@@ -158,6 +158,7 @@ var CONFIG = [
       { type: 'select', messageKey: 'SECOND_TZ', label: 'Second time (globe)', defaultValue: 'UTC',
         description: 'Follows daylight saving for the city you pick.', options: TZ_OPTIONS },
       { type: 'select', messageKey: 'UNITS', label: 'Units', defaultValue: '0', options: [{ label: 'Metric (°C, km/h, km, m)', value: '0' }, { label: 'US (°F, mph, miles, feet)', value: '1' }] },
+      { type: 'select', messageKey: 'DAY_FMT', label: 'Dates on the screens', defaultValue: '0', description: 'For the sky screen and other dates with a month (the date row under the time has its own setting above).', options: [{ label: 'Fri 9 Jan', value: '0' }, { label: 'Fri Jan 9', value: '1' }, { label: 'Fri 9/1', value: '2' }, { label: 'Fri 1/9', value: '3' }, { label: 'Fri 01-09', value: '4' }] },
       { type: 'select', messageKey: 'WIND_UNIT', label: 'Wind speed in', defaultValue: '0', options: [{ label: 'As Units above', value: '0' }, { label: 'km/h', value: '1' }, { label: 'mph', value: '2' }, { label: 'Knots', value: '3' }, { label: 'm/s', value: '4' }] },
       { type: 'select', messageKey: 'PRESS_UNIT', label: 'Air pressure in', defaultValue: '0', options: [{ label: 'As Units above', value: '0' }, { label: 'hPa (millibars)', value: '1' }, { label: 'inHg', value: '2' }, { label: 'mmHg', value: '3' }] },
       { type: 'toggle', messageKey: 'FEELS', label: 'Show feels-like temperature', defaultValue: false },
@@ -294,6 +295,11 @@ var CONFIG = [
     items: [
       { type: 'heading', defaultValue: 'Vibrations' },
       { type: 'toggle', messageKey: 'VIBE_BT', label: 'Vibrate when the phone disconnects or reconnects', defaultValue: true },
+      { type: 'select', messageKey: 'CHIME_TUNE', label: 'Chime tune (speaker)', defaultValue: '0', description: 'Plays on the watch speaker as well as, or instead of, the buzz. Silent when the watch is muted or in Quiet Time. Watchface only.',
+        options: [{ label: 'Off', value: '0' }, { label: 'Westminster (Big Ben) on the hour, then the hours', value: '1' }, { label: 'Westminster every quarter', value: '2' }, { label: 'Cuckoo, once for each hour', value: '3' }, { label: 'Two beeps on the hour', value: '4' }] },
+      { type: 'select', messageKey: 'CHIME_VOL', label: 'Chime tune volume', defaultValue: '50', options: [{ label: 'Quiet', value: '20' }, { label: 'Medium', value: '50' }, { label: 'Loud', value: '80' }, { label: 'Loudest', value: '100' }] },
+      { type: 'select', messageKey: 'BUZZ_LEN', label: 'Buzz strength', defaultValue: '0', description: 'For the chimes and feel the time. Stronger buzzes last longer (the watch can\'t buzz harder).', options: [{ label: 'Normal', value: '0' }, { label: 'Strong', value: '1' }, { label: 'Gentle', value: '2' }] },
+      { type: 'select', messageKey: 'BUZZ_SPEED', label: 'Buzz speed', defaultValue: '0', description: 'The gaps between buzzes, so they\'re easier to count.', options: [{ label: 'Normal', value: '0' }, { label: 'Slow', value: '1' }, { label: 'Fast', value: '2' }] },
       { type: 'select', messageKey: 'HOUR_BUZZ', label: 'Chime', description: 'Quiet during Quiet Time. Watchface only. "One buzz for each hour" counts out the hour (3 o\'clock: three buzzes). To feel the time whenever you like, pick "Feel the time" for a flick, tap or swipe: long buzzes for the hours, then double buzzes for each quarter past, then short buzzes for the minutes after that (4:37 is four long, two double, seven short).', defaultValue: '0',
         options: [{ label: 'Off', value: '0' }, { label: 'Short buzz on the hour', value: '1' }, { label: 'Double buzz on the hour', value: '2' }, { label: 'One buzz for each hour (1 to 12)', value: '3' }, { label: 'Short buzz each quarter, double on the hour', value: '4' }] }
     ]

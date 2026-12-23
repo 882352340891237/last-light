@@ -43,13 +43,15 @@ This file explains how Last Light is put together, so that a person or an AI cod
 
 **Add a setting**
 
-1. Add the key to `pebble.messageKeys` in **both** `package.json` and `app/package.json`.
+1. Add the key to the **end** of `pebble.messageKeys` in **both** `package.json` and `app/package.json`. Keys are numbered by their place in the list, so a key added in the middle renumbers the ones after it.
 2. Add the control to `src/pkjs/config.js`. Select values are strings.
 3. Add a field to the **end** of `Settings` in `main.c`, below the "append new settings here" comment. Then update `SETTINGS_LEN` to end at the new last field. Older saved settings are a prefix of the struct, so they still load.
 4. Give it a default in `s_set`, clamp it where the others are clamped, and read it in the inbox handler with `SET` or `SETM`.
 5. If an old setting is replaced, migrate it in both `migrateSettings()` in `index.js` and the load code in `main.c`. See `tl1`/`tl2` becoming `tla`/`tlb` for an example.
 
 **Settings page.** A new item in `config.js` shows up by itself: selects with a few short choices become buttons, the rest stay Clay controls. Sliders become less/more buttons, because Clay's slider changed when a finger scrolled past it. `PAGE_MINI` belongs to the page and never goes to the watch. In the real Pebble app Clay's style sheet comes after `page.js`'s, so test new styles both ways. In `page.js`, add it to `SHOW` if it only matters with another setting, or to `PICTURES` for picture choices. The preview runs the watch's C code (`preview.js`): run `python3 tools/preview/build.py` after any change to `src/c` or `resources/data`, and `--check` before a release. `stack` and `rowState` in `page.js` still copy the row rules of `compute_layout()` and `row_shown()` for the Layout list and the places to tap. All settings must survive a save untouched: never rename a `messageKey` or an option `value`.
+
+**Watchface memory.** The face has only a few KB of heap to spare (check with `pebble logs`, then install another app: the exit line shows "Heap Usage"). When it runs out, AppMessage can't allocate its inbox and every message from the phone is dropped, so settings stop reaching the watch with no other sign. Put big app-only features behind `#if LL_APP` (the sky map is) and test an update from the store version, which shows this at once.
 
 **Add a row type**: add a `ROW_*` value in `main.c`, draw it in the row drawing switch, and add it to `ROWS` in `config.js`.
 

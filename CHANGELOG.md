@@ -71,9 +71,40 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - The world time screen opens on a city in your own time zone.
 - In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
 
+## v0.8.7 (23 December 2026)
+
+Store release of everything since 0.5.4 (see the 0.6.0 to 0.8.7 entries for the details), for both the watchface and the app version.
+
+- New settings page with a live watch preview that stays on screen, and a Reset to defaults button.
+- Presets (Main, Work, Travel, Beach) that can switch by time of day or by place.
+- Custom rows and a date row you fill yourself; normal, big and huge maps with up to eight pop-ups over the oceans.
+- Time box colours and text colours (white on black, for example), with an option to follow the sun; optional 3D icons lit by the sun.
+- A new full-screen compass with true north and a calibration guide.
+- App version: made for a Quick Launch button. It opens on the compass, goes back to the face after 30 seconds, and has an app grid for nine watch apps.
+- Updating keeps your layout and settings, and switches everyone to the new 3D icons (Icon style: Flat brings the old ones back).
+- The compasses keep turning for as long as they are open.
+- App version: swipes work anywhere on the screen, tapping the time opens the app grid, and the app grid is part of "rotate through all views". On world time, Up and Down step through every time zone in use, one city each, with the zone's real borders shown on the map.
+- A new Sky view: solar noon, true solar time, sun vs clock, the next solstice or equinox, sun sign, moon age, new and full moon, supermoons and fishing times.
+- About 25 new row items: the sky ones, active minutes, distance, deep sleep, time since you last moved, tide height now, sea temperature, waves, pressure, humidity, dew point, air quality, when rain starts, a countdown to a date and the next holiday.
+- The weather view adds next rain, pressure with its trend, humidity and dew point, and air quality; the tide view adds the water now, the sea temperature and waves.
+- Feel the time (buzzes the hours, quarters and minutes) and a choice of chimes, off by default.
+
+- App version: a stopwatch with laps and a countdown timer (minutes and seconds); the app grid can hold Last Light's own screens as well as other apps.
+- Health view: steps or heart rate for each hour of the day, deep sleep and active minutes.
+- Tide view: which way the water is and how far.
+- Wind in km/h, mph, knots or m/s, and pressure in hPa, inHg or mmHg.
+
+- App version: a sky map. Tap the Sky screen to open it. Held flat it's a round chart of the whole sky above you, the way you face at the bottom; on its side it shows the sky ahead down to the horizon; held face down above your head it lines up with the sky behind it. Sun, moon, the five bright planets, the brightest stars, and the Southern Cross, Orion, the Big Dipper, Scorpius and Cassiopeia. It turns with the compass.
+- Chime tunes on the watch speaker: Westminster (Big Ben) on the hour or every quarter, cuckoo, or two beeps, with a volume. Off by default, and silent when the watch is muted or in Quiet Time.
+- Buzz strength and speed, for the chimes and feel the time.
+- A date format for the screens (Fri 9 Jan, Fri Jan 9, 9/1, 1/9 or 01-09).
+- World time names each time zone after its best-known city.
+
+Fixes since 0.8.5, found on a real watch: the settings page no longer closes while you're on it (the app's auto-quit closed it), the air quality value no longer runs into its label (long values now shrink the label), the sky view always shows two fishing times, the hourly steps chart shows real hours, the timer can be set to any length in minutes and seconds (Up and Down on the watch too), swiping through the app's screens includes the stopwatch and timer, and the world time steps skip the empty UTC-12 ocean zone. Planets on the map were taken out again (too small to tell apart).
+
 ## v0.8.6 (23 December 2026)
 
-Store release of everything since 0.5.4 (see the 0.6.0 to 0.8.6 entries for the details), for both the watchface and the app version.
+Release candidate, replaced by 0.8.7.
 
 - New settings page with a live watch preview that stays on screen, and a Reset to defaults button.
 - Presets (Main, Work, Travel, Beach) that can switch by time of day or by place.

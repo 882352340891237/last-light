@@ -55,7 +55,7 @@ function migrateSettings() {   // version 1 had a row order and a two-week calen
   // first Save would quietly switch their layout. (Applies once, only to installs from before 0.6.)
   if (oldInstall && !s.DEFAULTS_V8 && !s.DEFAULTS_V6) {
     var was = { MAP_ROUND: false, ROW1: '3', ROW2: '2', ROW3: '1', STEP_GOAL: 10000, FLICK1: '3', APP_START: '0',
-                G_UP: '8', G_LEFT: '5', G_RIGHT: '2', WROW2: '21', WROW3: '22', BIG_STATUS: false, ICON_STYLE: '1' };
+                G_UP: '8', G_LEFT: '5', G_RIGHT: '2', WROW2: '21', WROW3: '22', BIG_STATUS: false };   // icons: everyone gets 3D (0.8.7), so the update shows
     Object.keys(was).forEach(function (k) { if (s[k] === undefined || k === 'BIG_STATUS') s[k] = was[k]; });
     if (s.BIG_MAP === true || s.BIG_MAP === false) s.BIG_MAP = s.BIG_MAP ? '1' : '0';   // was an on/off switch
     s.DEFAULTS_V6 = true;   // its once-only changes (app opens on the compass, new world rows) are new-install defaults now
@@ -809,7 +809,7 @@ function sendSettings() {
   if (s.POP_JOIN === true || s.POP_JOIN === 1 || s.POP_JOIN === '1') { if (s.POP_BOX === undefined || s.POP_BOX === '') s.POP_BOX = '2'; }
   ['COMPASS', 'COMPASS_SECS', 'MAP_STYLE', 'MAP_PROJ', 'MAP_BORDER', 'MAP_ROUND', 'RELIEF', 'SNOW', 'TWILIGHT_LINE',
     'ROW1', 'ROW2', 'ROW3', 'ROW4', 'POS_MAP', 'POS_TIME', 'TLA', 'TLB', 'TIDE_GRAPH', 'NIGHT', 'CLOUDS', 'CLOUD_STYLE', 'BIG_MAP', 'WROW1', 'WROW2', 'WROW3',
-    'G_TAPMAP', 'G_TAPTIME', 'G_UP', 'G_DOWN', 'G_LEFT', 'G_RIGHT', 'TAP_ROWS', 'VIEW_SECS', 'VIEW_LIGHT', 'FLICK1', 'FEELS', 'CLOCK24', 'UNITS', 'SUN_MID', 'HOUR_BUZZ', 'STATUS_X', 'APP_START', 'APP_QUIT', 'CROSS', 'VIBE_BT', 'STEP_GOAL', 'SLEEP_GOAL', 'DATE_L', 'DATE_R', 'BIG_STATUS', 'POP_ORDER', 'POP_STYLE', 'POP_BOX', 'POP_CORNER', 'ICON_STYLE', 'BOX_COL', 'BOX_SUN', 'BOX_INK', 'WZONE', 'GREY_LBL', 'TIDE_HTS', 'HEALTH_CHART', 'WIND_UNIT', 'PRESS_UNIT'].forEach(function (k) {
+    'G_TAPMAP', 'G_TAPTIME', 'G_UP', 'G_DOWN', 'G_LEFT', 'G_RIGHT', 'TAP_ROWS', 'VIEW_SECS', 'VIEW_LIGHT', 'FLICK1', 'FEELS', 'CLOCK24', 'UNITS', 'SUN_MID', 'HOUR_BUZZ', 'STATUS_X', 'APP_START', 'APP_QUIT', 'CROSS', 'VIBE_BT', 'STEP_GOAL', 'SLEEP_GOAL', 'DATE_L', 'DATE_R', 'BIG_STATUS', 'POP_ORDER', 'POP_STYLE', 'POP_BOX', 'POP_CORNER', 'ICON_STYLE', 'BOX_COL', 'BOX_SUN', 'BOX_INK', 'WZONE', 'GREY_LBL', 'TIDE_HTS', 'HEALTH_CHART', 'WIND_UNIT', 'PRESS_UNIT', 'DAY_FMT', 'BUZZ_LEN', 'BUZZ_SPEED', 'CHIME_TUNE', 'CHIME_VOL'].forEach(function (k) {
     if (s[k] === undefined || s[k] === '') return;
     var v = s[k];
     if (typeof v === 'boolean') v = v ? 1 : 0;
@@ -829,7 +829,11 @@ function sendSettings() {
   msg.MAP_ITEMS = [1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { return parseInt(s['MAP_ITEM' + i], 10) || 0; });
   var z = tz.zoneInfo(typeof s.SECOND_TZ === 'string' ? s.SECOND_TZ : 'UTC', Date.now());
   msg.SECOND_OFF = z.off; msg.SECOND_OFF2 = z.off2; msg.SECOND_NEXT = z.next;
-  send(msg);
+  // Two messages: all of it in one came close to the watch's 1024-byte inbox and could be refused.
+  var keys = Object.keys(msg), half = Math.ceil(keys.length / 2), a = {}, b = {};
+  keys.forEach(function (k, i) { (i < half ? a : b)[k] = msg[k]; });
+  send(a);
+  send(b);
   sendWorld(s);
   watchPhoneBattery();
   updateClouds();
@@ -868,7 +872,7 @@ function defaultGrid(apps) {
   return apps.filter(function (a) { return a.type === 'watchapp' && !/^Last Light/.test(a.name); }).slice(0, 9);
 }
 // Last Light's own screens can sit on the grid too, mixed with other apps: their pick is 'll:<action number>'.
-var LL_SCREENS = [[3, 'World time'], [4, 'Sun and moon'], [12, 'Sky'], [5, 'Weather'], [7, 'Tides'], [6, 'Health'],
+var LL_SCREENS = [[3, 'World time'], [4, 'Sun and moon'], [12, 'Sky'], [16, 'Sky map'], [5, 'Weather'], [7, 'Tides'], [6, 'Health'],
   [8, 'Calendar'], [1, 'Weeks'], [2, 'Compass'], [10, 'Big compass'], [14, 'Stopwatch', 'Stop watch'], [15, 'Timer'], [13, 'Feel time']];
 function gridApps() {   // the nine picked on the settings page, or the default nine
   var s = settings(), apps = lockerApps(), byId = {}, out = [];

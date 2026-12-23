@@ -96,6 +96,11 @@ typedef struct {
   uint8_t health_chart;   // health view chart: 0 steps each hour, 1 heart rate each hour
   uint8_t wind_unit;      // 0 as Units, 1 km/h, 2 mph, 3 knots, 4 m/s
   uint8_t press_unit;     // 0 as Units, 1 hPa, 2 inHg, 3 mmHg
+  uint8_t day_fmt;        // dates with a month: 0 Fri 9 Jan, 1 Fri Jan 9, 2 Fri 9/1, 3 Fri 1/9, 4 Fri 01-09
+  uint8_t buzz_len;       // buzzes: 0 normal, 1 strong (longer), 2 gentle (shorter)
+  uint8_t buzz_speed;     // gaps between buzzes: 0 normal, 1 slow, 2 fast
+  uint8_t chime_tune;     // 0 off, 1 Westminster on the hour, 2 Westminster quarters, 3 cuckoo, 4 two beeps
+  uint8_t chime_vol;      // speaker volume, 10-100
 } Settings;
 
 typedef struct {
@@ -141,7 +146,7 @@ typedef struct {
 
 enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_WX = 6, K_TIDE_CM = 7, K_SETLEN = 8, K_EXTRA = 9, K_CLOCKS = 10, K_CASIO_N = 19, K_CASIO0 = 20, K_LAUNCH = 30 };
 // bytes of Settings that hold settings (the last field's end, not the padded size); update with each new field
-#define SETTINGS_LEN ((int)(offsetof(Settings, press_unit) + 1))
+#define SETTINGS_LEN ((int)(offsetof(Settings, chime_vol) + 1))
 #define DATA_VERSION 1
 
 static const Settings DEFAULT_SETTINGS = {
@@ -1121,7 +1126,7 @@ static void draw_compass(void) {
 }
 
 // ---------------------------------------------------------------- full-screen views (opened by taps and swipes)
-enum { A_NONE, A_WEEKS, A_COMPASS, A_WORLD, A_SUN, A_WEATHER, A_HEALTH, A_TIDES, A_CAL, A_APPS, A_BIGCOMPASS, A_ROTATE, A_SKY, A_FEEL, A_STOPWATCH, A_TIMER, A_N };   // A_FEEL: buzz the time, no screen; stopwatch and timer: app only   // A_ROTATE: the next view in turn   // A_APPS: app grid (app only)
+enum { A_NONE, A_WEEKS, A_COMPASS, A_WORLD, A_SUN, A_WEATHER, A_HEALTH, A_TIDES, A_CAL, A_APPS, A_BIGCOMPASS, A_ROTATE, A_SKY, A_FEEL, A_STOPWATCH, A_TIMER, A_SKYMAP, A_N };   // A_FEEL: buzz the time, no screen; stopwatch and timer: app only   // A_ROTATE: the next view in turn   // A_APPS: app grid (app only)
 static uint8_t s_view;             // A_WORLD .. A_CAL while a view is open
 static AppTimer *s_view_timer;
 static int s_world_sel;
@@ -1227,8 +1232,8 @@ static int rotation_index(void);
 // A view's title on the left and the current time on the right; the line under them is split into seven,
 // one part for each view in turn, with this view's part lit to show where you are.
 // "Rotate through all views": each use opens the next view in this order; after the last, back to the face.
-static const uint8_t ROTATION[] = {A_WORLD, A_CAL, A_SUN, A_SKY, A_WEATHER, A_HEALTH, A_TIDES, A_BIGCOMPASS, A_STOPWATCH, A_TIMER, A_APPS};
-#define ROT_N ((int)sizeof ROTATION - (LL_APP ? 0 : 3))   // the stopwatch, timer and app grid come last, and only in the app
+static const uint8_t ROTATION[] = {A_WORLD, A_CAL, A_SUN, A_SKY, A_WEATHER, A_HEALTH, A_TIDES, A_BIGCOMPASS, A_SKYMAP, A_STOPWATCH, A_TIMER, A_APPS};
+#define ROT_N ((int)sizeof ROTATION - (LL_APP ? 0 : 4))   // the sky map, stopwatch, timer and app grid come last, and only in the app
 // Title at the left, the time at the right and the position marker (one part per view) under them.
 static void view_title(const char *left) {
   gfx_text(FONT_ROW, P * 4, 3, left, C_WHITE);
@@ -1426,7 +1431,13 @@ static void fmt_days(char *b, size_t n, time_t t) {   // "Fri 9 Jan"
   static const char *DAYS[7] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
   if (!t) { snprintf(b, n, "--"); return; }
   struct tm *q = localtime(&t);
-  snprintf(b, n, "%s %d %s", DAYS[q->tm_wday], q->tm_mday, MON[q->tm_mon]);
+  switch (s_set.day_fmt) {
+    case 1: snprintf(b, n, "%s %s %d", DAYS[q->tm_wday], MON[q->tm_mon], q->tm_mday); break;
+    case 2: snprintf(b, n, "%s %d/%d", DAYS[q->tm_wday], q->tm_mday, q->tm_mon + 1); break;
+    case 3: snprintf(b, n, "%s %d/%d", DAYS[q->tm_wday], q->tm_mon + 1, q->tm_mday); break;
+    case 4: snprintf(b, n, "%s %02d-%02d", DAYS[q->tm_wday], q->tm_mon + 1, q->tm_mday); break;
+    default: snprintf(b, n, "%s %d %s", DAYS[q->tm_wday], q->tm_mday, MON[q->tm_mon]);
+  }
 }
 static void days_until(char *b, size_t n, time_t t) {   // "3d", "today" as "0d"; "--" unknown
   if (!t) { snprintf(b, n, "--"); return; }
@@ -1465,9 +1476,205 @@ static void draw_sky_view(void) {
   snprintf(b, sizeof b, "%s %s", t1, t2); lr(cap, "Major", b, C_LGREY, C_WHITE); cap += 18;
   fmt_t(t1, sizeof t1, k->minor[0] != 0, k->minor[0]); fmt_t(t2, sizeof t2, k->minor[1] != 0, k->minor[1]);
   snprintf(b, sizeof b, "%s %s", t1, t2); lr(cap, "Minor", b, C_LGREY, C_WHITE);
+  if (LL_APP) {   // the button to the sky map (the face opens it from a flick or swipe setting instead)
+    const char *m = "Tap for the sky map";
+    gfx_text(FONT_SMALL, (W * 4 - gfx_text_width_q(FONT_SMALL, m)) / 2, 216, m, C_LGREY);
+  }
 }
 
-
+// ---------------------------------------------------------------- sky map
+// The sky above you right now, as a round star chart: the middle is straight up, the edge is the horizon,
+// and the way you're facing is at the bottom, so it matches the sky when you look up (east is to the right
+// when you face north). Sun, moon, the five bright planets, the brightest stars and five constellations.
+#if LL_APP   // the app only: the face hasn't the memory for it
+#include "gen_sky.h"
+static void sky_altaz(double lat, double lon, double dec, double slon, double *alt, double *az) {   // from the point under it
+  double h = lon - slon;
+  *alt = a_asin(a_sin(lat) * a_sin(dec) + a_cos(lat) * a_cos(dec) * a_cos(h));
+  *az = a_fmod360(a_atan2(-a_cos(dec) * a_sin(h), a_cos(lat) * a_sin(dec) - a_sin(lat) * a_cos(dec) * a_cos(h)));
+}
+// Three ways to show it, picked by how you hold the watch: flat (face up) the round chart with the way you
+// face at the bottom; on its side the sky ahead of you down to the horizon; face down above your head the
+// round chart again, turned round so it lines up with the sky behind the watch.
+enum { SM_FLAT, SM_AHEAD, SM_OVER };
+static int s_sm_mode;
+#define SM_CX 100
+#define SM_CY 118
+#define SM_R 98
+#define SM_GY 192   // ahead: the horizon line
+#define SM_TOP 24   // ahead: 75 degrees up
+#define SM_SPAN 120 // ahead: degrees across
+static int s_sm_face;   // the way you face, degrees
+static bool sm_xy(double alt, double az, int *x, int *y) {
+  if (s_sm_mode == SM_AHEAD) {
+    double da = a_fmod360(az - s_sm_face + 540) - 180;
+    if (alt < 0 || alt > 75 || da < -SM_SPAN / 2 || da > SM_SPAN / 2) return false;
+    *x = W / 2 + (int)(da * W / SM_SPAN); *y = SM_GY - (int)(alt * (SM_GY - SM_TOP) / 75);
+    return true;
+  }
+  if (alt < 0) return false;
+  double r = SM_R * (90 - alt) / 90, t = az - s_sm_face;
+  int dx = (int)(r * a_sin(t)), dy = (int)(r * a_cos(t));
+  if (s_sm_mode == SM_OVER) { dx = -dx; dy = -dy; }
+  *x = SM_CX + dx; *y = SM_CY + dy;
+  return true;
+}
+static void sm_accel_handler(AccelData *d, uint32_t n) {
+  if (!n || d->did_vibrate) return;
+  int z = d->z, m = s_sm_mode;
+  if (z < -700) m = SM_FLAT; else if (z > 700) m = SM_OVER; else if (z > -450 && z < 450) m = SM_AHEAD;   // in between: keep it
+  if (m != s_sm_mode) { s_sm_mode = m; layer_mark_dirty(s_canvas); }
+}
+static bool s_sm_accel;
+static void sm_accel(bool on) {
+  if (on == s_sm_accel) return;
+  s_sm_accel = on;
+  if (on) { accel_data_service_subscribe(1, sm_accel_handler); accel_service_set_sampling_rate(ACCEL_SAMPLING_10HZ); }
+  else accel_data_service_unsubscribe();
+}
+static int16_t s_sm_box[40][4];
+static int s_sm_nbox;
+static bool sm_free(int x0, int y0, int x1, int y1) {
+  if (x0 < 1 || x1 > W - 2 || y0 < 23) return false;
+  for (int i = 0; i < s_sm_nbox; i++)
+    if (x0 < s_sm_box[i][2] && s_sm_box[i][0] < x1 && y0 < s_sm_box[i][3] && s_sm_box[i][1] < y1) return false;
+  return true;
+}
+static void sm_reserve(int x0, int y0, int x1, int y1) {
+  if (s_sm_nbox < 40) { int16_t *b = s_sm_box[s_sm_nbox++]; b[0] = x0; b[1] = y0; b[2] = x1; b[3] = y1; }
+}
+// A label beside a point (right, left, below, above), only where it doesn't cover another label or a body.
+static void sm_label(int font, int x, int y, int gap, const char *t, uint8_t c) {
+  int w = gfx_text_width_q(font, t) / 4, h = font == FONT_SMALL ? 8 : 11;
+  int tx[4] = {x + gap, x - gap - w, x - w / 2, x - w / 2}, ty[4] = {y - h / 2, y - h / 2, y + gap, y - gap - h};
+  for (int i = 0; i < 4; i++) if (sm_free(tx[i], ty[i] - 1, tx[i] + w, ty[i] + h + 1)) {
+    sm_reserve(tx[i], ty[i] - 1, tx[i] + w, ty[i] + h + 1);
+    gfx_text(font, tx[i] * 4, ty[i], t, c);
+    return;
+  }
+}
+static void sm_disc(int x, int y, int r, uint8_t c) {
+  for (int dy = -r; dy <= r; dy++) for (int dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r + r) gfx_pixel(x + dx, y + dy, c);
+}
+static void draw_skymap_view(void) {
+  static const char *const DIR8[8] = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
+  time_t now = time(NULL);
+  bool have = s_data.have_loc, head = heading_ok(), ahead = s_sm_mode == SM_AHEAD;
+  double lat = s_data.lat_e4 / 1e4, lon = s_data.lon_e4 / 1e4;
+  s_sm_face = head ? true_heading() : (lat < 0 ? 0 : 180);   // no compass: face the equator
+  static time_t at;
+  static AstroState as;
+  if (!at || now - at >= 60 || now < at) { astro_compute(now, &as); astro_planets(now, &as); at = now; }
+  double sun_alt, sun_az;
+  sky_altaz(lat, lon, as.sun_dec, as.sun_lon, &sun_alt, &sun_az);
+  view_title(ahead ? "SKY AHEAD" : "SKY MAP");
+  if (!have) { const char *m = "Needs your location"; gfx_text(FONT_ROW, (W * 4 - gfx_text_width_q(FONT_ROW, m)) / 2, 110, m, C_LGREY); return; }
+  uint8_t sky = sun_alt > 0 ? 0xC6 : sun_alt > -12 ? 0xC2 : 0xC1;   // dark blue at night, lighter in twilight and day
+  if (ahead) {   // sky fading to the horizon, then the ground
+    for (int y = 22; y < SM_GY; y++) {   // black overhead, a dithered band, then the sky's colour down to the horizon
+      int k = (y - 22) * 4 / (SM_GY - 22);
+      for (int x = 0; x < W; x++) gfx_pixel(x, y, k == 0 ? C_BLACK : k == 1 ? (((x + y) & 1) ? 0xC1 : C_BLACK) : k == 2 ? 0xC1 : sky);
+    }
+    gfx_fill(0, SM_GY, W - 1, 227, 0xC4);
+    gfx_hline(0, W - 1, SM_GY, 0xD9);
+  } else {
+    for (int dy = -SM_R; dy <= SM_R; dy++) {
+      int dx = 0; while ((dx + 1) * (dx + 1) + dy * dy <= SM_R * SM_R) dx++;
+      gfx_hline(SM_CX - dx, SM_CX + dx, SM_CY + dy, sky);
+      gfx_pixel(SM_CX - dx, SM_CY + dy, 0xD6); gfx_pixel(SM_CX + dx, SM_CY + dy, 0xD6);
+    }
+    for (int dx = -SM_R; dx <= SM_R; dx++) {   // the rim's top and bottom
+      int dy = 0; while ((dy + 1) * (dy + 1) + dx * dx <= SM_R * SM_R) dy++;
+      gfx_pixel(SM_CX + dx, SM_CY - dy, 0xD6); gfx_pixel(SM_CX + dx, SM_CY + dy, 0xD6);
+    }
+  }
+  s_sm_nbox = 0;
+  // N E S W first, so nothing else takes their place: on the rim, or along the horizon when looking ahead
+  for (int d = 0; d < 360; d += 45) {
+    if (!ahead && d % 90) continue;
+    int x, y;
+    const char *t = DIR8[d / 45];
+    int w = gfx_text_width_q(FONT_ROW, t) / 4;
+    if (ahead) {
+      double da = a_fmod360(d - s_sm_face + 540) - 180;
+      if (da < -SM_SPAN / 2 || da > SM_SPAN / 2) continue;
+      x = W / 2 + (int)(da * W / SM_SPAN); y = SM_GY + 12;
+    } else {
+      double t2 = d - s_sm_face; int dx = (int)(SM_R * a_sin(t2)), dy = (int)(SM_R * a_cos(t2));
+      if (s_sm_mode == SM_OVER) { dx = -dx; dy = -dy; }
+      x = SM_CX + dx; y = SM_CY + dy;
+      if (x - w / 2 - 2 < 0) x = w / 2 + 2;
+      if (x + w / 2 + 2 > W - 1) x = W - 3 - w / 2;
+      if (y + 7 > 227) y = 220;
+      gfx_fill(x - w / 2 - 2, y - 7, x + w / 2 + 1, y + 6, C_BLACK);   // a gap in the rim
+    }
+    gfx_text(FONT_ROW, (x - w / 2) * 4, y - 5, t, d ? C_WHITE : C_RED);
+    sm_reserve(x - w / 2 - 2, y - 7, x + w / 2 + 2, y + 7);
+  }
+  // where everything is: the stars from their place in the sky and the time, the rest from astro
+  double gmst = a_fmod360(280.46061837 + 360.98564736629 * ((now - 946728000) / 86400.0));
+  enum { NS = sizeof SKY_STARS / sizeof SKY_STARS[0] };
+  static int16_t sx[NS], sy[NS];
+  static bool up[NS];
+  for (int i = 0; i < NS; i++) {
+    double alt, az, sl = a_fmod360(SKY_STARS[i].ra / 100.0 - gmst + 540) - 180;
+    sky_altaz(lat, lon, SKY_STARS[i].dec / 100.0, sl, &alt, &az);
+    int x, y; up[i] = sm_xy(alt, az, &x, &y); sx[i] = x; sy[i] = y;
+  }
+  struct { const char *name; double dec, slon; uint8_t c; int r; } B[7] = {
+    {"Sun", as.sun_dec, as.sun_lon, C_YELLOW, 6}, {"Moon", as.moon_dec, as.moon_lon, C_LGREY, 6},
+    {"Mercury", as.pl_dec[0], as.pl_lon[0], C_LGREY, 3}, {"Venus", as.pl_dec[1], as.pl_lon[1], C_LYELLOW, 4},
+    {"Mars", as.pl_dec[2], as.pl_lon[2], 0xF4, 4}, {"Jupiter", as.pl_dec[3], as.pl_lon[3], 0xF9, 5}, {"Saturn", as.pl_dec[4], as.pl_lon[4], 0xFD, 4}};
+  int bx[7], by[7]; bool bup[7];
+  for (int i = 0; i < 7; i++) {
+    double alt, az; sky_altaz(lat, lon, B[i].dec, B[i].slon, &alt, &az);
+    bup[i] = sm_xy(alt, az, &bx[i], &by[i]);
+    if (bup[i]) sm_reserve(bx[i] - B[i].r - 1, by[i] - B[i].r - 1, bx[i] + B[i].r + 1, by[i] + B[i].r + 1);   // keep labels off them
+  }
+  for (unsigned i = 0; i < sizeof SKY_LINES / sizeof SKY_LINES[0]; i++) {   // constellation lines
+    int a = SKY_LINES[i][0], b = SKY_LINES[i][1];
+    if (up[a] && up[b]) gfx_line(sx[a], sy[a], sx[b], sy[b], 0xD6);
+  }
+  for (int i = 0; i < NS; i++) {   // stars: bigger for brighter
+    if (!up[i]) continue;
+    int m = SKY_STARS[i].mag, x = sx[i], y = sy[i];
+    gfx_pixel(x, y, m < 25 ? C_WHITE : C_LGREY);
+    if (m < 15) { gfx_pixel(x + 1, y, C_WHITE); gfx_pixel(x, y + 1, C_WHITE); gfx_pixel(x + 1, y + 1, C_WHITE); }
+    if (m < 5) { gfx_pixel(x - 1, y, C_WHITE); gfx_pixel(x, y - 1, C_WHITE); gfx_pixel(x + 2, y, C_WHITE); gfx_pixel(x, y + 2, C_WHITE); }
+  }
+  for (int i = 0; i < 7; i++) {   // the sun, moon and planets
+    if (!bup[i]) continue;
+    int x = bx[i], y = by[i], r = B[i].r;
+    if (i == 6) gfx_line(x - r - 4, y + 2, x + r + 4, y - 2, 0xE9);   // Saturn's ring
+    sm_disc(x, y, r + 1, C_BLACK); sm_disc(x, y, r, B[i].c);
+    if (i == 5) gfx_hline(x - r + 1, x + r - 1, y, 0xE4);   // Jupiter's band
+    if (i == 1) {   // the moon's dark part, roughly: the side away from the sun
+      double lit = (1 - a_cos(as.moon_elong)) / 2;
+      int side = bx[0] >= x ? 1 : -1, cut = (int)((1 - 2 * lit) * r);
+      for (int dy = -r; dy <= r; dy++) for (int dx = -r; dx <= r; dx++)
+        if (dx * dx + dy * dy <= r * r + r && dx * -side > -cut) gfx_pixel(x + dx, y + dy, C_DGREY);
+    }
+  }
+  // names: planets first so they always get room, then constellations, then the brightest stars
+  for (int i = 0; i < 7; i++) if (bup[i]) sm_label(FONT_ROW, bx[i], by[i], B[i].r + 3, B[i].name, B[i].c);
+  for (unsigned i = 0; i < sizeof SKY_CONS / sizeof SKY_CONS[0]; i++) {
+    const uint8_t *k = SKY_CONS[i].s;
+    if (!up[k[0]] || !up[k[1]] || !up[k[2]]) continue;
+    sm_label(FONT_SMALL, (sx[k[0]] + sx[k[1]] + sx[k[2]]) / 3, (sy[k[0]] + sy[k[1]] + sy[k[2]]) / 3, 0, SKY_CONS[i].name, 0xDB);
+  }
+  for (int i = 0; i < NS; i++) if (up[i] && SKY_STARS[i].name) sm_label(FONT_SMALL, sx[i], sy[i], 4, SKY_STARS[i].name, C_LGREY);
+  // the corners: which way you face, and whether the compass is working
+  char b[16];
+  if (head) snprintf(b, sizeof b, "%d\xc2\xb0", s_sm_face); else strcpy(b, "No compass");
+  if (!ahead) {
+    gfx_text(FONT_SMALL, 4, 216, s_sm_mode == SM_OVER ? "Above you" : "Looking up", C_LGREY);
+    gfx_text(FONT_SMALL, (W - 2) * 4 - gfx_text_width_q(FONT_SMALL, b), 216, b, C_LGREY);
+  } else gfx_text(FONT_SMALL, (W - 2) * 4 - gfx_text_width_q(FONT_SMALL, b), 216, b, C_LGREY);
+}
+#else
+static void draw_skymap_view(void) {}
+static void sm_accel(bool on) { (void)on; }
+#endif
 
 // ---------------------------------------------------------------- custom rows
 // A custom row shows up to four items picked in settings, laid out left to right: the first at the left
@@ -1994,7 +2201,7 @@ static int city_off_now(const WorldCity *k, time_t now) { return (k->next && now
 // west to east, so a zone can appear or merge as daylight saving starts or ends somewhere. Your own
 // world clocks win their zone; otherwise the best-known city in it does. UTC itself isn't a city and
 // isn't a stop: Select jumps to it, and stepping from it carries on into the zones either side.
-static const char FAME[] = "LONNYCPARTYOLAXHKGSYDDXBSINMOWBJSCHIDELBKKRIOCAIMEXROMBERMADSELLISATHHNLJRSYVRTPESTOKHITHRDENSCLWLGADLANCYHZKBLKTMDACRGNJEDGUMNOUYYTYEAFENRAIPPG";
+static const char FAME[] = "LONNYCPARTYOLAXHKGSYDDXBSINMOWBJSCHIDELBKKRIOCAIMEXROMBERMADSELLISATHHNLJRSYVRTPESTOKHITHRDENSCLWLGADLANCYHZKBLKTMDACRGNJEDGUMNOUYYTYEAFENRAIPPGAKLSAOISTJNBBNEPHXHFXFJITBUCHT";
 static int fame(const WorldCity *k) {
   for (int i = 0; FAME[i]; i += 3) if (strncmp(FAME + i, k->code, 3) == 0) return i / 3;
   if (k->code[0] == '~') return k->name[0] == 'U' && k->name[1] == 'T' && k->name[2] == 'C' ? 300 : 200;   // a zone's own city, then open ocean last
@@ -2947,6 +3154,7 @@ static void draw_view(void) {
     case A_WORLD: draw_world_view(); break;
     case A_SUN: draw_sun_view(); break;
     case A_SKY: draw_sky_view(); break;
+    case A_SKYMAP: draw_skymap_view(); break;
     case A_STOPWATCH: draw_stopwatch_view(); break;
     case A_TIMER: draw_timer_view(); break;
     case A_WEATHER: draw_weather_view(); break;
@@ -3094,6 +3302,7 @@ static void show_compass(void) {
 }
 
 
+#define TURNS(a) ((a) == A_BIGCOMPASS || (a) == A_SKYMAP)   // screens that follow the compass
 static void cal_off(void *ctx) { s_cal_timer = NULL; s_cal_on = false; layer_mark_dirty(s_canvas); }
 static void show_calendar(void) {
   s_cal_on = true;
@@ -3103,7 +3312,8 @@ static void show_calendar(void) {
 }
 static void view_off(void *ctx) {
   s_view_timer = NULL;
-  if (s_view == A_BIGCOMPASS) { guide_set(false, false); if (!s_compass_on) compass_service_unsubscribe(); }
+  if (TURNS(s_view)) { guide_set(false, false); if (!s_compass_on) compass_service_unsubscribe(); }
+  sm_accel(false);
   s_view = A_NONE;
   light_enable(false);   // hand the backlight back to the system
   layer_mark_dirty(s_canvas);
@@ -3124,24 +3334,58 @@ static int rotate_next(void) {
 // ---------------------------------------------------------------- buzzes
 // Feel the time, like a minute repeater: long buzzes for the hour (1-12), then double buzzes for the
 // quarters past, then short buzzes for the minutes after that. 4:38 = 4 long, 2 double, 8 short.
+// Buzz strength and speed settings: the watch can't change how hard it buzzes, only for how long.
+static uint32_t bz_on(uint32_t ms) { return s_set.buzz_len == 1 ? ms * 8 / 5 : s_set.buzz_len == 2 ? ms * 3 / 5 : ms; }
+static uint32_t bz_off(uint32_t ms) { return s_set.buzz_speed == 1 ? ms * 3 / 2 : s_set.buzz_speed == 2 ? ms * 7 / 10 : ms; }
 static void feel_time(void) {
   time_t now = time(NULL);
   struct tm *t = localtime(&now);
   int h = t->tm_hour % 12 ? t->tm_hour % 12 : 12, q = t->tm_min / 15, m = t->tm_min % 15;
   static uint32_t seg[2 * (12 + 6 + 14) + 2];
   int n = 0;
-  for (int i = 0; i < h; i++) { seg[n++] = 350; seg[n++] = 250; }
-  seg[n - 1] = 700;
-  for (int i = 0; i < q; i++) { seg[n++] = 90; seg[n++] = 90; seg[n++] = 90; seg[n++] = 400; }
-  if (q) seg[n - 1] = 700;
-  for (int i = 0; i < m; i++) { seg[n++] = 80; seg[n++] = 250; }
+  for (int i = 0; i < h; i++) { seg[n++] = bz_on(350); seg[n++] = bz_off(250); }
+  seg[n - 1] = bz_off(700);
+  for (int i = 0; i < q; i++) { seg[n++] = bz_on(90); seg[n++] = bz_off(90); seg[n++] = bz_on(90); seg[n++] = bz_off(400); }
+  if (q) seg[n - 1] = bz_off(700);
+  for (int i = 0; i < m; i++) { seg[n++] = bz_on(80); seg[n++] = bz_off(250); }
   if (n && !(n & 1)) n--;   // end on a buzz, not a pause
   VibePattern p = {.durations = seg, .num_segments = n};
   vibes_enqueue_custom_pattern(p);
 }
 // The chime setting (Quiet Time keeps it silent).
+// Chime tunes on the speaker (watches with one; silent when the watch is muted or in Quiet Time).
+// Westminster Quarters (1793, public domain), in E: G#4 F#4 E4 B3, the four changes rung in turn.
+static SpeakerNote s_tune[48];
+static int tune_add(int n, uint8_t note, uint16_t ms) {
+  if (n < (int)(sizeof s_tune / sizeof s_tune[0])) s_tune[n] = (SpeakerNote){.midi_note = note, .waveform = SpeakerWaveformSine, .duration_ms = ms};
+  return n + 1;
+}
+static void chime_tune(struct tm *t) {
+  static const uint8_t SETS[5][4] = {{68, 66, 64, 59}, {64, 68, 66, 59}, {64, 66, 68, 64}, {68, 64, 66, 59}, {59, 66, 68, 64}};
+  static const uint8_t QUART[4][4] = {{1, 2, 3, 4}, {0}, {1, 2}, {3, 4, 0}};   // changes for :00, :15, :30, :45 (index+1, 0 ends)
+  static const uint8_t NQ[4] = {4, 1, 2, 3};
+  int q = t->tm_min / 15, n = 0, h = t->tm_hour % 12 ? t->tm_hour % 12 : 12;
+  if (t->tm_min % 15) return;
+  switch (s_set.chime_tune) {
+    case 1: case 2:
+      if (q && s_set.chime_tune == 1) return;
+      for (int k = 0; k < NQ[q]; k++) {
+        const uint8_t *c = SETS[q == 1 ? 0 : QUART[q][k] % 5];
+        for (int i = 0; i < 4; i++) n = tune_add(n, c[i], i == 3 ? 900 : 450);
+        n = tune_add(n, 0, 250);
+      }
+      if (!q) { n = tune_add(n, 0, 600); for (int i = 0; i < h; i++) { n = tune_add(n, 52, 900); n = tune_add(n, 0, 500); } }   // the hour bell
+      break;
+    case 3: if (q) return; for (int i = 0; i < h; i++) { n = tune_add(n, 79, 220); n = tune_add(n, 76, 380); n = tune_add(n, 0, 450); } break;
+    case 4: if (q) return; n = tune_add(n, 81, 140); n = tune_add(n, 0, 120); n = tune_add(n, 81, 140); break;
+  }
+  if (n > (int)(sizeof s_tune / sizeof s_tune[0])) n = sizeof s_tune / sizeof s_tune[0];
+  if (n && !speaker_is_muted()) speaker_play_notes(s_tune, n, s_set.chime_vol);
+}
 static void chime(struct tm *t) {
-  static const uint32_t dbl[] = {90, 120, 90};
+  if (s_set.chime_tune) chime_tune(t);
+  static uint32_t dbl[3];
+  dbl[0] = bz_on(90); dbl[1] = bz_off(120); dbl[2] = bz_on(90);
   VibePattern two = {.durations = dbl, .num_segments = 3};
   switch (s_set.hour_buzz) {
     case 1: if (t->tm_min == 0) vibes_short_pulse(); break;
@@ -3150,7 +3394,7 @@ static void chime(struct tm *t) {
       if (t->tm_min == 0) {
         static uint32_t seg[23];
         int h = t->tm_hour % 12 ? t->tm_hour % 12 : 12, n = 0;
-        for (int i = 0; i < h; i++) { seg[n++] = 120; seg[n++] = 300; }
+        for (int i = 0; i < h; i++) { seg[n++] = bz_on(120); seg[n++] = bz_off(300); }
         VibePattern p = {.durations = seg, .num_segments = n - 1};
         vibes_enqueue_custom_pattern(p);
       }
@@ -3168,9 +3412,9 @@ static void open_view(int a) {
   }
   if (a <= A_NONE || a >= A_N) return;
   if (a == A_FEEL) { feel_time(); return; }
-  if ((a == A_APPS || a == A_STOPWATCH || a == A_TIMER) && !LL_APP) return;   // the face can't take taps
+  if ((a == A_APPS || a == A_STOPWATCH || a == A_TIMER || a == A_SKYMAP) && !LL_APP) return;   // the face can't take taps (and has no room for the sky map)
   if (a == A_WORLD && s_view != A_WORLD) world_to_local();   // opens on your own time zone
-  if (a == A_BIGCOMPASS && s_view != A_BIGCOMPASS) {
+  if (TURNS(a) && !TURNS(s_view)) {
     if (s_compass_on) { if (s_compass_timer) app_timer_cancel(s_compass_timer); s_compass_timer = NULL; s_compass_on = false; }   // keep the subscription
     else {
       s_have_heading = false;
@@ -3178,7 +3422,8 @@ static void open_view(int a) {
       compass_service_set_heading_filter(DEG_TO_TRIGANGLE(1));
     }
   }
-  if (s_view == A_BIGCOMPASS && a != A_BIGCOMPASS) close_view();
+  if (s_view == A_BIGCOMPASS && a != A_BIGCOMPASS) { if (TURNS(a)) guide_set(false, false); else close_view(); }
+  sm_accel(a == A_SKYMAP);
   s_view = a;
   uint32_t ms = (s_set.view_secs ? s_set.view_secs : 60) * 1000;
   if (s_set.view_light) light_enable(true);
@@ -3231,6 +3476,8 @@ static void touch_handler(const TouchEvent *e, void *ctx) {
     if (s_view == A_BIGCOMPASS && abs(x0 - 100) < 45 && abs(y0 - 116) < 45) {   // the middle: show or hide the calibration guide
       guide_set(!s_guide, false); open_view(A_BIGCOMPASS); return;
     }
+    if (s_view == A_SKY) { open_view(A_SKYMAP); return; }   // the sky screen's button
+    if (s_view == A_SKYMAP) { open_view(A_SKY); return; }
     if (s_view) { close_view(); return; }
     if (s_compass_on) {   // the small compass: a tap on it opens the full-screen compass, anywhere else closes it
       int size = PLATE_SIZE;
@@ -3325,7 +3572,7 @@ static void sanitise_settings(void) {
   for (int i = 0; i < 8; i++) if (s_set.map_items[i] >= IT_N) s_set.map_items[i] = IT_NONE;
   s_set.pop_order = clampi(s_set.pop_order, 0, 5, 4); s_set.pop_style = clampi(s_set.pop_style, 0, 2, 1); s_set.pop_join = clampi(s_set.pop_join, 0, 1, 0); s_set.pop_box = clampi(s_set.pop_box, 0, 2, 0); if (s_set.pop_join) { s_set.pop_box = 2; s_set.pop_join = 0; }   // the old Join switch (saved on the watch) is now Box size: Joined
   s_set.pop_corner = clampi(s_set.pop_corner, 0, 1, 0); s_set.icon_style = clampi(s_set.icon_style, 0, 1, 0);
-  s_set.grey_labels = clampi(s_set.grey_labels, 0, 1, 0); s_set.box_col = clampi(s_set.box_col, 0, 7, 0); s_set.box_sun = clampi(s_set.box_sun, 0, 1, 0); s_set.box_ink = clampi(s_set.box_ink, 0, 7, 0); s_set.wzone = clampi(s_set.wzone, 0, 3, 3); s_set.tide_hts = clampi(s_set.tide_hts, 0, 1, 0); s_set.planets = clampi(s_set.planets, 0, 1, 0); s_set.health_chart = clampi(s_set.health_chart, 0, 1, 0); s_set.wind_unit = clampi(s_set.wind_unit, 0, 4, 0); s_set.press_unit = clampi(s_set.press_unit, 0, 3, 0);
+  s_set.grey_labels = clampi(s_set.grey_labels, 0, 1, 0); s_set.box_col = clampi(s_set.box_col, 0, 7, 0); s_set.box_sun = clampi(s_set.box_sun, 0, 1, 0); s_set.box_ink = clampi(s_set.box_ink, 0, 7, 0); s_set.wzone = clampi(s_set.wzone, 0, 3, 3); s_set.tide_hts = clampi(s_set.tide_hts, 0, 1, 0); s_set.planets = clampi(s_set.planets, 0, 1, 0); s_set.health_chart = clampi(s_set.health_chart, 0, 1, 0); s_set.wind_unit = clampi(s_set.wind_unit, 0, 4, 0); s_set.press_unit = clampi(s_set.press_unit, 0, 3, 0); s_set.day_fmt = clampi(s_set.day_fmt, 0, 4, 0); s_set.buzz_len = clampi(s_set.buzz_len, 0, 2, 0); s_set.buzz_speed = clampi(s_set.buzz_speed, 0, 2, 0); s_set.chime_tune = clampi(s_set.chime_tune, 0, 4, 0); s_set.chime_vol = clampi(s_set.chime_vol, 10, 100, 50);
   for (int i = 0; i < 4; i++) if (s_set.corner[i] >= IT_N) s_set.corner[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (s_set.ocean[i] >= IT_N) s_set.ocean[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (!(s_set.wrows[i] < ROW_N || (s_set.wrows[i] >= WROW_CITY && s_set.wrows[i] <= WROW_DST))) s_set.wrows[i] = i == 1 ? WROW_DST : WROW_CITIES1;
@@ -3373,7 +3620,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   SET(FLICK1, flick[0]) SET(FLICK2, flick[1]) SET(FLICK3, flick[2]) SET(FLICK4, flick[3])
   SET(FEELS, feels) SET(CLOCK24, clock24) SET(VIBE_BT, vibe_bt) SET(SECOND_OFF, second_off) SET(SECOND_OFF2, second_off2) SET(SECOND_NEXT, second_next)
   SET(DATE_L, date_l) SET(DATE_R, date_r) SET(BIG_STATUS, big_status) SET(POP_ORDER, pop_order) SET(POP_STYLE, pop_style) SET(POP_JOIN, pop_join) SET(POP_BOX, pop_box) SET(POP_CORNER, pop_corner) SET(ICON_STYLE, icon_style) SET(BOX_COL, box_col) SET(BOX_SUN, box_sun) SET(BOX_INK, box_ink) SET(WZONE, wzone) SET(TIDE_HTS, tide_hts) SET(CD_DATE, cd_date) SET(GREY_LBL, grey_labels)
-  SET(STEP_GOAL, step_goal) SET(SLEEP_GOAL, sleep_goal) SET(HEALTH_CHART, health_chart) SET(WIND_UNIT, wind_unit) SET(PRESS_UNIT, press_unit)
+  SET(STEP_GOAL, step_goal) SET(SLEEP_GOAL, sleep_goal) SET(HEALTH_CHART, health_chart) SET(WIND_UNIT, wind_unit) SET(PRESS_UNIT, press_unit) SET(DAY_FMT, day_fmt) SET(BUZZ_LEN, buzz_len) SET(BUZZ_SPEED, buzz_speed) SET(CHIME_TUNE, chime_tune) SET(CHIME_VOL, chime_vol)
 #undef SET
 #define SETM(key, field) if ((t = dict_find(it, MESSAGE_KEY_##key))) { s_set.field = tint(t); settings = map_changed = true; }
   SETM(UNITS, units) SETM(SUN_MID, sun_mid) SETM(HOUR_BUZZ, hour_buzz) SETM(STATUS_X, status_x) SETM(CROSS, cross) SETM(TLA, tla) SETM(TLB, tlb) SETM(APP_START, app_start) SETM(APP_QUIT, app_quit)
@@ -3535,7 +3782,7 @@ static void restart_hello(void) { s_hello_ok = false; s_hello_tries = 0; app_tim
 
 // ---------------------------------------------------------------- events
 static void tick(struct tm *t, TimeUnits u) {
-  if (!LL_APP && s_set.hour_buzz && !quiet_time_is_active()) chime(t);   // the face only, so the app never buzzes twice
+  if (!LL_APP && (s_set.hour_buzz || s_set.chime_tune) && !quiet_time_is_active()) chime(t);   // the face only, so the app never buzzes twice
   refresh_map(false);
   layer_mark_dirty(s_canvas);
 }

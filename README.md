@@ -94,7 +94,7 @@ Eight box colours and eight text colours, or let the box follow the sun: your co
 
 ### Full-screen views
 
-On the watchface a wrist flick opens the view you choose. In the app, taps and swipes open them too, and swiping left rotates through them all: world clocks on a big map, sun and moon with golden hour, a sky view (solar time, sun vs clock, seasons, moon age, supermoons and fishing times), hourly weather, a tide chart, health, a month calendar, and a compass with true north and a calibration guide. The app adds a stopwatch with laps, a countdown timer and an app grid: nine tiles, one tap to open, each one another watch app or any Last Light screen.
+On the watchface a wrist flick opens the view you choose. In the app, taps and swipes open them too, and swiping left rotates through them all: world clocks on a big map, sun and moon with golden hour, a sky view (solar time, sun vs clock, seasons, moon age, supermoons and fishing times), hourly weather, a tide chart, health, a month calendar, and a compass with true north and a calibration guide. The app adds a sky map (tap the sky view: the stars, planets and constellations above you, turned by the compass; hold the watch flat for the whole sky, on its side for the sky ahead, or face down above your head), a stopwatch with laps, a countdown timer and an app grid: nine tiles, one tap to open, each one another watch app or any Last Light screen.
 
 | <img src="docs/screenshots/view-world-clocks.png" width="150"><br>World clocks | <img src="docs/screenshots/view-sun-moon.png" width="150"><br>Sun and moon | <img src="docs/screenshots/view-tides.png" width="150"><br>Tides | <img src="docs/screenshots/view-health.png" width="150"><br>Health |
 |---|---|---|---|
@@ -107,7 +107,7 @@ On the watchface a wrist flick opens the view you choose. In the app, taps and s
 - **Tides worldwide:** official stations in Canada, Ireland, New Zealand, Norway and the US, Open-Meteo Marine everywhere else.
 - **Weather** from the Pebble app's own weather service.
 - **World time:** the real time zone borders on the map, outlined and lit up; in the app, Up and Down step one time zone at a time (one city for every offset in use), with daylight saving shown.
-- °C or °F, wind in km/h, mph, knots or m/s, pressure in hPa, inHg or mmHg, 12 or 24 hour, a choice of chimes (off by default), a buzz when Bluetooth drops, and **feel the time**: a flick or tap can buzz out the hours, quarters and minutes so you can tell the time without looking.
+- °C or °F, wind in km/h, mph, knots or m/s, pressure in hPa, inHg or mmHg, 12 or 24 hour, a choice of chimes and chime tunes on the speaker such as Westminster (off by default), buzz strength and speed, a date format, a buzz when Bluetooth drops, and **feel the time**: a flick or tap can buzz out the hours, quarters and minutes so you can tell the time without looking.
 - **Countdown to a date** of your own, and the calendar marks it, Easter, Good Friday, Christmas and New Year.
 - **Privacy:** location rounded to about 1 km, no tracking (see Privacy below).
 
