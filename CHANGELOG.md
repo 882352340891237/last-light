@@ -4,7 +4,7 @@ Each stage below is a commit in this repository's history. Two earlier snapshots
 
 Versions 0.5.1, 0.5.4, 0.8.9 and 0.8.10 went to the Pebble store. The ones between them were test builds.
 
-## v0.8.11 (not released yet)
+## v0.8.12 (not released yet)
 
 - **Sleep was wrong for much of the day.** Last night's sleep shrank as the day went on (7h30 showed as 5h37 by late afternoon) or had part of the night before added to it. It's now the same total as the watch's own health screen, and the average is of your last seven nights.
 - **The backlight could stay on for ever** in the app, with "closes back to the face after: Never" or a running stopwatch or timer. It now goes off after the time a view stays open, counted from your last touch, button or flick. The stopwatch redraws once a second after that.
@@ -19,6 +19,9 @@ Versions 0.5.1, 0.5.4, 0.8.9 and 0.8.10 went to the Pebble store. The ones betwe
 - Preset schedule: when a rule ends and no other matches, the preset from before it comes back. It used to stay on the rule's preset.
 - The settings page's preview shows your countdown.
 - An open view on the watchface no longer closes when the phone sends its settings.
+
+## v0.8.11 (not released yet)
+
 - **Privacy text corrected.** The settings page said the phone sends your rounded location to Open-Meteo once a day. It's about once an hour, for the sea, air pressure, rain and air quality.
 - **Air pressure in inHg and mmHg was ten times too small** (3.08 instead of 30.80).
 - When a download fails, rain, pressure, sea and air quality no longer show old numbers as new, and rain no longer says "dry 6h+" when it isn't known.
@@ -31,6 +34,8 @@ Versions 0.5.1, 0.5.4, 0.8.9 and 0.8.10 went to the Pebble store. The ones betwe
 - Health: active time shows as 0h45, like sleep. As "45 min" it cut the label short ("Activ").
 - Timer: an hour or more shows as minutes and seconds (65:00, not 1:05).
 - Leaving the sky map always switches the compass off again. It could stay on and use the battery.
+- The compasses and the sky map hold steady: a change under 3 degrees is ignored, small ones ease in, and a real turn moves at once (also across north). While the compass is still learning, its heading shows with a ~ in front.
+- Sky map names no longer run into the corner texts at the bottom.
 - Buzz strength works for all the chimes, and the countdown keeps its name after a restart.
 - The world time screen on a new install starts with the battery row, as the settings page says.
 - Big flat map: a sun at the edge of the map carries on at the other edge, as it does on the small map.

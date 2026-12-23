@@ -1055,12 +1055,13 @@ static void draw_calendar_row(int cap, int week) {   // week: -1 last, 0 this, 1
   }
 }
 
+static int s_head_x10 = -1;   // the steadied heading, see compass_handler()
 // Unavailable (-1) means no reading at all; DataInvalid means it needs calibrating.
 static bool heading_ok(void) { return s_have_heading && s_heading.compass_status >= CompassStatusCalibrating; }
 // True north: the magnetic heading plus the local declination the phone worked out (world magnetic model).
 static int true_heading(void) {
   if (!heading_ok()) return 0;
-  return ((int)TRIGANGLE_TO_DEG(TRIG_MAX_ANGLE - s_heading.magnetic_heading) + (s_data.decl_e1 + (s_data.decl_e1 >= 0 ? 5 : -5)) / 10 + 720) % 360;
+  return ((s_head_x10 + 5) / 10 + (s_data.decl_e1 + (s_data.decl_e1 >= 0 ? 5 : -5)) / 10 + 720) % 360;
 }
 // The plate is lit from the sun as it sits on the map: the outer ring's arcs are bright on the sun's
 // side and dark on the far side, the dial's edge the other way round, and the rivets face it. With no
@@ -1169,7 +1170,7 @@ static void draw_compass(void) {
   char b[6];
   if (!s_have_heading || s_heading.compass_status == CompassStatusUnavailable) strcpy(b, "--");
   else if (s_heading.compass_status == CompassStatusDataInvalid) strcpy(b, "CAL");
-  else snprintf(b, sizeof b, "%d", heading);
+  else snprintf(b, sizeof b, s_heading.compass_status == CompassStatusCalibrating ? "~%d" : "%d", heading);   // ~ still learning
   gfx_text(FONT_ROW, cx * 4 - gfx_text_width_q(FONT_ROW, b) / 2, cy - 6, b, C_WHITE);
 }
 
@@ -1634,7 +1635,7 @@ static void draw_skymap_view(void) {
   // the chart always turns with the watch.
   bool have = s_data.have_loc, head = s_have_heading && s_heading.compass_status != CompassStatusUnavailable, ahead = s_sm_mode == SM_AHEAD;
   double lat = s_data.lat_e4 / 1e4, lon = s_data.lon_e4 / 1e4;
-  s_sm_face = head ? ((int)TRIGANGLE_TO_DEG(TRIG_MAX_ANGLE - s_heading.magnetic_heading) + (s_data.decl_e1 + (s_data.decl_e1 >= 0 ? 5 : -5)) / 10 + 720) % 360
+  s_sm_face = head ? ((s_head_x10 + 5) / 10 + (s_data.decl_e1 + (s_data.decl_e1 >= 0 ? 5 : -5)) / 10 + 720) % 360
                    : (lat < 0 ? 0 : 180);   // no compass: face the equator
   static time_t at;
   static AstroState as;
@@ -1749,6 +1750,7 @@ static void draw_skymap_view(void) {
       }
     }
   }
+  sm_reserve(0, 212, W - 1, 227);   // the corner texts at the bottom
   // names: planets first so they always get room, then constellations, then the brightest stars
   for (int i = 0; i < 7; i++) if (bup[i]) sm_label(FONT_ROW, bx[i], by[i], B[i].r + 3, B[i].name, B[i].c);
   for (unsigned i = 0; i < sizeof SKY_CONS / sizeof SKY_CONS[0]; i++) {
@@ -1761,7 +1763,7 @@ static void draw_skymap_view(void) {
   char b[16];
   if (!head) strcpy(b, "No compass");
   else if (s_heading.compass_status == CompassStatusDataInvalid) strcpy(b, "Calibrating");
-  else snprintf(b, sizeof b, "%d\xc2\xb0", s_sm_mode == SM_OVER ? (s_sm_face + 180) % 360 : s_sm_face);   // where the top of the watch points
+  else snprintf(b, sizeof b, s_heading.compass_status == CompassStatusCalibrating ? "~%d\xc2\xb0" : "%d\xc2\xb0", s_sm_mode == SM_OVER ? (s_sm_face + 180) % 360 : s_sm_face);   // where the top of the watch points
   if (!ahead) {
     gfx_text(FONT_SMALL, 4, 216, s_sm_mode == SM_OVER ? "Above you" : "Held flat", C_LGREY);
     gfx_text(FONT_SMALL, (W - 2) * 4 - gfx_text_width_q(FONT_SMALL, b), 216, b, C_LGREY);
@@ -3371,8 +3373,19 @@ static void battery_handler(BatteryChargeState st) {
 }
 
 // ---------------------------------------------------------------- compass
+// Every compass shows a steadied heading: a change under 3 degrees is ignored, so it holds still while you
+// do; a change up to 20 degrees moves it half way (the next readings bring the rest); a real turn jumps.
+// Kept in tenths of a degree, clockwise from magnetic north, and safe across 359 to 0.
 static void compass_handler(CompassHeadingData h) {
+  bool first = !s_have_heading, st = first || h.compass_status != s_heading.compass_status;
   s_heading = h; s_have_heading = true;
+  int raw = (int)((int64_t)(TRIG_MAX_ANGLE - h.magnetic_heading) * 3600 / TRIG_MAX_ANGLE) % 3600;
+  if (first || s_head_x10 < 0) s_head_x10 = raw;
+  else {
+    int d = (raw - s_head_x10 + 5400) % 3600 - 1800;
+    if (d > -30 && d < 30) { if (st) layer_mark_dirty(s_canvas); return; }
+    s_head_x10 = (s_head_x10 + (d > 200 || d < -200 ? d : d / 2) + 3600) % 3600;
+  }
   layer_mark_dirty(s_canvas);
 }
 
