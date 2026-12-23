@@ -71,13 +71,9 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - The world time screen opens on a city in your own time zone.
 - In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
 
-## v0.8.8 (in progress)
+## v0.8.8 (23 December 2026)
 
-- Sky map: names no longer sit on stars or on each other.
-
-## v0.8.7 (23 December 2026)
-
-Store release of everything since 0.5.4 (see the 0.6.0 to 0.8.7 entries for the details), for both the watchface and the app version.
+Store release of everything since 0.5.4 (see the 0.6.0 to 0.8.8 entries for the details), for both the watchface and the app version.
 
 - New settings page with a live watch preview that stays on screen, and a Reset to defaults button.
 - Presets (Main, Work, Travel, Beach) that can switch by time of day or by place.
@@ -103,8 +99,13 @@ Store release of everything since 0.5.4 (see the 0.6.0 to 0.8.7 entries for the 
 - Buzz strength and speed, for the chimes and feel the time.
 - A date format for the screens (Fri 9 Jan, Fri Jan 9, 9/1, 1/9 or 01-09).
 - World time names each time zone after its best-known city.
+- Sky map names stay clear of the stars and of each other.
 
 Fixes since 0.8.5, found on a real watch: the settings page no longer closes while you're on it (the app's auto-quit closed it), the air quality value no longer runs into its label (long values now shrink the label), the sky view always shows two fishing times, the hourly steps chart shows real hours, the timer can be set to any length in minutes and seconds (Up and Down on the watch too), swiping through the app's screens includes the stopwatch and timer, and the world time steps skip the empty UTC-12 ocean zone. Planets on the map were taken out again (too small to tell apart).
+
+## v0.8.7 (23 December 2026)
+
+Release candidate, replaced by 0.8.8: everything listed under 0.8.8 except the sky map label fix.
 
 ## v0.8.6 (23 December 2026)
 
