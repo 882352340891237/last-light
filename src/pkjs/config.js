@@ -203,7 +203,7 @@ var CONFIG = [
     items: [
       { type: 'heading', defaultValue: 'Taps and swipes' },
       { type: 'text', defaultValue: 'In a view, swipe right to go back. The Back button closes the open view, then the app. On the world clocks, Up and Down step through the time zones and Select jumps to UTC.' },
-      { type: 'text', defaultValue: 'Tip: put the app on a Quick Launch button (on the watch: Settings > Quick Launch). Holding that button on the face then opens it.' },
+      { type: 'text', defaultValue: 'Tip: on the watch, go to Settings > Quick Launch, pick Tap Up or Tap Down, and choose Last Light App. A short press on the face then opens it. A Hold button works too.' },
       { type: 'select', messageKey: 'APP_START', label: 'The app opens on', defaultValue: '2', description: 'These are the app\'s own settings. The watchface has its own page.',
         options: [{ label: 'The face', value: '0' }].concat(ACTIONS.filter(function (a) { return a.value !== '0'; })) },
       { type: 'select', messageKey: 'APP_QUIT', label: 'The app closes back to the face after', defaultValue: '30',
