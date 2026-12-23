@@ -94,7 +94,7 @@ Eight box colours and eight text colours, or let the box follow the sun: your co
 
 ### Full-screen views
 
-On the watchface a wrist flick opens the view you choose. In the app, taps and swipes open them too, and swiping left rotates through them all: world clocks on a big map, sun and moon with golden hour, a sky view (solar time, sun vs clock, seasons, moon age, supermoons and fishing times), hourly weather, a tide chart, health, a month calendar, and a compass with true north and a calibration guide. The app adds an app grid (nine of your watch apps as tiles, one tap to open), a stopwatch with laps and a countdown timer.
+On the watchface a wrist flick opens the view you choose. In the app, taps and swipes open them too, and swiping left rotates through them all: world clocks on a big map, sun and moon with golden hour, a sky view (solar time, sun vs clock, seasons, moon age, supermoons and fishing times), hourly weather, a tide chart, health, a month calendar, and a compass with true north and a calibration guide. The app adds a stopwatch with laps, a countdown timer and an app grid: nine tiles, one tap to open, each one another watch app or any Last Light screen.
 
 | <img src="docs/screenshots/view-world-clocks.png" width="150"><br>World clocks | <img src="docs/screenshots/view-sun-moon.png" width="150"><br>Sun and moon | <img src="docs/screenshots/view-tides.png" width="150"><br>Tides | <img src="docs/screenshots/view-health.png" width="150"><br>Health |
 |---|---|---|---|

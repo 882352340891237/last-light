@@ -2627,6 +2627,16 @@ static void clocks_init(void) {
 // App grid (companion app): nine apps picked on the settings page, as tiles. Tapping one asks the phone
 // to open it (the Pebble app's Watch State plugin does the launching). Names come from the phone.
 // The grid packs the picked apps together, so an empty pick leaves no hole. Tile k is launch slot launch_slot(k).
+static int launch_view(int i) {   // a tile that opens one of Last Light's own screens: "#<action><name>"
+  if (s_launch[i][0] != '#') return 0;
+  int a = 0; for (const char *p = s_launch[i] + 1; *p >= '0' && *p <= '9'; p++) a = a * 10 + (*p - '0');
+  return a > A_NONE && a < A_N ? a : 0;
+}
+static const char *launch_name(int i) {
+  const char *p = s_launch[i];
+  if (*p == '#') { p++; while (*p >= '0' && *p <= '9') p++; }
+  return p;
+}
 static int launch_slot(int k) {
   for (int i = 0; i < LAUNCH_N; i++) if (s_launch[i][0] && k-- == 0) return i;
   return -1;
@@ -2641,11 +2651,11 @@ static void draw_apps_view(void) {
     gfx_fill(x0, y0, x0 + 63, y0 + 72, C_BLACK);
     gfx_hline(x0, x0 + 63, y0, C_DGREY); gfx_hline(x0, x0 + 63, y0 + 72, C_DGREY);   // black tiles with a thin grey outline
     gfx_vline(x0, y0, y0 + 72, C_DGREY); gfx_vline(x0 + 63, y0, y0 + 72, C_DGREY);
-    char first[2] = {s_launch[i][0], 0};
+    const char *nm = launch_name(i);
+    char first[2] = {nm[0], 0};
     gfx_text(FONT_ROW, (x0 + 32) * 4 - gfx_text_width_q(FONT_ROW, first) / 2, y0 + 16, first, C_WHITE);
     // the name on up to two lines that fit the tile: break at a space when there is one
     char l1[16] = {0}, l2[16] = {0};
-    const char *nm = s_launch[i];
     int n = strlen(nm), fit = 0, cut;
     for (int k = 1; k <= n && k < 15; k++) { char t[16] = {0}; memcpy(t, nm, k); if (gfx_text_width_q(FONT_SMALL, t) <= 60 * 4) fit = k; }
     cut = fit;
@@ -2663,6 +2673,8 @@ static void draw_apps_view(void) {
 }
 static void launch_app(int i) {
   if (i < 0 || i >= LAUNCH_N || !s_launch[i][0]) return;
+  int v = launch_view(i);
+  if (v) { open_view(v); return; }   // one of Last Light's own screens (the feel-the-time buzz too)
   DictionaryIterator *out;
   if (app_message_outbox_begin(&out) == APP_MSG_OK) {
     dict_write_uint8(out, MESSAGE_KEY_LAUNCH_GO, i);

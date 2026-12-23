@@ -71,9 +71,15 @@ No separate snapshot of this stage was kept, so it has no tag. Its changes are i
 - The world time screen opens on a city in your own time zone.
 - In the app, on the world time screen, Up and Down step west and east through the cities, and Select jumps to London. Elsewhere the app still only uses Back.
 
-## v0.8.4 (23 December 2026)
+## v0.8.5 (23 December 2026)
 
 For the next store update; 0.8.3 is the store version.
+
+- **App grid mixes Last Light's own screens with other apps.** Each of the nine tiles can be another watch app or any Last Light screen: world time, sun and moon, sky, weather, tides, health, calendar, weeks, either compass, the stopwatch, the timer, or the feel-the-time buzz.
+
+## v0.8.4 (23 December 2026)
+
+Test build, replaced by 0.8.5.
 
 - **Planets on the map** (setting, off by default): Mercury, Venus, Mars, Jupiter and Saturn as small coloured dots where each is overhead.
 - **App version: stopwatch with laps and a countdown timer.** Open them with any tap, swipe or flick, or as the screen the app opens on. Stopwatch: tap the left half to start or stop, the right half for a lap (or reset when stopped). Timer: +1 and +5 minutes, start or pause, reset. The timer buzzes when it ends, even if the app was closed (the watch reopens it). The app stays open while either is running and on screen.

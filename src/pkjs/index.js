@@ -808,7 +808,7 @@ function sendSettings() {
   if (s.POP_JOIN === true || s.POP_JOIN === 1 || s.POP_JOIN === '1') { if (s.POP_BOX === undefined || s.POP_BOX === '') s.POP_BOX = '2'; }
   ['COMPASS', 'COMPASS_SECS', 'MAP_STYLE', 'MAP_PROJ', 'MAP_BORDER', 'MAP_ROUND', 'RELIEF', 'SNOW', 'TWILIGHT_LINE',
     'ROW1', 'ROW2', 'ROW3', 'ROW4', 'POS_MAP', 'POS_TIME', 'TLA', 'TLB', 'TIDE_GRAPH', 'NIGHT', 'CLOUDS', 'CLOUD_STYLE', 'BIG_MAP', 'WROW1', 'WROW2', 'WROW3',
-    'G_TAPMAP', 'G_TAPTIME', 'G_UP', 'G_DOWN', 'G_LEFT', 'G_RIGHT', 'TAP_ROWS', 'VIEW_SECS', 'VIEW_LIGHT', 'FLICK1', 'FEELS', 'CLOCK24', 'UNITS', 'SUN_MID', 'HOUR_BUZZ', 'STATUS_X', 'APP_START', 'APP_QUIT', 'CROSS', 'VIBE_BT', 'STEP_GOAL', 'SLEEP_GOAL', 'DATE_L', 'DATE_R', 'BIG_STATUS', 'POP_ORDER', 'POP_STYLE', 'POP_BOX', 'POP_CORNER', 'ICON_STYLE', 'BOX_COL', 'BOX_SUN', 'BOX_INK', 'WZONE', 'GREY_LBL', 'TIDE_HTS'].forEach(function (k) {
+    'G_TAPMAP', 'G_TAPTIME', 'G_UP', 'G_DOWN', 'G_LEFT', 'G_RIGHT', 'TAP_ROWS', 'VIEW_SECS', 'VIEW_LIGHT', 'FLICK1', 'FEELS', 'CLOCK24', 'UNITS', 'SUN_MID', 'HOUR_BUZZ', 'STATUS_X', 'APP_START', 'APP_QUIT', 'CROSS', 'VIBE_BT', 'STEP_GOAL', 'SLEEP_GOAL', 'DATE_L', 'DATE_R', 'BIG_STATUS', 'POP_ORDER', 'POP_STYLE', 'POP_BOX', 'POP_CORNER', 'ICON_STYLE', 'BOX_COL', 'BOX_SUN', 'BOX_INK', 'WZONE', 'GREY_LBL', 'TIDE_HTS', 'PLANETS'].forEach(function (k) {
     if (s[k] === undefined || s[k] === '') return;
     var v = s[k];
     if (typeof v === 'boolean') v = v ? 1 : 0;
@@ -866,16 +866,24 @@ function lockerApps() { try { return JSON.parse(localStorage.getItem('ll-apps'))
 function defaultGrid(apps) {
   return apps.filter(function (a) { return a.type === 'watchapp' && !/^Last Light/.test(a.name); }).slice(0, 9);
 }
+// Last Light's own screens can sit on the grid too, mixed with other apps: their pick is 'll:<action number>'.
+var LL_SCREENS = [[3, 'World time'], [4, 'Sun and moon'], [12, 'Sky'], [5, 'Weather'], [7, 'Tides'], [6, 'Health'],
+  [8, 'Calendar'], [1, 'Weeks'], [2, 'Compass'], [10, 'Big compass'], [14, 'Stopwatch', 'Stop watch'], [15, 'Timer'], [13, 'Feel time']];
 function gridApps() {   // the nine picked on the settings page, or the default nine
   var s = settings(), apps = lockerApps(), byId = {}, out = [];
   apps.forEach(function (a) { byId[a.id] = a; });
+  // v[2]: a shorter name that wraps well on a tile
+  LL_SCREENS.forEach(function (v) { byId['ll:' + v[0]] = { id: 'll:' + v[0], name: v[2] || v[1], view: v[0] }; });
   for (var i = 1; i <= 9; i++) { var id = s['APP' + i]; out.push(id && byId[id] ? byId[id] : null); }
   if (!out.some(function (a) { return a; })) out = defaultGrid(apps);
   return out;
 }
 function sendGrid() {
   if (!IS_APP) return;
-  var names = gridApps().map(function (a) { return a ? a.name.replace(/\|/g, '/').slice(0, 15) : ''; });
+  var names = gridApps().map(function (a) {   // a Last Light screen goes as '#<action><name>', which the watch opens itself
+    if (!a) return '';
+    return a.view ? '#' + a.view + a.name.slice(0, 12) : a.name.replace(/[|#]/g, '/').slice(0, 15);
+  });
   while (names.length < 9) names.push('');
   send({ LAUNCH_NAMES: names.join('|') });
 }
@@ -899,7 +907,7 @@ function watchLocker() {
 }
 function launchGrid(i) {
   var a = gridApps()[i];
-  if (!a || !Pebble.invokeAction) return;
+  if (!a || a.view || !Pebble.invokeAction) return;
   Pebble.invokeAction({ plugin: WATCH_STATE, action: 'launch_app', args: { uuid: a.id, instanceId: a.id } })
     .then(function (r) { log('launch ' + a.name + (r && r.ok ? ' ok' : ' failed: ' + (r && r.code))); },
           function (e) { log('launch failed: ' + e); });
@@ -951,6 +959,7 @@ Pebble.addEventListener('showConfiguration', function () {
   var appList = clay.config.APP_OPTIONS;   // Clay's own copies of the lists: the selects on the page share them
   appList.length = 0;
   appList.push({ label: 'Empty', value: '' });
+  LL_SCREENS.forEach(function (v) { appList.push({ label: 'Last Light: ' + v[1], value: 'll:' + v[0] }); });
   apps.forEach(function (a) { appList.push({ label: a.name + (a.type === 'watchface' ? ' (face)' : ''), value: a.id }); });
   // Nothing picked for the app grid yet: fill the page with the nine it shows by default, so they can be changed.
   var picked = false;
