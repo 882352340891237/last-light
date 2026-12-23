@@ -4,6 +4,17 @@ Each stage below is a commit in this repository's history. Two earlier snapshots
 
 Versions 0.5.1, 0.5.4, 0.8.9 and 0.8.10 went to the Pebble store. The ones between them were test builds.
 
+## v0.8.14 (24 December 2026)
+
+- **Timer:** tap the minutes or the seconds you've picked again to change the step between 1, 5 and 10. The buttons show it ("+5 min", "-10 s"). Timers can now be up to 23:59:59; from an hour they show h:mm:ss in smaller digits.
+- **12-hour clock:** times on the full screens say "am" or "pm", or "a." and "p." where room is tight (tides, fishing times, world clocks). Hours under the graphs read "6am", "12pm". The AM or PM in the time box is now the size of the rows' text.
+- Sun & Moon: the two golden hours are "Golden AM" and "Golden PM".
+- Tides: the direction and distance to the water sit above the curve instead of over it.
+- World time: once you step to another place, the line under the box gives its UTC offset and how far ahead or behind you it is ("4h ahead", "same time"), instead of repeating its name.
+- Small labels such as SEA, WAVE and UV are centred on the value beside them.
+- Green, orange and red buttons have dark text.
+- Settings page: pictures for every screen in the lists, updated for this version.
+
 ## v0.8.13 (24 December 2026)
 
 - The compasses and the sky map finish a small turn. They could stop up to about 10 degrees short when you turned the watch a little and then held it still.

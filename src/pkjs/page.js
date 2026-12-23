@@ -523,13 +523,13 @@ module.exports = function () {
     var shade = null, onPick = null, back = null;
     function openSheet(title, k, cur, cb) {
       var kind = /^ROW|^WROW/.test(k) ? 'row' : /^(CR|MAP_ITEM)/.test(k) ? 'item' : /^(G_|FLICK|APP_START)/.test(k) ? 'view' : '';
-      var VIEW = { 3: 'vworld-clocks', 8: 'vcalendar', 4: 'vsun-moon', 6: 'vhealth', 7: 'vtides', 2: 'vcompass', 10: 'vcompass-full' };
+      var VIEW = { 3: 'vworld-clocks', 8: 'vcalendar', 4: 'vsun-moon', 6: 'vhealth', 7: 'vtides', 2: 'vcompass', 10: 'vcompass-full', 5: 'vweather', 12: 'vsky', 16: 'vskymap', 14: 'vstopwatch', 15: 'vtimer', 9: 'vgrid', 1: 'vweeks' };
       back = document.activeElement; onPick = cb;
       shade = el('shade', '<div class="sheet" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><header><span>' + esc(title) + '</span>' + btn('close', '', 'plain', 'Cancel') + '</header><div class="ls">' + options(k).filter(function (o) { return U.isApp || kind !== 'view' || !/app only/.test(o.label) || o.value === String(cur); }).map(function (o) {   // the face can't open the app's own screens
         var p = '';
         if (kind === 'row' && +o.value > 0 && +o.value < 15) p = '<span class="strip">' + rowPic(o.value) + '</span>';
         if (kind === 'item') p = '<span class="ic">' + itemPic(o.value) + '</span>';
-        if (kind === 'view') p = '<span class="vw">' + (VIEW[o.value] && P[VIEW[o.value]] ? '<img alt="" src="data:image/png;base64,' + P[VIEW[o.value]] + '">' : '') + '</span>';
+        if (kind === 'view') p = '<span class="vw"' + (VIEW[o.value] ? '' : ' style="background:none"') + '>' + (VIEW[o.value] && P[VIEW[o.value]] ? '<img alt="" src="data:image/png;base64,' + P[VIEW[o.value]] + '">' : '') + '</span>';
         return '<button type="button" class="o' + (kind === 'row' ? ' col' : '') + '" data-a="choose" data-v="' + esc(o.value) + '" aria-pressed="' + (o.value === String(cur)) + '">' + (kind === 'row' ? esc(o.label) + p : p + '<span>' + esc(U.isApp ? o.label.replace(' (Last Light app only)', '') : o.label) + '</span>') + '</button>';
       }).join('') + '</div></div>');
       document.body.appendChild(shade);

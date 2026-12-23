@@ -548,7 +548,7 @@ static void draw_time_box_tm(int y, struct tm *tm) {
   else snprintf(t, sizeof t, "%c%d:%02d", (h % 12 ? h % 12 : 12) < 10 ? '!' : '1', (h % 12 ? h % 12 : 12) % 10, tm->tm_min);
   int right = gfx_text_ink_right(FONT_TIME, "88:88");
   gfx_text(FONT_TIME, (195 - right) * 4, y + BOX_TIME_Y, t, C_BLACK);
-  if (!s_set.clock24) gfx_text(FONT_SMALL, 4 * 4, y + BOX_TIME_Y + 1, h < 12 ? "AM" : "PM", C_BLACK);
+  if (!s_set.clock24) gfx_text(FONT_ROW, 4 * 4, y + BOX_TIME_Y + 1, h < 12 ? "AM" : "PM", C_BLACK);   // the same size as the rows' text
   draw_date_row(y, tm);
 }
 static void draw_time_box(void) {
@@ -1400,7 +1400,19 @@ static double moon_alt(time_t t, double lat, double lon) {
   astro_compute(t, &a);
   return moon_up(&a, lat, lon);
 }
-static void fmt_t(char *b, size_t n, bool ok, time_t t) { if (ok) fmt_clock(b, n, t, false); else snprintf(b, n, "--:--"); }
+// Clock times on the full-screen views: on the 12-hour clock they say "am" or "pm", or "a." or "p." where room is tight
+static const char *ap_mark(int hour, bool tight) { return s_set.clock24 ? "" : tight ? (hour < 12 ? "a." : "p.") : (hour < 12 ? "am" : "pm"); }
+static void fmt_ap_x(char *b, size_t n, time_t t, bool tight) {
+  fmt_clock(b, n, t, false);
+  if (b[0] == ' ') memmove(b, b + 1, strlen(b));   // no gap in front of a 12-hour time here
+  strncat(b, ap_mark(localtime(&t)->tm_hour, tight), n - strlen(b) - 1);
+}
+static void fmt_ap(char *b, size_t n, time_t t) { fmt_ap_x(b, n, t, false); }
+static void fmt_hour(char *b, size_t n, int h) {   // an hour under a graph: 06, or 6am
+  if (s_set.clock24) snprintf(b, n, "%02d", h); else snprintf(b, n, "%d%s", h % 12 ? h % 12 : 12, ap_mark(h, false));
+}
+static void fmt_t(char *b, size_t n, bool ok, time_t t) { if (ok) fmt_ap(b, n, t); else snprintf(b, n, "--:--"); }
+static void fmt_t_tight(char *b, size_t n, bool ok, time_t t) { if (ok) fmt_ap_x(b, n, t, true); else snprintf(b, n, "--:--"); }
 // ---- sky: solar time, seasons, the moon's age, perigee and solunar times, worked out on the watch and
 // kept for ten minutes (seasons for the day). Used by the Sky view and the sky row items.
 typedef struct {
@@ -1503,13 +1515,13 @@ static void days_until(char *b, size_t n, time_t t) {   // "3d", "today" as "0d"
 }
 static void fmt_eot(char *b, size_t n, int s) { int a = s < 0 ? -s : s; snprintf(b, n, "%c%dm%02d", s < 0 ? '-' : '+', a / 60, a % 60); }
 static void draw_sky_view(void) {
-  char b[24], t1[8], t2[8];
+  char b[24], t1[10], t2[10];
   view_title("SKY");
   const Sky *k = sky_get();
   bool have = s_data.have_loc;
   int cap = 26;
   fmt_t(t1, sizeof t1, have, k->noon); lr(cap, "Solar noon", t1, C_LGREY, C_WHITE); cap += 18;
-  if (have) fmt_minday(t1, sizeof t1, k->solar_min); else strcpy(t1, "--:--");
+  if (have) { fmt_minday(t1, sizeof t1, k->solar_min); strcat(t1, ap_mark(k->solar_min / 60, false)); } else strcpy(t1, "--:--");
   lr(cap, "Solar time", t1, C_LGREY, C_WHITE); cap += 18;
   fmt_eot(b, sizeof b, k->eot_s); lr(cap, "Sun vs clock", b, C_LGREY, C_WHITE); cap += 18;
   static const char *SEAS[4] = {"Equinox", "Solstice", "Equinox", "Solstice"};
@@ -1522,9 +1534,9 @@ static void draw_sky_view(void) {
   else { fmt_days(b, sizeof b, k->perigee); lr(cap, "Perigee", b, C_LGREY, C_WHITE); }
   cap += 18;
   cap += 3; gfx_hline(0, W - 1, cap - 4, C_DGREY);   // clear of the tails of g and y above it
-  fmt_t(t1, sizeof t1, k->major[0] != 0, k->major[0]); fmt_t(t2, sizeof t2, k->major[1] != 0, k->major[1]);
+  fmt_t_tight(t1, sizeof t1, k->major[0] != 0, k->major[0]); fmt_t_tight(t2, sizeof t2, k->major[1] != 0, k->major[1]);
   snprintf(b, sizeof b, "%s %s", t1, t2); lr(cap, "Major", b, C_LGREY, C_WHITE); cap += 18;
-  fmt_t(t1, sizeof t1, k->minor[0] != 0, k->minor[0]); fmt_t(t2, sizeof t2, k->minor[1] != 0, k->minor[1]);
+  fmt_t_tight(t1, sizeof t1, k->minor[0] != 0, k->minor[0]); fmt_t_tight(t2, sizeof t2, k->minor[1] != 0, k->minor[1]);
   snprintf(b, sizeof b, "%s %s", t1, t2); lr(cap, "Minor", b, C_LGREY, C_WHITE);
   if (LL_APP) {   // the button to the sky map (the face opens it from a flick or swipe setting instead)
     const char *m = "Tap for the sky map";
@@ -1883,7 +1895,7 @@ static bool item_get(int id, RowItem *it) {
       else snprintf(b, n, "%dm", s_data.elev);
       break;
     // sky: small label, then the value
-    case IT_SOLNOON: it->kind = K_LABEL; it->lab = "NOON"; fmt_t(b, n, s_data.have_loc, sky_get()->noon); break;
+    case IT_SOLNOON: it->kind = K_LABEL; it->lab = "NOON"; if (s_data.have_loc) fmt_clock(b, n, sky_get()->noon, false); else snprintf(b, n, "--:--"); break;
     case IT_SOLTIME: it->kind = K_LABEL; it->lab = "SOLAR"; if (s_data.have_loc) fmt_minday(b, n, sky_get()->solar_min); else strcpy(b, "--:--"); break;
     case IT_EOT: it->kind = K_LABEL; it->lab = "EoT"; fmt_eot(b, n, sky_get()->eot_s); break;
     case IT_SEASON: {
@@ -1987,7 +1999,7 @@ static void item_draw_fg(int id, const RowItem *it, int x, int cap, uint8_t fg) 
   else if (it->kind == K_TEXT) iw = 0;
   else if (it->kind == K_WATCH) { draw_battery_icon(x, cap, s_batt.charge_percent, s_batt.is_charging); iw = 10; }
   else if (it->kind == K_PHONE) { draw_phone_icon(x, cap, s_phone_pct, s_phone_chg); iw = 10; }
-  else if (it->kind == K_LABEL) { gfx_text(FONT_SMALL, x * 4, cap + 3, it->lab, fg); iw = gfx_text_width_q(FONT_SMALL, it->lab) / 4 + 1; }
+  else if (it->kind == K_LABEL) { gfx_text(FONT_SMALL, x * 4, cap + (CAP - gfx_glyph_h(FONT_SMALL, 'A')) / 2, it->lab, fg);   /* centred on the value's capitals */ iw = gfx_text_width_q(FONT_SMALL, it->lab) / 4 + 1; }
   else {
     if (onw) gfx_icon_tinted(it->icon, x, it->icon == IC_HEART ? cap + 1 : cap, it->icol && it->icol != C_LGREY ? it->icol : tc);
     else if (it->icol) gfx_icon_tinted(it->icon, x, it->icon == IC_HEART ? cap + 1 : cap, it->icol);
@@ -2412,6 +2424,14 @@ static void draw_world_view(void) {
       int room = (R - P) * 4 - gfx_text_width_q(FONT_ROW, c->name) - 6 * 4;
       if (gfx_text_width_q(FONT_ROW, rt) > room) rt = b + 3;
       if (gfx_text_width_q(FONT_ROW, rt) > room) { char *sp = strchr(b + 3, ' '); if (sp) *sp = 0; }
+      if (away) {   // the box already names the city: say its offset, and how far ahead or behind you it is, in words
+        char u[12], w[16]; snprintf(u, sizeof u, "%s", b); char *sp = strchr(u, ' '); if (sp) *sp = 0;
+        int ad = abs(diff);
+        if (!diff) strcpy(w, "same time");
+        else if (ad % 60) snprintf(w, sizeof w, "%d:%02d %s", ad / 60, ad % 60, diff > 0 ? "ahead" : "behind");
+        else snprintf(w, sizeof w, "%dh %s", ad / 60, diff > 0 ? "ahead" : "behind");
+        lr(cap, u, w, C_WHITE, C_WHITE); continue;
+      }
       lr(cap, c->name, rt, C_WHITE, C_WHITE); continue;
     }
     if (r == ROW_WXGRAPH2 && row < 2 && s_set.wrows[row + 1] != ROW_STATUS) { draw_wx_graph_row(cap, true); row++; continue; }
@@ -2428,7 +2448,10 @@ static void draw_world_view(void) {
       fmt_minday(tb, sizeof tb, q->tm_hour * 60 + q->tm_min);
       int x0 = col ? 103 : P, x1 = col ? R : 97;
       gfx_text(FONT_ROW, x0 * 4, cap, nm, C_WHITE);
-      gfx_text(FONT_ROW, x1 * 4 - gfx_text_width_q(FONT_ROW, tb), cap, tb, C_WHITE);
+      const char *ap = ap_mark(q->tm_hour, true);
+      int wa = gfx_text_width_q(FONT_SMALL, ap);
+      gfx_text(FONT_SMALL, x1 * 4 - wa, cap + 3, ap, C_LGREY);
+      gfx_text(FONT_ROW, x1 * 4 - wa - gfx_text_width_q(FONT_ROW, tb), cap, tb, C_WHITE);
     }
   }
 }
@@ -2457,7 +2480,11 @@ static void draw_big_moon(int cx, int cy, int r, double elong, bool south) {
 }
 static void fmt_range(char *b, size_t n, const char *t1, const char *t2) {   // without the gap a 12-hour time starts with; "--:--" if either is unknown
   if (*t1 == '-' || *t2 == '-') snprintf(b, n, "--:--");
-  else snprintf(b, n, "%s-%s", t1, *t2 == ' ' ? t2 + 1 : t2);
+  else {
+    size_t l1 = strlen(t1), l2 = strlen(t2);
+    bool same = !s_set.clock24 && l1 > 2 && l2 > 2 && !strcmp(t1 + l1 - 2, t2 + l2 - 2);   // "4:29-5:24am", one mark for both
+    snprintf(b, n, "%.*s-%s", (int)(same ? l1 - 2 : l1), t1, *t2 == ' ' ? t2 + 1 : t2);
+  }
 }
 static void draw_sun_view(void) {
   time_t now = time(NULL);
@@ -2474,13 +2501,13 @@ static void draw_sun_view(void) {
   bool kc = have && astro_sun_alt_events(ln, lat, lon, -6, &rc, &sc);
   if (k0 && !k6) { r6 = s6 = r0 + (s0 - r0) / 2; k6 = true; }   // a winter sun that stays below 6 degrees: golden until noon and from noon
   int cap = 26;
-  char t1[8], t2[8];
+  char t1[10], t2[10];
   fmt_t(t1, sizeof t1, kc, rc); lr(cap, "Dawn", t1, C_LGREY, C_WHITE); cap += 18;
   fmt_t(t1, sizeof t1, k0, r0); lr(cap, "Sunrise", t1, C_WHITE, C_WHITE); cap += 18;
   fmt_t(t1, sizeof t1, k0, r0); fmt_t(t2, sizeof t2, k6, r6);
-  fmt_range(b, sizeof b, t1, t2); lr(cap, "Golden", b, C_YELLOW, C_YELLOW); cap += 18;
+  fmt_range(b, sizeof b, t1, t2); lr(cap, "Golden AM", b, C_YELLOW, C_YELLOW); cap += 18;
   fmt_t(t1, sizeof t1, k6, s6); fmt_t(t2, sizeof t2, k0, s0);
-  fmt_range(b, sizeof b, t1, t2); lr(cap, "Golden", b, C_ORANGE, C_ORANGE); cap += 18;
+  fmt_range(b, sizeof b, t1, t2); lr(cap, "Golden PM", b, C_ORANGE, C_ORANGE); cap += 18;
   fmt_t(t1, sizeof t1, k0, s0); lr(cap, "Sunset", t1, C_WHITE, C_WHITE); cap += 18;
   fmt_t(t1, sizeof t1, kc, sc); lr(cap, "Dusk", t1, C_LGREY, C_WHITE); cap += 18;
   if (k0) { int m = (int)((s0 - r0) / 60); snprintf(b, sizeof b, "%dh%02d", m / 60, m % 60); } 
@@ -2605,7 +2632,7 @@ static void draw_weather_view(void) {
     int x = gx0 + i * w / (n - 1);
     time_t t = s_wx.h_start + (time_t)(i0 + i) * 3600;
     struct tm *tm = localtime(&t);
-    char hb[4]; snprintf(hb, sizeof hb, "%02d", tm->tm_hour);
+    char hb[6]; fmt_hour(hb, sizeof hb, tm->tm_hour);
     gfx_vline(x, gb + 1, gb + 3, C_LGREY);
     gfx_text(FONT_SMALL, x * 4 - (i ? gfx_text_width_q(FONT_SMALL, hb) / 2 : 0), gb + 6, hb, C_LGREY);
   }
@@ -2672,7 +2699,7 @@ static void draw_health_view(void) {
     if (v > lo && hi > lo) gfx_fill(x, gb - (v - lo) * (gb - gt) / (hi - lo), x + 5, gb, heart ? C_RED : h == cur ? C_LGREY : C_WHITE);
     else gfx_hline(x, x + 5, gb, C_DGREY);
   }
-  for (int h = 0; h <= 18; h += 6) { snprintf(b, sizeof b, "%02d", h); gfx_text(FONT_SMALL, (P + 2 + h * 8) * 4, gb + 4, b, C_LGREY); }
+  for (int h = 0; h <= 18; h += 6) { fmt_hour(b, sizeof b, h); gfx_text(FONT_SMALL, (P + 2 + h * 8) * 4, gb + 4, b, C_LGREY); }
   HealthValue hr = health_service_peek_current_value(HealthMetricHeartRateBPM);
   if (hr > 0) snprintf(b, sizeof b, "%d bpm", (int)hr); else strcpy(b, "--");
   lr(130, "Heart", b, C_LGREY, C_WHITE);
@@ -2707,7 +2734,7 @@ static void draw_tides_view(void) {
   time_t now = time(NULL);
   char d[16], b[24];
   view_title("TIDES");
-  int gx0 = P, gx1 = R, gt = 40, gb = 124;
+  int gx0 = P, gx1 = R, gt = 52, gb = 124;   // the top strip is left for the water's direction and distance
   if (s_data.ntide < 2) { gfx_text(FONT_ROW, P * 4, 80, !s_data.have_loc ? "Needs your location" : s_data.tide_stale ? "Tides are out of date" : "No sea nearby", C_LGREY); return; }
   time_t t0 = now - 2 * 3600, t1 = now + 24 * 3600;
   int lo = 32767, hi = -32768;
@@ -2742,7 +2769,8 @@ static void draw_tides_view(void) {
   }
   int nx = gx0 + (int)((int64_t)(now - t0) * w / (t1 - t0));
   gfx_vline(nx, gt - 6, gb + 2, C_WHITE);
-  if (s_data.tide_brg >= 0 || s_tide_km10 >= 0) {   // top right, over the curve: which way the water is, and how far
+  gt = 28;
+  if (s_data.tide_brg >= 0 || s_tide_km10 >= 0) {   // top right, above the curve: which way the water is, and how far
     if (s_tide_km10 < 0) b[0] = 0;
     else if (s_tide_km10 < 100) snprintf(b, sizeof b, "%d.%d km", s_tide_km10 / 10, s_tide_km10 % 10);
     else snprintf(b, sizeof b, "%d km", s_tide_km10 / 10);
@@ -2762,7 +2790,7 @@ static void draw_tides_view(void) {
     struct tm *tm = localtime(&t);
     gfx_vline(x, gb + 1, gb + 3, C_LGREY);
     if (tm->tm_hour % 6 == 0) {   // hour labels, kept on screen at the edges
-      char hb[4]; snprintf(hb, sizeof hb, "%02d", tm->tm_hour);
+      char hb[6]; fmt_hour(hb, sizeof hb, tm->tm_hour);
       int hw = gfx_text_width_q(FONT_SMALL, hb), lx = x * 4 - hw / 2;
       if (lx < P * 4) lx = P * 4;
       if (lx + hw > R * 4) lx = R * 4 - hw;
@@ -2772,10 +2800,11 @@ static void draw_tides_view(void) {
   // the next four highs and lows; when one has two digits before the point, the days drop their date to make room
   int shown = 0, wide = 0;
   for (int i = 0; i < s_data.ntide && i < 28; i++) if (s_tide_cm[i] != INT16_MIN && abs(s_tide_cm[i]) >= (s_set.units ? 304 : 995)) wide = 1;
+  if (!s_set.clock24) wide = 1;   // "a." or "p." after the times takes the room of the date
   for (int i = 0; i < s_data.ntide && shown < 4; i++) {
     if (s_data.tide_t[i] < now) continue;
     bool h = (s_data.tide_hi >> i) & 1;
-    char t[8]; fmt_clock(t, sizeof t, s_data.tide_t[i], false);
+    char t[10]; fmt_ap_x(t, sizeof t, s_data.tide_t[i], true);
     date_str(d, sizeof d, s_data.tide_t[i]);
     if (wide) d[3] = 0;   // "Tue"
     char ht[10] = "";
@@ -2894,11 +2923,15 @@ static void timer_start(void) {
   s_tm_timer = app_timer_register(s_clk.tm_left * 1000, tm_fire, NULL);
 }
 static uint8_t s_tm_field;          // 0: minutes, 1: seconds are being set
-static int s_tm_colon_x = 100;      // where the colon is drawn, for telling the two apart on a tap
-static void timer_adjust(int dir, int step) {   // change the minutes or the seconds; the length is 0:00 to 99:59
+static uint8_t s_tm_step;           // how much a press adds or takes: 1, 5 or 10 (tap the picked part again to change it)
+static const uint8_t TM_STEPS[3] = {1, 5, 10};
+static int s_tm_colon_x = 100;      // where the last colon is drawn, for telling the two apart on a tap
+#define TM_MAX_MIN (24 * 60)        // the length is 0:00 to 23:59:59
+static void timer_adjust(int dir) {   // change the minutes or the seconds by the chosen step
   if (s_clk.tm_end) return;
+  int step = TM_STEPS[s_tm_step];
   int t = s_clk.tm_left, m = t / 60, sec = t % 60;
-  if (s_tm_field == 0) m = (m + dir * step + 100) % 100;
+  if (s_tm_field == 0) m = (m + dir * step + TM_MAX_MIN) % TM_MAX_MIN;
   else { sec += dir * step; if (sec < 0) sec += 60; if (sec > 59) sec -= 60; }
   s_clk.tm_left = s_clk.tm_set = m * 60 + sec;
 }
@@ -2921,8 +2954,10 @@ static bool clocks_tap(int x, int y) {
   } else if (s_view == A_TIMER) {
     if (y < 30) return false;
     bool left = x < 100;
-    if (y < 116) { if (!s_clk.tm_end) s_tm_field = x < s_tm_colon_x ? 0 : 1; }   // tap the minutes or the seconds to pick them
-    else if (y < 172) { if (!s_clk.tm_end) timer_adjust(left ? -1 : 1, s_tm_field ? 5 : 1); }
+    if (y < 116) {   // tap the minutes or the seconds to pick them; tap the picked one again for steps of 1, 5 or 10
+      if (!s_clk.tm_end) { uint8_t f = x < s_tm_colon_x ? 0 : 1; if (f == s_tm_field) s_tm_step = (s_tm_step + 1) % 3; else s_tm_field = f; }
+    }
+    else if (y < 172) { if (!s_clk.tm_end) timer_adjust(left ? -1 : 1); }
     else if (left) { if (s_clk.tm_end) timer_pause(); else timer_start(); }
     else { timer_pause(); s_clk.tm_left = s_clk.tm_set; }   // back to the length you set
   } else return false;
@@ -2932,6 +2967,7 @@ static bool clocks_tap(int x, int y) {
   return true;
 }
 static void button_box(int x0, int y0, int x1, int y1, const char *t, uint8_t fill, uint8_t ink) {
+  if (fill == C_GREEN || fill == C_ORANGE || fill == C_RED) ink = C_BLACK;   // dark text reads better on the bright buttons
   gfx_fill(x0, y0, x1, y1, fill);
   gfx_text(FONT_ROW, ((x0 + x1) / 2) * 4 - gfx_text_width_q(FONT_ROW, t) / 2, (y0 + y1) / 2 - CAP / 2, t, ink);
 }
@@ -2959,6 +2995,32 @@ static void draw_stopwatch_view(void) {
     gfx_text(FONT_ROW, R * 4 - gfx_text_width_q(FONT_ROW, c), cap, c, C_LGREY);
   }
 }
+// Seven-segment digits drawn at any size, for times too long for the clock font (the timer's h:mm:ss).
+// Returns the width drawn, or with draw false only measures. Digits are w wide, h tall, segments t thick.
+static int seg7(int x, int y, const char *str, int w, int h, int t, uint8_t c, bool draw) {
+  static const uint8_t SEG[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F};   // a b c d e f g
+  int x0 = x, hm = h / 2;
+  for (; *str; str++) {
+    if (*str == ':') {
+      if (draw) { gfx_fill(x + 1, y + hm / 2 - t / 2, x + t, y + hm / 2 + t / 2, c); gfx_fill(x + 1, y + hm + hm / 2 - t / 2, x + t, y + hm + hm / 2 + t / 2, c); }
+      x += t + 1 + t; continue;
+    }
+    if (*str < '0' || *str > '9') { x += w / 2; continue; }
+    uint8_t m = SEG[*str - '0'];
+    if (draw) for (int i = 0; i < t; i++) {   // ends cut at 45 degrees, like the clock font
+      int in = i < t / 2 ? t / 2 - i : i - t / 2 + (t & 1 ? 0 : 1);   // how far this line of the segment is pulled in at each end
+      if (m & 0x01) gfx_hline(x + 1 + i, x + w - 2 - i, y + i, c);                           // a, top: narrows downwards
+      if (m & 0x08) gfx_hline(x + 1 + i, x + w - 2 - i, y + h - 1 - i, c);                   // d, bottom
+      if (m & 0x40) gfx_hline(x + 1 + in, x + w - 2 - in, y + hm - t / 2 + i, c);           // g, middle
+      if (m & 0x20) gfx_vline(x + i, y + 1 + i, y + hm - 1 - (i > t / 2 ? i - t / 2 : 0), c);   // f, top left
+      if (m & 0x02) gfx_vline(x + w - 1 - i, y + 1 + i, y + hm - 1 - (i > t / 2 ? i - t / 2 : 0), c);   // b, top right
+      if (m & 0x10) gfx_vline(x + i, y + hm + 1 + (i > t / 2 ? i - t / 2 : 0), y + h - 2 - i, c);   // e, bottom left
+      if (m & 0x04) gfx_vline(x + w - 1 - i, y + hm + 1 + (i > t / 2 ? i - t / 2 : 0), y + h - 2 - i, c);   // c, bottom right
+    }
+    x += w + t;
+  }
+  return x - x0 - t;
+}
 static void draw_timer_view(void) {
   view_title("TIMER");
   char b[16];
@@ -2966,22 +3028,37 @@ static void draw_timer_view(void) {
   if (left < 0) left = 0;
   bool done = !s_clk.tm_end && left == 0 && s_clk.tm_set > 0;
   bool run = s_clk.tm_end != 0;
-  snprintf(b, sizeof b, "%d:%02d", (int)(left / 60), (int)(left % 60));   // always minutes and seconds, up to 99:59
+  // m:ss in the big digits; from an hour, h:mm:ss in smaller ones so it fits
+  if (left >= 3600) snprintf(b, sizeof b, "%d:%02d:%02d", (int)(left / 3600), (int)(left / 60 % 60), (int)(left % 60));
+  else snprintf(b, sizeof b, "%d:%02d", (int)(left / 60), (int)(left % 60));
   uint8_t ink = done ? C_RED : run ? C_WHITE : C_LGREY;
-  int w = gfx_text_width_q(FONT_TIME, b), x = 100 * 4 - w / 2;
-  gfx_text(FONT_TIME, x, 36, b, ink);
-  char mm[8]; snprintf(mm, sizeof mm, "%s", b); char *col = strchr(mm, ':'); if (col) *col = 0;
-  int wm = gfx_text_width_q(FONT_TIME, mm), wc = gfx_text_width_q(FONT_TIME, ":");
+  char mm[12]; snprintf(mm, sizeof mm, "%s", b); char *col = strrchr(mm, ':'); if (col) *col = 0;   // all before the seconds
+  int x, w, wm, wc, uy = 98;
+  if (left < 3600) {
+    w = gfx_text_width_q(FONT_TIME, b); x = 100 * 4 - w / 2;
+    gfx_text(FONT_TIME, x, 36, b, ink);
+    wm = gfx_text_width_q(FONT_TIME, mm); wc = gfx_text_width_q(FONT_TIME, ":");
+  } else {   // an hour or more: smaller digits of the same kind, so h:mm:ss fits
+    int dw = 26; const int dh = 46, dt = 6;
+    while (dw > 16 && seg7(0, 0, b, dw, dh, dt, ink, false) > R - P - 4) dw--;   // 10 hours or more: narrower digits
+    w = seg7(0, 0, b, dw, dh, dt, ink, false); x = 100 - w / 2;
+    seg7(x, 42, b, dw, dh, dt, ink, true);
+    wm = seg7(0, 0, mm, dw, dh, dt, ink, false) + dt; wc = 2 * dt + 1;
+    w *= 4; x *= 4; wm *= 4; wc *= 4;
+  }
   s_tm_colon_x = (x + wm + wc / 2) / 4;
   if (!run) {   // underline the part the buttons change
     int x0 = s_tm_field ? (x + wm + wc) / 4 : x / 4, x1 = s_tm_field ? (x + w) / 4 : (x + wm) / 4;
-    gfx_fill(x0, 98, x1, 100, C_ORANGE);
+    gfx_fill(x0, uy, x1, uy + 2, C_ORANGE);
   }
-  if (run) { fmt_clock(b, sizeof b, s_clk.tm_end, false); char e[20]; snprintf(e, sizeof e, "ends %s", b); gfx_text(FONT_ROW, 100 * 4 - gfx_text_width_q(FONT_ROW, e) / 2, 103, e, C_LGREY); }
+  if (run) { fmt_ap(b, sizeof b, s_clk.tm_end); char e[24]; snprintf(e, sizeof e, "ends %s", b); gfx_text(FONT_ROW, 100 * 4 - gfx_text_width_q(FONT_ROW, e) / 2, 103, e, C_LGREY); }
   else if (done) gfx_text(FONT_ROW, 100 * 4 - gfx_text_width_q(FONT_ROW, "Done") / 2, 103, "Done", C_RED);
   uint8_t pl = run ? C_BLACK : C_DGREY, pk = run ? C_DGREY : C_WHITE;   // the length can't change while it runs
-  button_box(P, 122, 98, 168, s_tm_field ? "-5 s" : "-1 min", pl, pk);
-  button_box(102, 122, R, 168, s_tm_field ? "+5 s" : "+1 min", pl, pk);
+  char lb[12], mb[12];
+  snprintf(lb, sizeof lb, "-%d %s", TM_STEPS[s_tm_step], s_tm_field ? "s" : "min");
+  snprintf(mb, sizeof mb, "+%d %s", TM_STEPS[s_tm_step], s_tm_field ? "s" : "min");
+  button_box(P, 122, 98, 168, lb, pl, pk);
+  button_box(102, 122, R, 168, mb, pl, pk);
   button_box(P, 174, 98, 220, run ? "Pause" : "Start", run ? C_ORANGE : C_GREEN, C_WHITE);
   button_box(102, 174, R, 220, "Reset", C_DGREY, C_WHITE);
 }
@@ -3994,12 +4071,12 @@ static void show_screen(int a) {
 static void up_click(ClickRecognizerRef r, void *c) {
   app_quit_kick();
   if (s_view == A_WORLD) { world_step(-1); open_view(A_WORLD); }
-  else if (s_view == A_TIMER && !s_clk.tm_end) { timer_adjust(1, 1); clocks_save(); open_view(A_TIMER); }
+  else if (s_view == A_TIMER && !s_clk.tm_end) { timer_adjust(1); clocks_save(); open_view(A_TIMER); }
 }
 static void down_click(ClickRecognizerRef r, void *c) {
   app_quit_kick();
   if (s_view == A_WORLD) { world_step(1); open_view(A_WORLD); }
-  else if (s_view == A_TIMER && !s_clk.tm_end) { timer_adjust(-1, 1); clocks_save(); open_view(A_TIMER); }
+  else if (s_view == A_TIMER && !s_clk.tm_end) { timer_adjust(-1); clocks_save(); open_view(A_TIMER); }
 }
 static void select_click(ClickRecognizerRef r, void *c) {
   app_quit_kick();
