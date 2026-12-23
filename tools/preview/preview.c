@@ -1,6 +1,6 @@
 // The settings page's watch preview: the face's own C code (src/c), built as WebAssembly by build.py.
 // main.c is included whole, so the preview draws exactly what the watch draws. This file only stands in for
-// the Pebble system: a frame buffer, resources, a fixed sample moment (22 Dec 2026, 13:52 in New Zealand) and
+// the Pebble system: a frame buffer, resources, a fixed sample moment (22 Dec 2026, 09:58 in the Falkland Islands, the same test place and moment as the screenshots) and
 // sample data (weather, tides, health, batteries). page.js fills line() with a settings message, written
 // "KEY=1 KEY=b1,2,3 ...", calls one of the draw_ functions and reads fb().
 #include "main_h.c"   // src/c/main.c with small changes, see build.py
@@ -8,8 +8,8 @@
 #include "res.h"
 
 #define OUT(name) __attribute__((export_name(name)))
-static const time_t T0 = 1797900720;
-#define TZ_SECS (13 * 3600)   // the sample moment and the days around it are all in New Zealand's daylight time
+static const time_t T0 = 1797944280;   // 22 Dec 2026 12:58 UTC: the sun over the middle of the South Atlantic
+#define TZ_SECS (-3 * 3600)   // Falkland Islands time, UTC-3 all year
 time_t h_time(time_t *p) { if (p) *p = T0; return T0; }
 struct tm *h_localtime(const time_t *t) { time_t l = *t + TZ_SECS; return gmtime(&l); }
 time_t h_mktime(struct tm *t) { t->tm_isdst = 0; return timegm(t) - TZ_SECS; }
@@ -85,7 +85,7 @@ static void sample(void) {
   s_batt.charge_percent = 80; s_batt.is_charging = s_batt.is_plugged = false;
   s_bat.rate_pct_per_day_x10 = 85; s_phone_pct = 87; s_phone_left = 1500; s_phone_chg = false;
   s_hc.dirty = true;
-  s_data.have_loc = 1; s_data.lat_e4 = -516930; s_data.lon_e4 = -578500;
+  s_data.have_loc = 1; s_data.lat_e4 = -516930; s_data.lon_e4 = -578500;   // Stanley, Falkland Islands
   s_data.temp10 = 180; s_data.feels10 = 160; s_data.uv = 7; s_data.wind = 12; s_data.wdir = 225; s_data.rain = 40; s_data.cond = 1; s_data.wx_time = t;
   s_data.ntide = 8; s_data.tide_stale = 0; s_data.tide_brg = -1; s_data.tide_hi = 0x55;
   s_data.elev = 42; s_data.elev_gain = 0; s_data.elev_time = t;
