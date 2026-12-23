@@ -210,7 +210,7 @@ var CONFIG = [
         options: [{ label: '15 seconds', value: '15' }, { label: '30 seconds', value: '30' }, { label: '1 minute', value: '60' }, { label: '2 minutes', value: '120' }, { label: '4 minutes', value: '240' }, { label: 'Never', value: '0' }],
         description: 'Counted from your last touch, flick or button press.' },
       { type: 'select', messageKey: 'G_TAPMAP', label: 'Tap the map', defaultValue: '3', options: ACTIONS },
-      { type: 'select', messageKey: 'G_TAPTIME', label: 'Tap the time', defaultValue: '0', description: 'In the app this opens the app grid unless you pick something else.', options: ACTIONS },
+      { type: 'select', messageKey: 'G_TAPTIME', label: 'Tap the time', defaultValue: '0', options: ACTIONS },
       { type: 'toggle', messageKey: 'TAP_ROWS', label: 'Tap a row to open its full-screen view', defaultValue: true },
       { type: 'select', messageKey: 'G_UP', label: 'Swipe up', defaultValue: '1', options: ACTIONS },
       { type: 'select', messageKey: 'G_DOWN', label: 'Swipe down', defaultValue: '4', options: ACTIONS },
