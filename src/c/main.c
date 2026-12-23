@@ -92,6 +92,7 @@ typedef struct {
   uint8_t tide_hts;       // 1: the tide row shows the height after each time (and drops its little chart to make room)
   int32_t cd_date;        // countdown to a date: yyyymmdd, 0 = none
   char cd_name[8];        // its short name ("TRIP")
+  uint8_t planets;        // 1: dots on the map where the planets are overhead
 } Settings;
 
 typedef struct {
@@ -135,9 +136,9 @@ typedef struct {
   int32_t rate_pct_per_day_x10;            // last good estimate
 } BatLog;
 
-enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_WX = 6, K_TIDE_CM = 7, K_SETLEN = 8, K_EXTRA = 9, K_CASIO_N = 19, K_CASIO0 = 20, K_LAUNCH = 30 };
+enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_WX = 6, K_TIDE_CM = 7, K_SETLEN = 8, K_EXTRA = 9, K_CLOCKS = 10, K_CASIO_N = 19, K_CASIO0 = 20, K_LAUNCH = 30 };
 // bytes of Settings that hold settings (the last field's end, not the padded size); update with each new field
-#define SETTINGS_LEN ((int)(offsetof(Settings, cd_name) + sizeof(((Settings *)0)->cd_name)))
+#define SETTINGS_LEN ((int)(offsetof(Settings, planets) + 1))
 #define DATA_VERSION 1
 
 static const Settings DEFAULT_SETTINGS = {
@@ -169,7 +170,7 @@ static bool s_have_heading;
 static void apply_map_options(void) {
   MapOptions o = {.proj = s_set.map_proj, .style = s_set.map_style, .border = s_set.map_border,
                   .rounded = s_set.map_round, .small_corners = s_set.pop_corner, .relief = s_set.relief, .snow = s_set.snow, .line = s_set.twilight_line == 1 || (s_set.twilight_line == 2 && s_set.map_style == 1),
-                  .dark = s_set.night, .clouds = s_set.clouds, .cross = s_set.cross};
+                  .dark = s_set.night, .clouds = s_set.clouds, .cross = s_set.cross, .planets = s_set.planets};
   g_cloud_style = s_set.cloud_style;
   map_set_options(&o);
 }
@@ -177,6 +178,7 @@ static void apply_map_options(void) {
 static void refresh_map(bool force) {
   time_t now = time(NULL);
   astro_compute(now, &s_astro);
+  if (s_set.planets) astro_planets(now, &s_astro);
   if (force || now - s_map_time >= 300 || now < s_map_time) {
     map_update(now, &s_astro);
     s_map_time = now;
@@ -1113,7 +1115,7 @@ static void draw_compass(void) {
 }
 
 // ---------------------------------------------------------------- full-screen views (opened by taps and swipes)
-enum { A_NONE, A_WEEKS, A_COMPASS, A_WORLD, A_SUN, A_WEATHER, A_HEALTH, A_TIDES, A_CAL, A_APPS, A_BIGCOMPASS, A_ROTATE, A_SKY, A_FEEL, A_N };   // A_FEEL: buzz the time, no screen   // A_ROTATE: the next view in turn   // A_APPS: app grid (app only)
+enum { A_NONE, A_WEEKS, A_COMPASS, A_WORLD, A_SUN, A_WEATHER, A_HEALTH, A_TIDES, A_CAL, A_APPS, A_BIGCOMPASS, A_ROTATE, A_SKY, A_FEEL, A_STOPWATCH, A_TIMER, A_N };   // A_FEEL: buzz the time, no screen; stopwatch and timer: app only   // A_ROTATE: the next view in turn   // A_APPS: app grid (app only)
 static uint8_t s_view;             // A_WORLD .. A_CAL while a view is open
 static AppTimer *s_view_timer;
 static int s_world_sel;
@@ -2470,6 +2472,158 @@ static void draw_cal_view(void) {
   }
 }
 
+// ---------------------------------------------------------------- stopwatch and timer (app only)
+// Both keep running when the screen closes or the app quits: their state is saved, and the timer also
+// sets a wakeup, so the watch opens the app and buzzes when it ends.
+typedef struct {
+  int64_t sw_start;     // ms when the stopwatch last started, 0 = stopped
+  int32_t sw_acc;       // ms counted before that
+  int32_t laps[6];      // lap times in ms (total at each lap), newest first
+  uint8_t nlap;
+  int32_t tm_set;       // timer length in seconds
+  int32_t tm_end;       // when it ends (unix seconds), 0 = not running
+  int32_t tm_left;      // seconds left while paused
+  int32_t wake;         // wakeup id, -1 none
+} Clocks;
+static Clocks s_clk = {.wake = -1, .tm_set = 300, .tm_left = 300};
+static void open_view(int a);
+static void app_quit_kick(void);
+static AppTimer *s_clk_tick, *s_tm_timer;
+static int64_t now_ms(void) { time_t t; uint16_t ms; time_ms(&t, &ms); return (int64_t)t * 1000 + ms; }
+static void clocks_save(void) { persist_write_data(K_CLOCKS, &s_clk, sizeof s_clk); }
+static int32_t sw_ms(void) { return s_clk.sw_acc + (s_clk.sw_start ? (int32_t)(now_ms() - s_clk.sw_start) : 0); }
+static int32_t tm_left_s(void) { return s_clk.tm_end ? (int32_t)(s_clk.tm_end - time(NULL)) : s_clk.tm_left; }
+static void fmt_ms(char *b, size_t n, int32_t ms, bool tenths) {
+  int s = (int)(ms / 1000), h = s / 3600, m = s / 60 % 60, t = (int)(ms % 1000 / 100);
+  if (h) snprintf(b, n, "%d:%02d:%02d", h, m, s % 60);
+  else if (tenths) snprintf(b, n, "%d:%02d.%d", m, s % 60, t);
+  else snprintf(b, n, "%d:%02d", m, s % 60);
+}
+static void timer_done(void) {
+  static const uint32_t seg[] = {600, 200, 600, 200, 600, 200, 1000};
+  VibePattern p = {.durations = seg, .num_segments = 7};
+  vibes_enqueue_custom_pattern(p);
+  s_clk.tm_end = 0; s_clk.tm_left = 0;
+  if (s_clk.wake >= 0) { wakeup_cancel(s_clk.wake); s_clk.wake = -1; }
+  clocks_save();
+}
+static void tm_fire(void *ctx) { s_tm_timer = NULL; if (s_clk.tm_end) timer_done(); if (s_canvas) layer_mark_dirty(s_canvas); }
+static void clocks_tick(void *ctx);
+static void clocks_keep_ticking(void) {   // once a second while either screen shows something moving
+  bool moving = (s_view == A_STOPWATCH && s_clk.sw_start) || (s_view == A_TIMER && s_clk.tm_end);
+  if (moving && !s_clk_tick) s_clk_tick = app_timer_register(s_view == A_STOPWATCH ? 100 : 1000, clocks_tick, NULL);
+}
+static void clocks_tick(void *ctx) {
+  s_clk_tick = NULL;
+  if (s_view != A_STOPWATCH && s_view != A_TIMER) return;
+  app_quit_kick();                 // the app stays open while you watch it
+  open_view(s_view);               // keeps the screen from timing out, and redraws
+  clocks_keep_ticking();
+}
+static void timer_start(void) {
+  if (s_clk.tm_left <= 0) s_clk.tm_left = s_clk.tm_set;
+  s_clk.tm_end = time(NULL) + s_clk.tm_left;
+  if (s_clk.wake >= 0) wakeup_cancel(s_clk.wake);
+  s_clk.wake = s_clk.tm_left >= 60 ? wakeup_schedule(s_clk.tm_end, 1, false) : -1;   // the app may be closed by then
+  if (s_clk.wake < 0) s_clk.wake = -1;
+  if (s_tm_timer) app_timer_cancel(s_tm_timer);
+  s_tm_timer = app_timer_register(s_clk.tm_left * 1000, tm_fire, NULL);
+}
+static void timer_pause(void) {
+  s_clk.tm_left = tm_left_s(); s_clk.tm_end = 0;
+  if (s_clk.wake >= 0) { wakeup_cancel(s_clk.wake); s_clk.wake = -1; }
+  if (s_tm_timer) { app_timer_cancel(s_tm_timer); s_tm_timer = NULL; }
+}
+// Taps: the stopwatch's left half starts and stops, the right half takes a lap (running) or resets (stopped).
+// The timer has four buttons: +1 min, +5 min, start or pause, and reset.
+static bool clocks_tap(int x, int y) {
+  if (s_view == A_STOPWATCH) {
+    if (y < 30) return false;
+    if (x < 100) {
+      if (s_clk.sw_start) { s_clk.sw_acc = sw_ms(); s_clk.sw_start = 0; } else s_clk.sw_start = now_ms();
+    } else if (s_clk.sw_start) {
+      memmove(&s_clk.laps[1], &s_clk.laps[0], 5 * sizeof s_clk.laps[0]);
+      s_clk.laps[0] = sw_ms(); if (s_clk.nlap < 255) s_clk.nlap++;
+    } else { s_clk.sw_acc = 0; s_clk.nlap = 0; }
+  } else if (s_view == A_TIMER) {
+    if (y < 120) return false;
+    bool left = x < 100, top = y < 172;
+    if (top) {
+      if (s_clk.tm_end) return true;   // no changing the length while it runs
+      int add = left ? 60 : 300;
+      if (s_clk.tm_left == s_clk.tm_set) s_clk.tm_set = s_clk.tm_set + add > 99 * 60 ? add : s_clk.tm_set + add;
+      s_clk.tm_left = s_clk.tm_set;
+    } else if (left) { if (s_clk.tm_end) timer_pause(); else timer_start(); }
+    else { timer_pause(); s_clk.tm_set = 300; s_clk.tm_left = 300; }
+  } else return false;
+  clocks_save();
+  open_view(s_view);
+  clocks_keep_ticking();
+  return true;
+}
+static void button_box(int x0, int y0, int x1, int y1, const char *t, uint8_t fill, uint8_t ink) {
+  gfx_fill(x0, y0, x1, y1, fill);
+  gfx_text(FONT_ROW, ((x0 + x1) / 2) * 4 - gfx_text_width_q(FONT_ROW, t) / 2, (y0 + y1) / 2 - CAP / 2, t, ink);
+}
+static void draw_stopwatch_view(void) {
+  view_title("STOPWATCH");
+  char b[16], c[16];
+  int32_t ms = sw_ms();
+  fmt_ms(b, sizeof b, ms, false);   // the clock font has no point, so tenths go after it in the row font
+  uint8_t ink = s_clk.sw_start ? C_WHITE : C_LGREY;
+  if (ms < 3600000L) {
+    snprintf(c, sizeof c, ".%d", (int)(ms % 1000 / 100));
+    int w = gfx_text_width_q(FONT_TIME, b), w2 = gfx_text_width_q(FONT_ROW, c), x = 100 * 4 - (w + w2 + 8) / 2;
+    gfx_text(FONT_TIME, x, 36, b, ink);
+    gfx_text(FONT_ROW, x + w + 8, 79, c, ink);
+  } else gfx_text(FONT_TIME, 100 * 4 - gfx_text_width_q(FONT_TIME, b) / 2, 36, b, ink);
+  button_box(P, 96, 98, 118, s_clk.sw_start ? "Stop" : "Start", s_clk.sw_start ? C_RED : C_GREEN, C_WHITE);
+  button_box(102, 96, R, 118, s_clk.sw_start ? "Lap" : "Reset", C_DGREY, C_WHITE);
+  for (int i = 0; i < s_clk.nlap && i < 5; i++) {   // newest lap on top: its own time, then the total
+    int32_t prev = i + 1 < s_clk.nlap && i + 1 < 6 ? s_clk.laps[i + 1] : 0;
+    char l[8]; snprintf(l, sizeof l, "Lap %d", s_clk.nlap - i);
+    fmt_ms(b, sizeof b, s_clk.laps[i] - prev, true); fmt_ms(c, sizeof c, s_clk.laps[i], true);
+    int cap = 126 + i * 20;
+    gfx_text(FONT_ROW, P * 4, cap, l, C_LGREY);
+    gfx_text(FONT_ROW, 118 * 4 - gfx_text_width_q(FONT_ROW, b), cap, b, C_WHITE);
+    gfx_text(FONT_ROW, R * 4 - gfx_text_width_q(FONT_ROW, c), cap, c, C_LGREY);
+  }
+}
+static void draw_timer_view(void) {
+  view_title("TIMER");
+  char b[16];
+  int32_t left = tm_left_s();
+  if (left < 0) left = 0;
+  fmt_ms(b, sizeof b, left * 1000, false);
+  bool done = !s_clk.tm_end && left == 0;
+  gfx_text(FONT_TIME, 100 * 4 - gfx_text_width_q(FONT_TIME, done ? "0:00" : b) / 2, 36, done ? "0:00" : b, done ? C_RED : s_clk.tm_end ? C_WHITE : C_LGREY);
+  if (s_clk.tm_end) { fmt_clock(b, sizeof b, s_clk.tm_end, false); char e[20]; snprintf(e, sizeof e, "ends %s", b); gfx_text(FONT_ROW, 100 * 4 - gfx_text_width_q(FONT_ROW, e) / 2, 96, e, C_LGREY); }
+  else if (done) gfx_text(FONT_ROW, 100 * 4 - gfx_text_width_q(FONT_ROW, "Done") / 2, 96, "Done", C_RED);
+  uint8_t pl = s_clk.tm_end ? C_BLACK : C_DGREY;   // the length can't change while it runs
+  button_box(P, 122, 98, 168, "+1 min", pl, s_clk.tm_end ? C_DGREY : C_WHITE);
+  button_box(102, 122, R, 168, "+5 min", pl, s_clk.tm_end ? C_DGREY : C_WHITE);
+  button_box(P, 174, 98, 220, s_clk.tm_end ? "Pause" : "Start", s_clk.tm_end ? C_ORANGE : C_GREEN, C_WHITE);
+  button_box(102, 174, R, 220, "Reset", C_DGREY, C_WHITE);
+}
+static void wakeup_handler(WakeupId id, int32_t cookie) {
+  s_clk.wake = -1;
+  if (s_clk.tm_end && s_clk.tm_end <= time(NULL) + 1) timer_done();
+  open_view(A_TIMER);
+}
+static void clocks_init(void) {
+  if (persist_get_size(K_CLOCKS) == (int)sizeof s_clk) persist_read_data(K_CLOCKS, &s_clk, sizeof s_clk);
+  if (!LL_APP) return;
+  wakeup_service_subscribe(wakeup_handler);
+  if (launch_reason() == APP_LAUNCH_WAKEUP) {   // the timer ended while the app was closed
+    s_clk.wake = -1;
+    timer_done();
+    open_view(A_TIMER);
+  } else if (s_clk.tm_end) {
+    if (s_clk.tm_end <= time(NULL)) timer_done();   // ended while closed, and the wakeup didn't come
+    else s_tm_timer = app_timer_register((s_clk.tm_end - time(NULL)) * 1000, tm_fire, NULL);
+  }
+}
+
 // App grid (companion app): nine apps picked on the settings page, as tiles. Tapping one asks the phone
 // to open it (the Pebble app's Watch State plugin does the launching). Names come from the phone.
 // The grid packs the picked apps together, so an empty pick leaves no hole. Tile k is launch slot launch_slot(k).
@@ -2701,6 +2855,8 @@ static void draw_view(void) {
     case A_WORLD: draw_world_view(); break;
     case A_SUN: draw_sun_view(); break;
     case A_SKY: draw_sky_view(); break;
+    case A_STOPWATCH: draw_stopwatch_view(); break;
+    case A_TIMER: draw_timer_view(); break;
     case A_WEATHER: draw_weather_view(); break;
     case A_HEALTH: draw_health_view(); break;
     case A_TIDES: draw_tides_view(); break;
@@ -2920,7 +3076,7 @@ static void open_view(int a) {
   }
   if (a <= A_NONE || a >= A_N) return;
   if (a == A_FEEL) { feel_time(); return; }
-  if (a == A_APPS && !LL_APP) return;   // the face can't take the tap that opens an app
+  if ((a == A_APPS || a == A_STOPWATCH || a == A_TIMER) && !LL_APP) return;   // the face can't take taps
   if (a == A_WORLD && s_view != A_WORLD) world_to_local();   // opens on your own time zone
   if (a == A_BIGCOMPASS && s_view != A_BIGCOMPASS) {
     if (s_compass_on) { if (s_compass_timer) app_timer_cancel(s_compass_timer); s_compass_timer = NULL; s_compass_on = false; }   // keep the subscription
@@ -2936,6 +3092,7 @@ static void open_view(int a) {
   if (s_set.view_light) light_enable(true);
   if (s_view_timer) app_timer_reschedule(s_view_timer, ms); else s_view_timer = app_timer_register(ms, view_off, NULL);
   layer_mark_dirty(s_canvas);
+  clocks_keep_ticking();
 }
 // Watch faces get no touch for now (Pebble keeps touch to watch apps), so a wrist flick opens the one
 // screen picked in settings, and another flick closes it. It also closes on its own after its time.
@@ -2972,6 +3129,7 @@ static void touch_handler(const TouchEvent *e, void *ctx) {
   bool tap = abs(dx) < 12 && abs(dy) < 12;
   int g = -1;
   if (tap) {
+    if (clocks_tap(x0, y0)) return;
     if (s_view == A_APPS) { int c = (x0 - 2) / 66, r = (y0 - 2) / 75; int i = launch_slot((c > 2 ? 2 : c) + 3 * (r > 2 ? 2 : r)); if (i >= 0) launch_app(i); return; }
     if (s_view == A_BIGCOMPASS && abs(x0 - 100) < 45 && abs(y0 - 116) < 45) {   // the middle: show or hide the calibration guide
       guide_set(!s_guide, false); open_view(A_BIGCOMPASS); return;
@@ -3070,7 +3228,7 @@ static void sanitise_settings(void) {
   for (int i = 0; i < 8; i++) if (s_set.map_items[i] >= IT_N) s_set.map_items[i] = IT_NONE;
   s_set.pop_order = clampi(s_set.pop_order, 0, 5, 4); s_set.pop_style = clampi(s_set.pop_style, 0, 2, 1); s_set.pop_join = clampi(s_set.pop_join, 0, 1, 0); s_set.pop_box = clampi(s_set.pop_box, 0, 2, 0); if (s_set.pop_join) { s_set.pop_box = 2; s_set.pop_join = 0; }   // the old Join switch (saved on the watch) is now Box size: Joined
   s_set.pop_corner = clampi(s_set.pop_corner, 0, 1, 0); s_set.icon_style = clampi(s_set.icon_style, 0, 1, 0);
-  s_set.grey_labels = clampi(s_set.grey_labels, 0, 1, 0); s_set.box_col = clampi(s_set.box_col, 0, 7, 0); s_set.box_sun = clampi(s_set.box_sun, 0, 1, 0); s_set.box_ink = clampi(s_set.box_ink, 0, 7, 0); s_set.wzone = clampi(s_set.wzone, 0, 3, 3); s_set.tide_hts = clampi(s_set.tide_hts, 0, 1, 0);
+  s_set.grey_labels = clampi(s_set.grey_labels, 0, 1, 0); s_set.box_col = clampi(s_set.box_col, 0, 7, 0); s_set.box_sun = clampi(s_set.box_sun, 0, 1, 0); s_set.box_ink = clampi(s_set.box_ink, 0, 7, 0); s_set.wzone = clampi(s_set.wzone, 0, 3, 3); s_set.tide_hts = clampi(s_set.tide_hts, 0, 1, 0); s_set.planets = clampi(s_set.planets, 0, 1, 0);
   for (int i = 0; i < 4; i++) if (s_set.corner[i] >= IT_N) s_set.corner[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (s_set.ocean[i] >= IT_N) s_set.ocean[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (!(s_set.wrows[i] < ROW_N || (s_set.wrows[i] >= WROW_CITY && s_set.wrows[i] <= WROW_DST))) s_set.wrows[i] = i == 1 ? WROW_DST : WROW_CITIES1;
@@ -3122,7 +3280,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
 #undef SET
 #define SETM(key, field) if ((t = dict_find(it, MESSAGE_KEY_##key))) { s_set.field = tint(t); settings = map_changed = true; }
   SETM(UNITS, units) SETM(SUN_MID, sun_mid) SETM(HOUR_BUZZ, hour_buzz) SETM(STATUS_X, status_x) SETM(CROSS, cross) SETM(TLA, tla) SETM(TLB, tlb) SETM(APP_START, app_start) SETM(APP_QUIT, app_quit)
-  SETM(MAP_STYLE, map_style) SETM(MAP_PROJ, map_proj) SETM(MAP_BORDER, map_border) SETM(MAP_ROUND, map_round)
+  SETM(MAP_STYLE, map_style) SETM(MAP_PROJ, map_proj) SETM(MAP_BORDER, map_border) SETM(MAP_ROUND, map_round) SETM(PLANETS, planets)
   SETM(RELIEF, relief) SETM(SNOW, snow) SETM(TWILIGHT_LINE, twilight_line) SETM(NIGHT, night) SETM(CLOUDS, clouds) SETM(CLOUD_STYLE, cloud_style) SETM(BIG_MAP, big_map)
 #undef SETM
   if ((t = dict_find(it, MESSAGE_KEY_CUSTOM)) && t->length == 16) { memcpy(s_set.custom, t->value->data, 16); settings = true; }
@@ -3382,6 +3540,7 @@ static void init(void) {
     if (s_compass_timer) { app_timer_cancel(s_compass_timer); s_compass_timer = NULL; }
     if (s_cal_timer) { app_timer_cancel(s_cal_timer); s_cal_timer = NULL; }
   }
+  clocks_init();   // after the start screen: a timer that ended while closed opens its own screen
 }
 
 static void deinit(void) {

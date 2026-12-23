@@ -72,6 +72,45 @@ static void sun_noaa(double d, double *decl, double *eot) {
 
 // Sub-solar and sub-lunar points and the moon's elongation at time t. The map uses the sub-solar
 // point to get the sun's altitude at each pixel; the moon is drawn at its sub-lunar point in its phase.
+// Planets: JPL's "approximate positions of the planets" Keplerian elements (valid 1800-2050, well under a
+// degree here), heliocentric orbit -> geocentric equatorial -> the point on Earth with the planet overhead.
+// Rows: a (au), e, I, L, longitude of perihelion, longitude of node; each value then its change per century.
+static const float PL_EL[6][12] = {
+  {0.38709927f, 0.00000037f, 0.20563593f, 0.00001906f, 7.00497902f, -0.00594749f, 252.25032350f, 149472.67411175f, 77.45779628f, 0.16047689f, 48.33076593f, -0.12534081f},
+  {0.72333566f, 0.00000390f, 0.00677672f, -0.00004107f, 3.39467605f, -0.00078890f, 181.97909950f, 58517.81538729f, 131.60246718f, 0.00268329f, 76.67984255f, -0.27769418f},
+  {1.00000261f, 0.00000562f, 0.01671123f, -0.00004392f, -0.00001531f, -0.01294668f, 100.46457166f, 35999.37244981f, 102.93768193f, 0.32327364f, 0.0f, 0.0f},   // Earth-Moon
+  {1.52371034f, 0.00001847f, 0.09339410f, 0.00007882f, 1.84969142f, -0.00813131f, -4.55343205f, 19140.30268499f, -23.94362959f, 0.44441088f, 49.55953891f, -0.29257343f},
+  {5.20288700f, -0.00011607f, 0.04838624f, -0.00013253f, 1.30439695f, -0.00183714f, 34.39644051f, 3034.74612775f, 14.72847983f, 0.21252668f, 100.47390909f, 0.20469106f},
+  {9.53667594f, -0.00125060f, 0.05386179f, -0.00050991f, 2.48599187f, 0.00193609f, 49.95424423f, 1222.49362201f, 92.59887831f, -0.41897216f, 113.66242448f, -0.28867794f},
+};
+static void planet_xyz(int k, double T, double *x, double *y, double *z) {   // heliocentric ecliptic, au
+  const float *p = PL_EL[k];
+  double a = p[0] + p[1] * T, e = p[2] + p[3] * T, I = p[4] + p[5] * T;
+  double L = p[6] + p[7] * T, wb = p[8] + p[9] * T, N = p[10] + p[11] * T;
+  double w = wb - N, M = a_fmod360(L - wb + 180) - 180, ed = e * 57.29577951;
+  double E = M + ed * a_sin(M);
+  for (int i = 0; i < 6; i++) E += (M - (E - ed * a_sin(E))) / (1 - e * a_cos(E));
+  double xp = a * (a_cos(E) - e), yp = a * a_sqrt(1 - e * e) * a_sin(E);
+  double cw = a_cos(w), sw = a_sin(w), cN = a_cos(N), sN = a_sin(N), cI = a_cos(I), sI = a_sin(I);
+  *x = (cw * cN - sw * sN * cI) * xp + (-sw * cN - cw * sN * cI) * yp;
+  *y = (cw * sN + sw * cN * cI) * xp + (-sw * sN + cw * cN * cI) * yp;
+  *z = (sw * sI) * xp + (cw * sI) * yp;
+}
+static void planets(double d, double gmst, AstroState *o) {
+  double T = d / 36525.0, ex, ey, ez;
+  planet_xyz(2, T, &ex, &ey, &ez);
+  static const uint8_t which[5] = {0, 1, 3, 4, 5};
+  for (int i = 0; i < 5; i++) {
+    double x, y, z;
+    planet_xyz(which[i], T, &x, &y, &z);
+    x -= ex; y -= ey; z -= ez;
+    double eps = 23.43928, ye = y * a_cos(eps) - z * a_sin(eps), ze = y * a_sin(eps) + z * a_cos(eps);
+    double r = a_sqrt(x * x + ye * ye + ze * ze);
+    o->pl_dec[i] = a_asin(ze / r);
+    o->pl_lon[i] = a_fmod360(a_atan2(ye, x) - gmst + 180) - 180;
+  }
+}
+
 void astro_compute(time_t t, AstroState *o) {
   double d = julian_days_since_j2000(t);
   double decl, eot;
@@ -97,6 +136,10 @@ void astro_compute(time_t t, AstroState *o) {
   o->moon_lon = a_fmod360(ra - gmst + 180) - 180;
   double sunlon = a_fmod360(280.46 + 0.9856474 * d + 1.915 * a_sin(357.528 + 0.9856003 * d));
   o->moon_elong = a_fmod360(lon - sunlon);
+}
+void astro_planets(time_t t, AstroState *o) {
+  double d = julian_days_since_j2000(t);
+  planets(d, a_fmod360(280.46061837 + 360.98564736629 * d), o);
 }
 
 bool astro_sun_events(time_t local_noon, double lat, double lon, time_t *rise, time_t *set) {

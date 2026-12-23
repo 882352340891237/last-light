@@ -25,7 +25,7 @@ var TL_OPTIONS = [{ label: 'Watch battery', value: '0' }, { label: 'Watch batter
 var ACTIONS = [
   { label: 'Nothing', value: '0' }, { label: 'World clocks (big map)', value: '3' }, { label: 'Calendar', value: '8' },
   { label: 'Last, this and next week', value: '1' }, { label: 'Sun and moon', value: '4' }, { label: 'Weather', value: '5' },
-  { label: 'Health', value: '6' }, { label: 'Tides', value: '7' }, { label: 'Compass', value: '2' }, { label: 'Full-screen compass', value: '10' }, { label: 'App grid (Last Light app only)', value: '9' }, { label: 'Sky (solar time, seasons, moon, fishing times)', value: '12' }, { label: 'Feel the time (buzzes hours, quarters, minutes)', value: '13' }, { label: 'Rotate through all views', value: '11' }];
+  { label: 'Health', value: '6' }, { label: 'Tides', value: '7' }, { label: 'Compass', value: '2' }, { label: 'Full-screen compass', value: '10' }, { label: 'App grid (Last Light app only)', value: '9' }, { label: 'Sky (solar time, seasons, moon, fishing times)', value: '12' }, { label: 'Feel the time (buzzes hours, quarters, minutes)', value: '13' }, { label: 'Stopwatch (Last Light app only)', value: '14' }, { label: 'Timer (Last Light app only)', value: '15' }, { label: 'Rotate through all views', value: '11' }];
 var CITY_OPTIONS = [{ label: 'None', value: '' }].concat(TZ_OPTIONS.filter(function (o) { return o.value !== 'UTC'; }));
 
 var CONFIG = [
@@ -101,6 +101,8 @@ var CONFIG = [
         options: [{ label: '1: dithered', value: '0' }, { label: '2: light veil', value: '1' }, { label: '3: see-through checker', value: '2' }, { label: '4: soft, solid only where thick', value: '3' }] },
       { type: 'select', messageKey: 'MAP_PROJ', label: 'Projection', defaultValue: '0',
         options: [{ label: 'Flat', value: '0' }, { label: 'Robinson', value: '1' }] },
+      { type: 'toggle', messageKey: 'PLANETS', label: 'Planets on the map', defaultValue: false,
+        description: 'Small dots where Mercury (grey), Venus (white), Mars (orange), Jupiter (peach) and Saturn (yellow) are straight overhead. Worked out on the watch.' },
       { type: 'select', messageKey: 'CROSS', label: 'Your location on the map', defaultValue: '1',
         options: [{ label: 'Crosshair', value: '1' }, { label: 'Crosshair, straight up and down on Robinson', value: '2' }, { label: 'Nothing', value: '0' }] },
       { type: 'select', messageKey: 'RELIEF', label: 'Mountains', defaultValue: '2',

@@ -1,7 +1,7 @@
 {
   "name": "last-light",
   "author": "Last Light",
-  "version": "0.8.3",
+  "version": "0.8.4",
   "keywords": [
     "pebble-app"
   ],
@@ -128,6 +128,7 @@
       "TIDE_HTS",
       "CD_DATE",
       "CD_NAME",
+      "PLANETS",
       "WORLD",
       "WX_HOURLY",
       "WX_HI",

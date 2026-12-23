@@ -17,6 +17,7 @@ typedef struct {
   uint8_t dark;      // night darkness A-D (0-3)
   uint8_t clouds;    // draw the cloud grid from the phone
   uint8_t cross;     // your location: 0 none, 1 crosshair (on Robinson the up-down line follows the meridian), 2 straight up-down line
+  uint8_t planets;   // dots where Mercury, Venus, Mars, Jupiter and Saturn are overhead
 } MapOptions;
 
 // Where the sun marker was last drawn on screen (its centre); g_sun_sx is -1000 when it wasn't.

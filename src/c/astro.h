@@ -7,9 +7,12 @@ typedef struct {
   double sun_dec, sun_lon;      // sub-solar point
   double moon_dec, moon_lon;    // sub-lunar point
   double moon_elong;            // elongation of the moon from the sun, 0..360 (0 = new, 180 = full)
+  double pl_dec[5], pl_lon[5];  // the point under each planet: Mercury, Venus, Mars, Jupiter, Saturn
 } AstroState;
 
 void astro_compute(time_t t, AstroState *out);
+// Fills pl_dec and pl_lon (kept apart from astro_compute, which the sky view calls hundreds of times).
+void astro_planets(time_t t, AstroState *out);
 // Sunrise and sunset (UTC seconds) on the UTC day containing day_utc, at lat/lon (degrees).
 // Returns false if the sun doesn't rise or set that day (polar day or night).
 bool astro_sun_events(time_t local_noon, double lat, double lon, time_t *rise, time_t *set);
