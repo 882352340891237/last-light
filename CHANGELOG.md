@@ -8,6 +8,7 @@ Versions 0.5.1, 0.5.4, 0.8.9, 0.8.10 and 0.8.14 went to the Pebble store. The on
 
 - Settings tip: Quick Launch's Tap Up or Tap Down opens the app with a short press.
 - Settings page: new pictures of the face with the pop-up compass and of the sky map.
+- App grid: a long one-word name such as "Stopwatch" breaks with at least three letters on the second line.
 - Timer: the minutes also step by an hour. Tapping the picked minutes goes 1 min, 5 min, 10 min, 1 h, then back to 1 min. The seconds still go 1, 5, 10.
 
 ## v0.8.14 (24 December 2026)

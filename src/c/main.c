@@ -3121,6 +3121,7 @@ static void draw_apps_view(void) {
     for (int k = 1; k <= n && k < 15; k++) { char t[16] = {0}; memcpy(t, nm, k); if (gfx_text_width_q(FONT_SMALL, t) <= 60 * 4) fit = k; }
     cut = fit;
     if (fit < n) for (int k = fit; k > 0; k--) if (nm[k] == ' ') { cut = k; break; }
+    if (cut == fit && fit < n && nm[fit] != ' ' && n - fit < 3 && fit > 4) cut = n - 3;   // a long word: keep at least 3 letters for line two ("Stopwa" "tch")
     memcpy(l1, nm, cut);
     const char *rest = nm + cut; while (*rest == ' ') rest++;
     for (int k = strlen(rest) < 15 ? strlen(rest) : 15; k > 0; k--) { memset(l2, 0, sizeof l2); memcpy(l2, rest, k); if (gfx_text_width_q(FONT_SMALL, l2) <= 60 * 4) break; }
