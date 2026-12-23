@@ -1532,7 +1532,7 @@ static void sm_accel(bool on) {
   if (on) { accel_data_service_subscribe(1, sm_accel_handler); accel_service_set_sampling_rate(ACCEL_SAMPLING_10HZ); }
   else accel_data_service_unsubscribe();
 }
-static int16_t s_sm_box[40][4];
+static int16_t s_sm_box[96][4];
 static int s_sm_nbox;
 static bool sm_free(int x0, int y0, int x1, int y1) {
   if (x0 < 1 || x1 > W - 2 || y0 < 23) return false;
@@ -1541,11 +1541,11 @@ static bool sm_free(int x0, int y0, int x1, int y1) {
   return true;
 }
 static void sm_reserve(int x0, int y0, int x1, int y1) {
-  if (s_sm_nbox < 40) { int16_t *b = s_sm_box[s_sm_nbox++]; b[0] = x0; b[1] = y0; b[2] = x1; b[3] = y1; }
+  if (s_sm_nbox < 96) { int16_t *b = s_sm_box[s_sm_nbox++]; b[0] = x0; b[1] = y0; b[2] = x1; b[3] = y1; }
 }
 // A label beside a point (right, left, below, above), only where it doesn't cover another label or a body.
 static void sm_label(int font, int x, int y, int gap, const char *t, uint8_t c) {
-  int w = gfx_text_width_q(font, t) / 4, h = font == FONT_SMALL ? 8 : 11;
+  int w = gfx_text_width_q(font, t) / 4, h = font == FONT_SMALL ? 10 : 13;
   int tx[4] = {x + gap, x - gap - w, x - w / 2, x - w / 2}, ty[4] = {y - h / 2, y - h / 2, y + gap, y - gap - h};
   for (int i = 0; i < 4; i++) if (sm_free(tx[i], ty[i] - 1, tx[i] + w, ty[i] + h + 1)) {
     sm_reserve(tx[i], ty[i] - 1, tx[i] + w, ty[i] + h + 1);
@@ -1620,6 +1620,7 @@ static void draw_skymap_view(void) {
     double alt, az, sl = a_fmod360(SKY_STARS[i].ra / 100.0 - gmst + 540) - 180;
     sky_altaz(lat, lon, SKY_STARS[i].dec / 100.0, sl, &alt, &az);
     int x, y; up[i] = sm_xy(alt, az, &x, &y); sx[i] = x; sy[i] = y;
+    if (up[i] && SKY_STARS[i].mag < 25) sm_reserve(x - 1, y - 1, x + 3, y + 3);   // keep names off the brighter stars
   }
   struct { const char *name; double dec, slon; uint8_t c; int r; } B[7] = {
     {"Sun", as.sun_dec, as.sun_lon, C_YELLOW, 6}, {"Moon", as.moon_dec, as.moon_lon, C_LGREY, 6},
@@ -1660,7 +1661,7 @@ static void draw_skymap_view(void) {
   for (unsigned i = 0; i < sizeof SKY_CONS / sizeof SKY_CONS[0]; i++) {
     const uint8_t *k = SKY_CONS[i].s;
     if (!up[k[0]] || !up[k[1]] || !up[k[2]]) continue;
-    sm_label(FONT_SMALL, (sx[k[0]] + sx[k[1]] + sx[k[2]]) / 3, (sy[k[0]] + sy[k[1]] + sy[k[2]]) / 3, 0, SKY_CONS[i].name, 0xDB);
+    sm_label(FONT_SMALL, (sx[k[0]] + sx[k[1]] + sx[k[2]]) / 3, (sy[k[0]] + sy[k[1]] + sy[k[2]]) / 3, 8, SKY_CONS[i].name, 0xDB);
   }
   for (int i = 0; i < NS; i++) if (up[i] && SKY_STARS[i].name) sm_label(FONT_SMALL, sx[i], sy[i], 4, SKY_STARS[i].name, C_LGREY);
   // the corners: which way you face, and whether the compass is working
