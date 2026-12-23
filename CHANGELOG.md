@@ -15,6 +15,8 @@ Versions 0.5.1, 0.5.4, 0.8.9 and 0.8.10 went to the Pebble store. The ones betwe
 - Sky: an equinox or solstice stays on the screen until the end of its day.
 - Timer: an hour or more shows as minutes and seconds (65:00, not 1:05).
 - Leaving the sky map always switches the compass off again. It could stay on and use the battery.
+- The compasses and the sky map hold steady: a change under 3 degrees is ignored, small ones ease in, and a real turn moves at once (also across north). While the compass is still learning, its heading shows with a ~ in front.
+- Sky map names no longer run into the corner texts at the bottom.
 - Buzz strength works for all the chimes, and the countdown keeps its name after a restart.
 - The world time screen on a new install starts with the battery row, as the settings page says.
 - A preset rule with the same start and end time means all day (it never matched before).

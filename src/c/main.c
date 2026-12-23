@@ -1743,6 +1743,7 @@ static void draw_skymap_view(void) {
       }
     }
   }
+  sm_reserve(0, 212, W - 1, 227);   // the corner texts at the bottom
   // names: planets first so they always get room, then constellations, then the brightest stars
   for (int i = 0; i < 7; i++) if (bup[i]) sm_label(FONT_ROW, bx[i], by[i], B[i].r + 3, B[i].name, B[i].c);
   for (unsigned i = 0; i < sizeof SKY_CONS / sizeof SKY_CONS[0]; i++) {
