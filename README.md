@@ -1,8 +1,8 @@
 # Last Light
 
-A watchface for the Pebble Time 2 with a live map of the world: day and night, the sun, the moon in its real phase, and snow by season. Under it are the time, the date, and rows for weather, tides and health.
+A world map watchface for the Pebble Time 2, with day and night, the sun and moon, tides, weather and health.
 
-It started with the author liking the Casio world time watch and daydreaming about watch complications. Then they got a Pebble, which seemed able to do everything. Two watchfaces set the direction: [Last Time](https://github.com/mgerb/last_time) by mgerb, which heavily inspired the look, and one with a day and night Earth, which was awesome but left the author wishing for more complications. They had also read about a real watch with a tide complication, and thought how good it would be for a smartwatch to show the tide at the closest sea by itself.
+The author likes the Casio world time watch. After getting a Pebble, they wanted a day and night map with more complications than the existing watchfaces had. The tides came from reading about a watch with a tide complication. This one uses the closest sea automatically. The look is heavily inspired by [Last Time](https://github.com/mgerb/last_time) by mgerb.
 
 <p>
 <img src="docs/screenshots/face.png" width="200" alt="The watchface">
@@ -12,44 +12,44 @@ It started with the author liking the Casio world time watch and daydreaming abo
 
 ## Download
 
-**The easy way:** install from the Pebble appstore in the Pebble app on your phone.
+From the Pebble appstore:
 
 <p>
 <a href="https://apps.repebble.com/dfbc05f2b2034286945d1d53"><img src="https://img.shields.io/badge/Pebble%20appstore-Get%20the%20watchface-2ea44f?style=for-the-badge" alt="Get the watchface on the Pebble appstore"></a>
 <a href="https://apps.repebble.com/11b9ed73c27f43b9b7a83ef7"><img src="https://img.shields.io/badge/Pebble%20appstore-Get%20the%20app%20version-0969da?style=for-the-badge" alt="Get the app version on the Pebble appstore"></a>
 </p>
 
-**Or download the file yourself** (the same version as the store, 0.8.10):
+Or as a file (0.8.10, same as the store):
 
 <p>
 <a href="https://github.com/882352340891237/last-light/raw/main/download/last-light.pbw"><img src="https://img.shields.io/badge/Download-Watchface%20(.pbw)-2ea44f?style=for-the-badge" alt="Download the watchface .pbw"></a>
 <a href="https://github.com/882352340891237/last-light/raw/main/download/last-light-app-version.pbw"><img src="https://img.shields.io/badge/Download-App%20version%20(.pbw)-0969da?style=for-the-badge" alt="Download the app version .pbw"></a>
 </p>
 
-Tap a download button on your phone, open the file, and choose the **Pebble** app to install it.
+To install a file, open it on your phone with the Pebble app.
 
-When asked, allow Location, Health and Internet. The settings are in the Pebble app, behind the gear next to the face. Temperature and other weather come from the Pebble app's own weather, so set your place there.
+Allow Location, Health and Internet when asked. Settings are behind the gear in the Pebble app. Weather uses the place set in the Pebble app.
 
-The code here is often newer than the download, which always matches the store.
+The code here is often newer than the download.
 
 ## Watchface or app
 
-This repository holds two programs built from the same code. Take either, or both.
+Two programs, same code. Use either or both.
 
 | | **Last Light** (watchface) | **Last Light App** (watch app) |
 |---|---|---|
-| What it is | The face you see all day | The same face as an app, with touch |
-| Opening the full screens | A wrist flick opens the one you choose | Taps, swipes and flicks you choose |
+| What it is | A watchface | The same face as an app, with touch |
+| Full screens | Wrist flick opens one | Taps, swipes and flicks open any |
 | Only here | Chimes | App grid, stopwatch and timer |
 | In the store as | [Last Light](https://apps.repebble.com/dfbc05f2b2034286945d1d53) | [Last Light App Version](https://apps.repebble.com/11b9ed73c27f43b9b7a83ef7) |
 
-They're made to work together: wear the watchface, and put Last Light App on a Quick Launch button (on the watch: Settings > Quick Launch). Holding that button on the face then opens the app on the compass, or on whichever screen you pick in the app's own settings, and the app goes back to the face by itself after 30 seconds (you can change that too).
+To use both, wear the watchface and put the app on a Quick Launch button (on the watch: Settings > Quick Launch). Holding the button opens the app on the compass, and it closes after 30 seconds. Both can be changed in the app's settings.
 
-The app exists because Pebble only gives touch to watch apps. The watchface already asks for touch, so if a firmware update ever allows it, taps and swipes start working on the face as well.
+Pebble only gives touch to apps. If that changes, taps and swipes will work on the watchface too.
 
 ## What it does
 
-Almost everything can be changed on the settings page, which shows your watch as you go.
+Most of it can be changed on the settings page, which has a live preview.
 
 | A day passing | Some of the looks | Rows you choose | App version screens |
 |:-:|:-:|:-:|:-:|
@@ -57,7 +57,7 @@ Almost everything can be changed on the settings page, which shows your watch as
 
 ### The map
 
-The map comes in four colour styles, flat or Robinson, and four sizes. Snow follows the seasons, twilight fades in steps, and you can turn on live cloud cover. The sun and moon sit where they are overhead, the moon in its real phase, with a crosshair on you. Up to eight items, such as battery or the next tide, can sit over the oceans.
+Four colour styles, four sizes, flat or Robinson. It shows twilight, seasonal snow, the sun, the moon's phase, your location and, if turned on, live clouds. Up to eight pop-ups, such as battery or next tide, go over the oceans.
 
 | <img src="docs/screenshots/face.png" width="150"><br>Atlas, Robinson | <img src="docs/screenshots/map-colour.png" width="150"><br>Colour | <img src="docs/screenshots/map-height.png" width="150"><br>Height colours | <img src="docs/screenshots/map-no-colour.png" width="150"><br>No colour |
 |---|---|---|---|
@@ -66,7 +66,7 @@ The map comes in four colour styles, flat or Robinson, and four sizes. Snow foll
 
 ### The time box
 
-Eight box colours and seven text colours, or let the box follow the sun: your colour by day, pale yellow in golden hour, black with white digits at night. The rows and the top-left area can have their own background and text colour too, or match the box.
+Eight box colours and seven text colours. The box can also follow the sun: your colour by day, pale yellow in golden hour, black at night. The rows and top left have their own colours.
 
 | <img src="docs/features/box-0.png" width="110"> | <img src="docs/features/box-1.png" width="110"> | <img src="docs/features/box-2.png" width="110"> | <img src="docs/features/box-3.png" width="110"> | <img src="docs/features/box-4.png" width="110"> | <img src="docs/features/box-5.png" width="110"> | <img src="docs/features/box-6.png" width="110"> | <img src="docs/features/box-7.png" width="110"> |
 |---|---|---|---|---|---|---|---|
@@ -76,7 +76,7 @@ Eight box colours and seven text colours, or let the box follow the sun: your co
 
 ### Rows and icons
 
-Pick what each of the four rows shows: the sun with a second time zone, tides with an arrow to the sea, weather or a graph of it, health, a week of the calendar, or batteries. You can also build four rows of your own from 47 items, from the next rain to fishing times and a countdown. The date row and the top left can be changed too. Icons are 3D, lit from where the sun is on the map, or flat.
+Four rows: sun times and a second time zone, tides, weather, health, a calendar week, or batteries. You can also build your own rows from 47 items. The date row and top left can be changed too. Icons are 3D or flat.
 
 | <img src="docs/features/rows-weeks.png" width="150"><br>A week row | <img src="docs/features/custom-rows.png" width="150"><br>Custom rows | <img src="docs/features/date-row.png" width="150"><br>Week number and date | <img src="docs/features/icons-flat.png" width="150"><br>Flat icons |
 |---|---|---|---|
@@ -84,9 +84,9 @@ Pick what each of the four rows shows: the sun with a second time zone, tides wi
 
 ### Full-screen views
 
-World clocks with the real time zone borders, sun and moon, sky, weather, tides, health, a calendar and a compass that points to true north. In the app, swiping left goes through them all, and nine tiles can open other watch apps.
+World clocks with time zone borders, sun and moon, sky, sky map, weather, tides, health, calendar, and a compass with true north. In the app, swipe left to go through them.
 
-The sky map shows the stars, planets and constellations above you and turns with the compass. Hold the watch flat for the whole sky, on its side for the sky ahead, or face down above your head to line it up with the real thing.
+The sky map shows stars, planets and constellations, and turns with the compass. Hold the watch flat for the whole sky, on its side for the sky ahead, or face down above your head to match the real sky.
 
 | <img src="docs/screenshots/view-world-clocks.png" width="150"><br>World clocks | <img src="docs/screenshots/view-sun-moon.png" width="150"><br>Sun and moon | <img src="docs/screenshots/view-tides.png" width="150"><br>Tides | <img src="docs/screenshots/view-health.png" width="150"><br>Health |
 |---|---|---|---|
@@ -95,30 +95,30 @@ The sky map shows the stars, planets and constellations above you and turns with
 
 ### Everything else
 
-- Four presets that switch by hand, by time, at work or home, or near the coast.
-- Tides anywhere in the world, from official stations in five countries and a global model elsewhere (see [Tide sources](#tide-sources)).
-- Hourly chimes, as buzzes or as tunes on the speaker. Off by default.
-- Feel the time: a flick or tap buzzes out the hours, quarters and minutes.
-- Metric or US units, with wind and pressure units of their own.
+- Four presets, switched by hand, time or place.
+- Tides worldwide (see [Tide sources](#tide-sources)).
+- Hourly chimes, as buzzes or tunes. Off by default.
+- Feel the time: buzzes out the hours, quarters and minutes.
+- Metric or US units. Wind and pressure units can be set separately.
 
-Pictures and demos are from the Pebble emulator with a test location in the Falkland Islands (the crosshair, on the Robinson map), made-up tide times, and the clock set to the December solstice with the sun over the middle of the South Atlantic.
+Pictures and demos are from the emulator, with a test location in the Falkland Islands, made-up tide times and the clock set to the December solstice.
 
 ## Privacy
 
-There are no accounts, analytics or tracking. These are the only web requests, and your location is rounded to a fixed grid about 1 km across before it's used in any of them:
+No accounts, analytics or tracking. Your location is rounded to a grid of about 1 km before any web request. These are all the requests:
 
 | What | From | How often | Your rounded location |
 |---|---|---|---|
-| Tide times | The official service for the nearest station, or Open-Meteo | About once a day, or after moving 10 km | Only to Open-Meteo, and to Kartverket in Norway; the others are asked for a station |
+| Tide times | The official service for the nearest station, or Open-Meteo | About once a day, or after moving 10 km | Only to Open-Meteo, and to Kartverket in Norway. Others are asked for a station |
 | Sea, air pressure, humidity, rain, air quality | Open-Meteo | About once an hour | Yes |
 | Cloud cover (off by default) | Open-Meteo, for a grid of the whole world | Every 6 hours | No |
 | Newer compass model | This repository | About once a month | No |
 
-The app asks for so many web permissions because every country's tide service has to be listed. Your phone only contacts the nearest.
+The permission list is long because it includes every country's tide service. Your phone only contacts the nearest.
 
 ## How it's built
 
-[AGENTS.md](AGENTS.md) maps the code, [docs/design](docs/design/) has the drafts, including a Casio-style layout that was set aside, and [CHANGELOG.md](CHANGELOG.md) has the history.
+[AGENTS.md](AGENTS.md) maps the code, [docs/design](docs/design/) has early drafts, and [CHANGELOG.md](CHANGELOG.md) has the history.
 
 - `src/c/map.c` works out the sun's altitude for each pixel (NOAA solar equations) and sorts it into day, three twilight bands and night. It also draws your location, the sun and the moon.
 - `src/c/astro.c` works out the positions and phases of the sun and moon, plus sunrise and sunset.
@@ -127,8 +127,8 @@ The app asks for so many web permissions because every country's tide service ha
 - `src/pkjs/index.js` handles the weather plugin, location, tides, cloud cover and the Clay settings page.
 - `src/pkjs/tide_stations.js` lists the official tide stations (LINZ, NOAA, CHS, Marine Institute). `tools/gen_tide_stations.py` rebuilds it from those services.
 - `src/pkjs/tz.js` holds the world clock cities and their daylight saving rules.
-- `src/pkjs/wmm.js` holds the World Magnetic Model 2025, so the compass points to true north. See *Magnetic model updates* below.
-- `tools/gen_assets.py` bakes `resources/data/*.bin` from Natural Earth, ERA5, the fonts and the icon PNGs. The baked files are already in the repository, so you only need this tool if you want to change the map.
+- `src/pkjs/wmm.js` holds the World Magnetic Model 2025, so the compass points to true north. See [Magnetic model updates](#magnetic-model-updates).
+- `tools/gen_assets.py` bakes `resources/data/*.bin` from Natural Earth, ERA5, the fonts and the icon PNGs. The baked files are in the repository, so it's only needed to change the map.
 
 ### Build
 
@@ -161,20 +161,20 @@ The compass uses the World Magnetic Model 2025, which is valid until the end of 
 
 ## Made with Claude
 
-The author vibe coded this with Claude (Anthropic's AI model): the author said what they wanted, tested it on their watch and gave feedback. Claude did the research and the design drafts, and wrote the code and these docs. Read the code with that in mind. If you want your own version, point an AI coding tool at this repository; [AGENTS.md](AGENTS.md) explains the code to such tools.
+Vibe coded with Claude, Anthropic's AI model. Claude wrote the code and docs. The author said what they wanted, tested it on their watch and gave feedback.
+
+[AGENTS.md](AGENTS.md) explains the code to AI coding tools.
 
 ## Licence
 
-Last Light is free software under the **GNU General Public License v3.0**. See [LICENSE](LICENSE).
+GNU General Public License v3.0. See [LICENSE](LICENSE).
 
 ## Credits and attributions
 
 ### Inspiration
 
-The code is new, but these watchfaces and watches shaped it. Thank you to their makers.
-
 - **[Last Time](https://github.com/mgerb/last_time)** by mgerb (GPL-3.0): the layout and the choice of Terminess and DSEG7 fonts.
-- **[pebble-lcd-worldtime](https://github.com/michaellunzer/pebble-lcd-worldtime)** by michaellunzer: the closest existing Casio-style world-time map face, studied for the Casio-style draft in `docs/design/`.
+- **[pebble-lcd-worldtime](https://github.com/michaellunzer/pebble-lcd-worldtime)** by michaellunzer: a Casio-style world time map face, studied for the Casio-style draft in `docs/design/`.
 - **[pebble-day-night](https://github.com/rengianforte/pebble-day-night)** by rengianforte: a day and night world map on Pebble.
 - **[watchface-digital-classic](https://github.com/dantoth24/watchface-digital-classic)** by dantoth24: studied while researching map faces.
 - Closed-source Pebble faces looked at for ideas: *Quartz* by Dalpek, *SolarWorld*, *Mercator*, *Sorta Modular*, *Sun Time Slide* and *DayNight Timezones 2*.
