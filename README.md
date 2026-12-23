@@ -17,7 +17,7 @@ A watchface for the Pebble Time 2 (emery, 200×228). Its look is heavily inspire
 <a href="https://apps.repebble.com/11b9ed73c27f43b9b7a83ef7"><img src="https://img.shields.io/badge/Pebble%20appstore-Get%20the%20app%20version-0969da?style=for-the-badge" alt="Get the app version on the Pebble appstore"></a>
 </p>
 
-**Or download the file yourself** (the same version as the store, 0.8.9):
+**Or download the file yourself** (the same version as the store, 0.8.10):
 
 <p>
 <a href="https://github.com/882352340891237/last-light/raw/main/download/last-light.pbw"><img src="https://img.shields.io/badge/Download-Watchface%20(.pbw)-2ea44f?style=for-the-badge" alt="Download the watchface .pbw"></a>
