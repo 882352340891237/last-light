@@ -11,14 +11,18 @@ Versions 0.5.1, 0.5.4, 0.8.9 and 0.8.10 went to the Pebble store. The ones betwe
 - When a download fails, rain, pressure, sea and air quality no longer show old numbers as new, and rain no longer says "dry 6h+" when it isn't known.
 - Tides: the tide screen uses feet with US units, and heights in feet are no longer 2% too big.
 - Sun and moon: the next full moon could be a day late.
-- Sun and moon, far north and south: daylight shows 24h or 0h when the sun doesn't rise or set, and golden hour is right on winter days when the sun stays low. A day with only a moonrise or only a moonset says which one it is.
-- Sky: an equinox or solstice stays on the screen until the end of its day.
+- Far north and south: the sun and moon screen's daylight shows 24h or 0h when the sun doesn't rise or set, and golden hour is right on winter days when the sun stays low. A day with only a moonrise or only a moonset says which one it is.
+- **Sky: about half the time the next solstice was skipped**, and the equinox after it was shown instead. Checked against an astronomy library for 400 dates from 2026 to 2030. A solstice or equinox now also stays on the screen until the end of its day.
+- Moon: its position is about five times more exact, so moonrise, moonset, new and full moon are within a few minutes. The fishing times are to the minute and match the moonrise on the sun and moon screen.
+- Tides: before the phone has sent your location, the tide screen says so instead of "No sea nearby".
+- Health: active time shows as 0h45, like sleep. As "45 min" it cut the label short ("Activ").
 - Timer: an hour or more shows as minutes and seconds (65:00, not 1:05).
 - Leaving the sky map always switches the compass off again. It could stay on and use the battery.
 - The compasses and the sky map hold steady: a change under 3 degrees is ignored, small ones ease in, and a real turn moves at once (also across north). While the compass is still learning, its heading shows with a ~ in front.
 - Sky map names no longer run into the corner texts at the bottom.
 - Buzz strength works for all the chimes, and the countdown keeps its name after a restart.
 - The world time screen on a new install starts with the battery row, as the settings page says.
+- Big flat map: a sun at the edge of the map carries on at the other edge, as it does on the small map.
 - A preset rule with the same start and end time means all day (it never matched before).
 - Settings page: plain names for the night and cloud choices, shorter texts, and nothing listed that can't work where you are (chimes in the app, the app's own screens on the watchface).
 
