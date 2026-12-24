@@ -72,7 +72,7 @@ def off_season(nd, cls, decid):
 
 
 def add_seasons(path, kind, ice, ndvi, glac):
-    global TYPE_H
+    global TYPE_H, COVER_H, LSM
     b = open(path, 'rb').read()
     w, h, n = struct.unpack('<HHH', b[:6])
     npix = w * h
@@ -94,6 +94,38 @@ def add_seasons(path, kind, ice, ndvi, glac):
     for m in range(12):
         frac[m] = (ice[m][ii, jj] & ins4).reshape(h, 4, w, 4).sum(axis=(1, 3)).ravel()
     frozen = (frac.astype(int) * 100 >= 35 * 16) & sea[None]   # the watch's snow rule: 35% of the sub-samples
+    # coasts: the snow share counts the sea sub-samples too, so scale it to the land part (ERA5 land-sea mask)
+    nland = ((LSM[ii, jj] >= 0.5) & ins4).reshape(h, 4, w, 4).sum(axis=(1, 3)).ravel()
+    for idx, e in list(snow.items()):
+        k = int(nland[idx])
+        if 0 < k < 16: snow[idx] = bytes(min(16, (v * 16 + k // 2) // k) for v in e)
+    # small islands and coasts with no snow value of their own take their snowy neighbours' (ERA5's 0.25 degree
+    # cells miss them), so the Arctic isn't speckled green
+    sf = np.zeros((12, npix), np.float32)
+    for idx, e in snow.items(): sf[:, idx] = list(e)
+    sf3 = sf.reshape(12, h, w); has = np.zeros(npix, bool); has[list(snow)] = True
+    land2 = land.reshape(h, w); acc = np.zeros((12, h, w)); cnt = np.zeros((h, w))
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            if dy == 0 and dx == 0: continue
+            src = np.roll(np.roll(sf3, dy, 1), dx, 2); ok = np.roll(np.roll(land2, dy, 0), dx, 1)
+            if dy == 1: ok[0] = False
+            if dy == -1: ok[-1] = False
+            acc += src * ok[None]; cnt += ok
+    fill = (acc / np.maximum(cnt, 1)[None]).reshape(12, npix)
+    for idx in np.nonzero(land & ~has & (cnt.ravel() >= 2) & (fill.max(0) >= 6))[0]:
+        snow[int(idx)] = bytes(int(round(v)) for v in fill[:, idx])
+    # lone islands in the polar seas: as snowy as the sea ice around them
+    ice3 = (frac.astype(np.float32) * sea[None]).reshape(12, h, w); sea2 = sea.reshape(h, w)
+    acc = np.zeros((12, h, w)); cnt = np.zeros((h, w))
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            src = np.roll(np.roll(ice3, dy, 1), dx, 2); ok = np.roll(np.roll(sea2, dy, 0), dx, 1)
+            acc += src * ok[None]; cnt += ok
+    isle = (acc / np.maximum(cnt, 1)[None]).reshape(12, npix)
+    for idx in np.nonzero(land & (cnt.ravel() >= 1) & (isle.max(0) >= 6))[0]:
+        old = np.frombuffer(snow.get(int(idx), bytes(12)), np.uint8)
+        snow[int(idx)] = bytes(int(max(o, round(v))) for o, v in zip(old, isle[:, idx]))
     # glaciers: white all year
     gf = glac.ravel()
     nglac = 0
@@ -110,7 +142,9 @@ def add_seasons(path, kind, ice, ndvi, glac):
         v = np.where(ins4, ndvi[m][ni, nj], np.nan).reshape(h, 4, w, 4)
         with np.errstate(all='ignore'): nd[m] = np.nanmean(v, axis=(1, 3)).ravel()
     # deciduous forest (ERA5 high vegetation types 3 deciduous needleleaf, 5 deciduous broadleaf, 18 mixed, 19 interrupted), away from the tropics
-    decid = (np.isin(np.round(TYPE_H[ii, jj]), (3, 5, 18, 19)) & ins4).reshape(h, 4, w, 4).mean(axis=(1, 3)).ravel() >= 0.4
+    # a sub-sample counts when its cell is mostly trees (ERA5 high vegetation cover) of a leaf-dropping kind
+    leafy = np.isin(np.round(TYPE_H[ii, jj]), (3, 5, 18)) & (COVER_H[ii, jj] >= 0.5) & ins4
+    decid = leafy.reshape(h, 4, w, 4).mean(axis=(1, 3)).ravel() >= 0.5
     decid &= np.abs(p.lat.ravel()) > 25
     north = p.lat.ravel() > 0
     global AUTUMN
@@ -130,6 +164,8 @@ def add_seasons(path, kind, ice, ndvi, glac):
 if __name__ == '__main__':
     d = sys.argv[1]
     TYPE_H = np.load(os.path.join(d, 'type_of_high_vegetation_2020_01.npy')).astype(np.float32)
+    COVER_H = np.load(os.path.join(d, 'high_vegetation_cover_2020_01.npy')).astype(np.float32)
+    LSM = np.load(os.path.join(d, 'land_sea_mask_2020_01.npy')).astype(np.float32)
     ice = ice_climatology(d); ndvi = ndvi_climatology(d); hi = np.load(os.path.join(d, 'glacier_hi.npy'))
     for kind in ('eq', 'rb'):
         p = G.Proj(kind); lat, lon, ins = G.sub_samples(p, 16)
