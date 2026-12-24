@@ -72,7 +72,8 @@ module.exports = {
   },
   'requests are the same for everyone in the same 1 km cell': function () {
     const requests = (position) => { const phone = startPhone({ position }); phone.advance(5); return phone.log.filter((line) => line.startsWith('GET ')); };
-    [[[51.5005, -0.1190], [51.5095, -0.1270]], [[-51.6999, -57.8501], [-51.6901, -57.8590]]].forEach((cell) => {
+    // the last cell is one where the tide station closest to each corner is another one
+    [[[51.5005, -0.1190], [51.5095, -0.1270]], [[-51.6999, -57.8501], [-51.6901, -57.8590]], [[40.7905, -73.9570], [40.7995, -73.9450]]].forEach((cell) => {
       assert.ok(requests(cell[0]).length > 4);
       assert.deepStrictEqual(requests(cell[0]), requests(cell[1]));
     });
@@ -109,6 +110,51 @@ module.exports = {
     assert.deepStrictEqual(phone.messages().slice(before), [{ ROW1: 4 }]);
     assert.ok(phone.askPage({ type: 'settings', response: 'not json' }).error);
     assert.strictEqual(phone.settings().ROW1, '4');
+  },
+  'a reset reaches a watch that was out of reach, before the settings': function () {
+    const phone = startPhone({ position: null, store: { 'clay-settings': JSON.stringify({ PRESET_ACTIVE: '1', ROW1: '9' }) } });
+    phone.advance(5);
+    phone.watchAway = true;
+    phone.askPage({ type: 'settings', response: pageAnswer({ PRESET_ACTIVE: '1', ROW1: '9', RESET: true }) });
+    phone.askPage({ type: 'closed' });
+    phone.advance(60);
+    phone.watchAway = false;
+    const before = phone.messages().length;
+    phone.fire('appmessage', { payload: { HELLO: 1 } });
+    phone.advance(5);
+    phone.fire('appmessage', { payload: { HELLO: 1 } });
+    phone.advance(5);
+    const names = phone.messages().slice(before).map((message) => Object.keys(message)[0]);
+    assert.strictEqual(names[0], 'RESET');
+    assert.strictEqual(names.filter((name) => name === 'RESET').length, 1);
+  },
+  'a new place typed while the last one is being looked up is used': function () {
+    const answers = [], navigator = { geolocation: { getCurrentPosition: (found) => answers.push(found) } };
+    const phone = startPhone({ navigator, store: { 'clay-settings': JSON.stringify({ PRESET_ACTIVE: '1' }) } });
+    phone.askPage({ type: 'settings', response: pageAnswer({ PRESET_ACTIVE: '1', LOC_MODE: '1', LOC_LAT: '-51.69', LOC_LON: '-57.85' }) });
+    phone.run(() => answers[0]({ coords: { latitude: 51.5, longitude: -0.12, altitude: null } }));
+    phone.advance(5);
+    assert.strictEqual(phone.last('LAT'), -516900);
+  },
+  'closing the page without an answer still sends what the watch missed': function () {
+    const phone = startPhone({ position: null, store: { 'clay-settings': JSON.stringify({ PRESET_ACTIVE: '1', ROW1: '1' }) } });
+    phone.advance(5);
+    phone.watchAway = true;
+    phone.askPage({ type: 'settings', response: pageAnswer({ PRESET_ACTIVE: '1', ROW1: '4' }) });
+    phone.advance(10);
+    phone.watchAway = false;
+    phone.fire('webviewclosed', {});
+    phone.askPage({ type: 'closed' });
+    phone.advance(5);
+    assert.strictEqual(phone.last('ROW1'), 4);
+  },
+  'a holiday list in its last year is asked for once a day, not every hour': function () {
+    const list = JSON.stringify({ v: 1, y1: 2027, c: { GB: { n: ['20271225 XMAS'] } } });
+    const phone = startPhone({ position: [51.5, -0.12], web: (url) => (/holidays\.json/.test(url) ? list : null) });
+    phone.advance(23 * 3600);
+    assert.strictEqual(phone.log.filter((line) => /^GET .*holidays\.json/.test(line)).length, 1);
+    phone.advance(3 * 3600);
+    assert.strictEqual(phone.log.filter((line) => /^GET .*holidays\.json/.test(line)).length, 2);
   },
   'the schedule waits while the settings page is open': function () {
     const phone = startPhone({ position: null, store: { 'clay-settings': JSON.stringify({ PRESET_ACTIVE: '1' }) } });

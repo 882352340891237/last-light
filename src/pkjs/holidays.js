@@ -11,7 +11,8 @@ var watch = require('./watch');
 var URL = 'https://raw.githubusercontent.com/882352340891237/last-light/main/holidays/holidays.json';
 var LIST_KEY = 'hol-list', TIME_KEY = 'hol-time';   // the file's text, and when it came
 var SENT_KEY = 'hol-sent';   // the day and what the watch got then
-var KEEP_MS = 30 * 24 * 3600 * 1000;
+var DAY_MS = 24 * 3600 * 1000;
+var KEEP_MS = 30 * DAY_MS;
 var MOST_HOLIDAYS = 20;   // MAX_HOLIDAYS in holidays.c
 var LETTERS = 8;   // of a name
 var FROM_TYPED = '1', NONE = '2';   // HOL_MODE
@@ -77,7 +78,8 @@ function isList(list) {
 function withList(done) {   // the newest there is, or null
   var saved = store.read(LIST_KEY), age = Date.now() - (+localStorage.getItem(TIME_KEY) || 0);
   if (!isList(saved)) saved = null;
-  if (saved && age < KEEP_MS && saved.y1 > new Date().getFullYear()) {
+  // In the list's last year a new one is due, so that's looked for each day.
+  if (saved && age < (saved.y1 > new Date().getFullYear() ? KEEP_MS : DAY_MS)) {
     done(saved);
     return;
   }

@@ -3605,8 +3605,8 @@ GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=51.505&longit
 GET https://raw.githubusercontent.com/882352340891237/last-light/main/holidays/holidays.json
 opened the settings page
 says [last-light] settings not saved: Error: The provided response was not valid JSON
-watch {"RESET":1}
 says [last-light] settings reset to defaults
+watch {"RESET":1}
 watch {"CUSTOM":[1,5,7,6,9,10,11,12,13,17,14,0,18,8,16,0],"CD_DATE":0,"CD_NAME":"DAYS","MAP_ITEMS":[0,0,0,0,0,0,0,0],"SECOND_OFF":0,"SECOND_OFF2":0,"SECOND_NEXT":0}
 watch {"WORLD":[76,79,78,0,76,111,110,100,111,110,... same as before, e45c27
 watch {"CASIO":[0,49,80,80,71,0,80,97,103,111,32,8... same as before, 7c5caa
