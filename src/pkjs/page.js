@@ -12,7 +12,7 @@
 //
 // From index.js, in clay.meta.userData: lists (option lists, sent once each), watch (preview.js), offs (the
 // second time's offset for each zone), pics (pics.js, the full screens), snaps (the saved presets), starts
-// (starting looks of new presets), names, isApp.
+// (starting looks of new presets), names, backup (backup.js), isApp.
 module.exports = function () {
   var clay = this, U = clay.meta.userData || {}, P = U.pics || {};
   clay.config.forEach(function (sec) {
@@ -130,6 +130,8 @@ module.exports = function () {
       bytes('MAP_ITEMS', range(1, 8).map(function (i) { return 'MAP_ITEM' + i; }));
       var z = options('SECOND_TZ').map(function (o) { return o.value; }).indexOf(get('SECOND_TZ')), off = (U.offs || [])[z] || 0;
       out.push('SECOND_OFF=' + off, 'SECOND_OFF2=' + off, 'SECOND_NEXT=0');
+      var d = new Date();   // the map's snow and seasons are today's: day of the year from 0, on the local calendar
+      out.push('DOY=' + Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 1)) / 864e5));
       return out.join(' ');
     }
     // Draws and cuts out a rectangle: a picture's address. fn: draw_face, draw_one_row or draw_one_item. An item is trimmed
@@ -218,34 +220,200 @@ module.exports = function () {
 
     // ------------------------------------------------------------ presets
     var OWN = /^(PRESET_|SCHED_|R[1-4]_|SAVE_WORK|SAVE_HOME|RESET$|PAGE_MINI$)/;   // shared by all presets: GLOBAL in presets.js
-    var snaps = U.snaps || {}, base = {}, startPreset = '', edited = {};
+    var snaps = U.snaps || {};    // the presets as the phone had them when the page opened
+    var held = {};                // this page's values of the presets that aren't showing
+    var base = {}, base0;         // what the phone has now: per preset (only those opened here), and the shared settings
+    var savedPreset = '';         // the preset the phone has in use
+    function set(k, v) { clay.getItemByMessageKey(k).set(v); }
     function collect() { var o = {}; Object.keys(conf).forEach(function (k) { if (!OWN.test(k)) o[k] = V(k); }); return o; }
     function shared() { var o = {}; Object.keys(conf).forEach(function (k) { if (OWN.test(k) && k !== 'PRESET_SNAPS' && k !== 'PRESET_ACTIVE') o[k] = V(k); }); return o; }
-    function differs(a, b) { return Object.keys(a).filter(function (k) { return String(a[k]) !== String(b[k]); }).length; }
+    function differs(a, b) { return Object.keys(a).filter(function (k) { return String(a[k]) !== String(b[k]); }); }
     function presetName(n) { return String(V('PRESET_NAME' + n) || '').trim() || (U.names || [])[n - 1] || 'Preset ' + n; }
+    // A stored preset can miss settings that are newer than it: those get their defaults.
+    function complete(from) {
+      var o = {};
+      Object.keys(conf).forEach(function (k) {
+        if (OWN.test(k)) return;
+        var v = from[k] === undefined ? conf[k].defaultValue : from[k];
+        o[k] = conf[k].type === 'toggle' ? v === true || v === 'true' || +v === 1 : v;
+      });
+      return o;
+    }
+    function startLook(n) {   // never opened: a copy of preset 1 plus its own starting look, as in presets.js
+      var o = {}, first = n === '1' ? collect() : presetValues('1'), st = (U.starts || {})[n] || {}, k;
+      for (k in first) o[k] = first[k];
+      for (k in st) o[k] = st[k];
+      return o;
+    }
+    function presetValues(n) { return n === V('PRESET_ACTIVE') ? collect() : held[n] || (snaps[n] ? complete(snaps[n]) : startLook(n)); }
+    function changedPresets() { return ['1', '2', '3', '4'].filter(function (n) { return base[n] && differs(presetValues(n), base[n]).length; }); }
     function keep() {   // hand the other presets changed on this page to presets.js
       var cur = V('PRESET_ACTIVE'), o = {};
-      if (startPreset && cur !== startPreset) o[startPreset] = base[startPreset];   // it may never have been stored as a preset, so without this its settings would be lost
-      Object.keys(edited).forEach(function (n) { if (n !== cur) o[n] = edited[n]; });
-      clay.getItemByMessageKey('PRESET_SNAPS').set(JSON.stringify(o));
+      if (savedPreset && cur !== savedPreset) o[savedPreset] = presetValues(savedPreset);   // it may never have been stored as a preset, so without this its settings would be lost
+      changedPresets().forEach(function (n) { if (n !== cur) o[n] = presetValues(n); });
+      set('PRESET_SNAPS', JSON.stringify(o));
+    }
+    function show(n, values) {   // puts a preset on the page
+      Object.keys(values).forEach(function (k) { if (conf[k]) set(k, values[k]); });
+      set('PRESET_ACTIVE', n);
+      delete held[n];
+      if (!base[n]) base[n] = collect();
     }
     function usePreset(n) {
-      var cur = V('PRESET_ACTIVE'), now = collect(), from, k;
+      var cur = V('PRESET_ACTIVE'), next = presetValues(n);
       if (n === cur) return;
-      if (differs(now, base[cur])) edited[cur] = now; else delete edited[cur];
-      snaps[cur] = now;
-      from = edited[n] || snaps[n];
-      if (!from) {   // never opened: a copy of preset 1 plus its own starting look, as in presets.js
-        from = JSON.parse(JSON.stringify(snaps[1] || now));
-        for (k in (U.starts || {})[n] || {}) from[k] = U.starts[n][k];
-      }
-      Object.keys(now).forEach(function (key) {
-        var v = from[key] === undefined ? conf[key].defaultValue : from[key];
-        clay.getItemByMessageKey(key).set(v);
-      });
-      clay.getItemByMessageKey('PRESET_ACTIVE').set(n);
-      if (!base[n]) base[n] = collect();
+      record();
+      held[cur] = collect();
+      show(n, next);
       keep(); refresh();
+    }
+
+    // ------------------------------------------------------------ undo and redo
+    // Every settled change adds the whole setup to a list, and undo steps back through it. Looking at another
+    // preset isn't a change, but each step remembers which one was showing, so undo goes to where the change was.
+    var steps = [], at = -1, typing = false, note = '', noteTimer = 0;
+    function setup() {
+      var s = { active: V('PRESET_ACTIVE'), presets: {}, shared: shared() }, n;
+      ['SAVE_WORK', 'SAVE_HOME', 'RESET'].forEach(function (k) { delete s.shared[k]; });   // these do something once, so there's nothing to undo
+      for (n in held) s.presets[n] = held[n];
+      s.presets[s.active] = collect();
+      return s;
+    }
+    // The settings that differ. A preset only one of them holds was opened in between, not changed.
+    function changesBetween(a, b) {
+      var out = differs(a.shared, b.shared), n;
+      for (n in a.presets) if (b.presets[n]) out = out.concat(differs(a.presets[n], b.presets[n]));
+      return out;
+    }
+    function record() {
+      if (typing) return;   // a field being typed in counts once, when it's left
+      var s = setup();
+      if (at >= 0 && !changesBetween(s, steps[at]).length) { s.from = steps[at].from; steps[at] = s; return; }
+      s.from = s.active;
+      steps = steps.slice(Math.max(0, at - 99), at + 1); steps.push(s); at = steps.length - 1;
+    }
+    function apply(s, active) {
+      var n, was = V('PRESET_ACTIVE');
+      held[was] = collect();
+      for (n in s.presets) held[n] = s.presets[n];
+      Object.keys(s.shared).forEach(function (k) { if (conf[k]) set(k, s.shared[k]); });
+      show(active, held[active] || presetValues(active));
+      s.active = active; s.presets[active] = collect();
+      keep(); refresh();
+    }
+    function say(text) { note = text; clearTimeout(noteTimer); noteTimer = setTimeout(function () { note = ''; refresh(); }, 4000); refresh(); }
+    function travel(by) {
+      typing = false; record();
+      var a = steps[at], b = steps[at + by], where = {}, names;
+      if (!b) return;
+      changesBetween(a, b).forEach(function (k) { where[secOf[k]] = 1; });
+      names = Object.keys(where);
+      at += by;
+      apply(b, by < 0 ? b.active : b.from);
+      say((by < 0 ? 'Undone' : 'Redone') + (names.length === 1 ? ': ' + secs[names[0]].title : ''));
+    }
+
+    // ------------------------------------------------------------ live changes
+    // Newer Pebble apps give the page a way to talk to index.js while it's open (window.Pebble.sendMessage). Then
+    // every change is stored and sent straight away and Save becomes Done. Without it, or if the phone's
+    // script stops answering, Save does the work as before.
+    var live = false, sending = false, sendTimer = 0, lastSend = 0, watchState = '';
+    function ask(msg) {
+      return window.Pebble.sendMessage('pkjs', msg).then(function (r) { if (!r || r.error || !r.ok) throw new Error(r && r.error || 'no answer'); return r; });
+    }
+    function goLive() {   // again every 20 seconds, which also tells index.js that the page is still open
+      if (!window.Pebble || !window.Pebble.sendMessage || !window.Promise || document.hidden) return;
+      ask({ type: 'open' }).then(function () { if (!live) { live = true; refresh(); } }, function () { if (live) { live = false; refresh(); } });
+    }
+    function unsaved() { return V('PRESET_ACTIVE') !== savedPreset || differs(shared(), base0).length || changedPresets().length; }
+    function sendLive() {
+      clearTimeout(sendTimer);
+      if (!live || sending || !unsaved()) return;
+      keep();
+      var sent = { active: V('PRESET_ACTIVE'), shared: shared(), presets: {} };
+      changedPresets().concat(sent.active, savedPreset).forEach(function (n) { sent.presets[n] = presetValues(n); });
+      sending = true; lastSend = Date.now(); watchState = 'sending';
+      ask({ type: 'settings', response: JSON.stringify(clay.serialize()) }).then(function (r) {
+        var n;
+        sending = false;
+        for (n in sent.presets) base[n] = sent.presets[n];
+        base0 = sent.shared; savedPreset = sent.active;
+        ['SAVE_WORK', 'SAVE_HOME'].forEach(function (k) { base0[k] = false; if (V(k)) set(k, false); });
+        if (r.placeAsked) say(r.placeKnown ? 'This place is saved' : 'Not saved: location not known yet');
+        refresh();
+      }, function () { sending = live = false; refresh(); });   // Save is back, with everything not yet stored
+    }
+    // The first change goes at once, because the page may be closed right after it. Quick ones after it are sent together.
+    function sendSoon() {
+      clearTimeout(sendTimer);
+      if (live && !sending && !typing && unsaved()) sendTimer = setTimeout(sendLive, Date.now() - lastSend > 1000 ? 0 : 400);
+    }
+    function liveText() {
+      if (note) return esc(note);
+      if (sending || watchState === 'sending') return 'Sending to your watch';
+      return watchState === 'failed' ? 'Saved. Your watch gets it when it reconnects' : watchState === 'ok' ? 'On your watch' : 'Changes show on your watch straight away';
+    }
+    function startLive() {
+      if (!window.Pebble || !window.Pebble.sendMessage) return;
+      window.Pebble.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'watch') { watchState = e.data.ok ? 'ok' : 'failed'; refresh(); }
+      });
+      window.Pebble.addEventListener('ready', goLive);
+      goLive();
+      setInterval(goLive, 20000);
+      document.addEventListener('visibilitychange', function () { if (document.hidden) { typing = false; sendLive(); } else goLive(); });
+      window.addEventListener('pagehide', function () {
+        typing = false;
+        if (!live) return;
+        sendLive(); ask({ type: 'closed' }).then(null, function () {});
+        live = false;
+      });
+    }
+
+    // ------------------------------------------------------------ backup codes
+    // The code itself is made and read by backup.js. Saved places and typed coordinates stay out of it.
+    var codec = U.backup && U.backup.makeCodec(U.backup.table), PRIVATE = /^(LOC_LAT|LOC_LON)$/;
+    function backupCode() {
+      var s = setup(), o = { active: s.active, shared: s.shared, presets: {} };
+      ['1', '2', '3', '4'].forEach(function (n) {
+        if (n !== '1' && !s.presets[n] && !snaps[n]) return;   // never used
+        var v = presetValues(n), k;
+        o.presets[n] = {};
+        for (k in v) if (!PRIVATE.test(k)) o.presets[n][k] = v[k];
+      });
+      return codec.encode(o);
+    }
+    // One value from a code, made safe: from another version or phone it may not fit this page.
+    function checked(k, v) {
+      var c = conf[k], known;
+      if (v === undefined || v === null) return c.defaultValue;
+      if (c.type === 'toggle') return v === true || +v === 1;
+      if (c.type === 'slider') return isFinite(parseFloat(v)) ? Math.min(c.max, Math.max(c.min, parseFloat(v))) : c.defaultValue;
+      if (c.type !== 'select') return String(v).slice(0, 40);
+      known = options(k).some(function (o) { return o.value === String(v); });
+      return known ? String(v) : /^(CR\d\d|MAP_ITEM\d)$/.test(k) ? '0' : /^APP\d$/.test(k) ? '' : c.defaultValue;
+    }
+    function restore(text) {
+      var from = codec.decode(text), next, now;
+      if (!from) return false;
+      typing = false;
+      // Hold all four presets first, so that undo brings each of them back.
+      ['1', '2', '3', '4'].forEach(function (n) {
+        if (n === V('PRESET_ACTIVE')) return;
+        held[n] = presetValues(n);
+        if (!base[n]) base[n] = held[n];
+      });
+      record();
+      now = setup(); next = { active: String(from.active), presets: {}, shared: {} };
+      Object.keys(now.shared).forEach(function (k) { next.shared[k] = checked(k, from.shared[k]); });
+      ['1', '2', '3', '4'].forEach(function (n) {
+        var v = from.presets[n], st = (U.starts || {})[n] || {}, o = next.presets[n] = {};
+        Object.keys(now.presets[n]).forEach(function (k) {
+          o[k] = PRIVATE.test(k) ? now.presets[n][k] : v ? checked(k, v[k]) : st[k] !== undefined ? st[k] : next.presets[1][k];
+        });
+      });
+      apply(next, next.active);
+      return true;
     }
 
     // ------------------------------------------------------------ page furniture
@@ -292,8 +460,8 @@ module.exports = function () {
       '.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%}.four button{min-height:38px;border:0;border-radius:6px;background:#2d343d;padding:3px 2px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;overflow:hidden}.stk+.four{margin-bottom:8px}' +
       '.cross{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr);gap:4px}.cross button{border:0;border-radius:6px;background:#2d343d;min-height:52px;padding:4px;font-size:14px;line-height:1.2;overflow-wrap:break-word}.cross small{display:block;color:#b4bcc6;font-size:12px;margin-bottom:2px}.cross .mid{display:grid;gap:4px}.cross .mid button{min-height:46px}.cross .mid button+button{background:#fff;color:#000}.cross .mid button+button small{color:#444}.cross .mid button:first-child{background:#00468c}.cross .mid button:first-child small{color:#d5e6fa}' +
       '.nine{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.nine button{min-height:46px;border:0;border-radius:6px;background:#2d343d;padding:4px;font-size:14px;line-height:1.2;overflow:hidden}.pick{width:100%;min-height:38px;padding:5px 10px;border:0;border-radius:6px;background:#2d343d;text-align:left;font-size:14px;line-height:1.25}' +
-      '.ll-bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b0d10;border-top:1px solid #343b44;padding:6px 12px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px));display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:12px}.ll-bar span{-webkit-flex:1;flex:1;font-size:14px;line-height:1.25}' +
-      'button.go{min-height:42px;padding:6px 28px;border:0;border-radius:6px;background:#ff4700;color:#000;font-size:17px}' +
+      '.ll-bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b0d10;border-top:1px solid #343b44;padding:6px 12px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px));display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:4px}.ll-bar span{-webkit-flex:1;flex:1;font-size:14px;line-height:1.25}' +
+      'button.go{min-height:42px;padding:6px 22px;border:0;border-radius:6px;background:#ff4700;color:#000;font-size:17px}' +
       // the half-size watch that stays at the top while scrolling; smaller on short screens, gone when there's no room
       '.ll-mini{position:fixed;top:0;left:0;right:0;z-index:15;background:#0b0d10;border-bottom:1px solid #343b44;padding:6px 10px;display:none;-webkit-align-items:stretch;align-items:stretch;-webkit-justify-content:center;justify-content:center;gap:10px}.ll-mini.on{display:-webkit-flex;display:flex}.ll-mini .v{width:110px;height:125px;padding:0;border:0;background:#000;overflow:hidden;border-radius:5px;-webkit-flex:none;flex:none}.ll-mini .f{-webkit-transform:scale(.55);transform:scale(.55);pointer-events:none}' +
       '.ll-mini div.t{-webkit-flex:1;flex:1;min-width:0;max-width:430px;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-justify-content:space-between;justify-content:space-between}.ll-mini .h{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:8px;min-height:36px;font-size:15px;line-height:1.2}.ll-mini .h span{-webkit-flex:1;flex:1;min-width:0;max-height:36px;overflow:hidden}.ll-mini .ll-tabs{margin:0;-webkit-flex-wrap:wrap;flex-wrap:wrap}.ll-mini .ll-tabs button{-webkit-flex:1 1 40%;flex:1 1 40%;font-size:14px}' +
@@ -304,14 +472,18 @@ module.exports = function () {
       // the opened section is lighter than the closed ones, and so are the buttons and lines in it
       '.section.ll-open{background:#333d49!important;margin-bottom:10px!important}.section.ll-open>.component:after{background:#4c5866!important}.ll-open .w{border-color:#4c5866}' +
       ['.seg button', '.plain', '.pix button', '.stk .m', '.mv', '.four button', '.cross button', '.nine button', '.pick'].map(function (q) { return '.ll-open ' + q; }).join() + '{background:#4a5665}.ll-open .seg button[aria-pressed=true],.ll-open .pix button[aria-pressed=true]{background:#fff;color:#000}.section.ll-open .component input:not([type=checkbox]){background:#1a1e23!important}.section.ll-open .component input:not(:checked)~.graphic .slide:before{background:#1a1e23!important}' +
+      '.ll-bar .ur{min-width:0!important;width:42px;height:40px;padding:0;margin:0 2px 0 0!important;border:0;background:none!important;color:#fff;-webkit-flex:none;flex:none}.ll-bar .ur:disabled{color:#4c5866}.ll-bar .ur svg{display:block;margin:0 auto}.ll-bar .go{margin-left:6px!important}' +
+      '.ll-reset.ll-backup{margin-top:18px}.ll-reset.ll-backup .plain{border-color:#4c5866}.ll-reset.ll-backup+.ll-reset{margin-top:6px}' +
+      '.sheet .ls.bk{padding:10px 12px calc(16px + env(safe-area-inset-bottom,0px))}.sheet .bk h5{font-size:15px;margin:0 0 6px}.sheet .bk p{color:#b4bcc6;font-size:13px;line-height:1.35;margin:6px 0 16px}.sheet .bk p.bad{color:#ffb199}.sheet .bk textarea{display:block;box-sizing:border-box;width:100%;margin:0 0 6px;padding:8px;border:1px solid #4c5866;border-radius:6px;background:#0b0d10;color:#fff;font:13px/1.35 monospace;word-break:break-all;resize:none}.sheet .bk .plain{width:100%;min-height:42px}' +
       '.ll-reset{margin:14px 0 0;text-align:center}.ll-reset h5{font-size:15px;margin:0 0 6px}.ll-reset p{color:#b4bcc6;font-size:13px;line-height:1.35;margin:6px 0 0}.ll-reset .plain{width:100%;min-height:42px;margin:0 0 5px!important;border:1px solid #ff4700;background:#1a1e23}' +
       '.shade{position:fixed;top:0;left:0;right:0;bottom:0;z-index:30;background:rgba(0,0,0,.65)}.sheet{position:absolute;left:0;right:0;bottom:0;max-height:86%;max-width:560px;margin:0 auto;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;background:#1a1e23;border-radius:12px 12px 0 0}.sheet header{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:7px 12px;border-bottom:1px solid #343b44;font-size:16px}.sheet header span{-webkit-flex:1;flex:1}' +
       '.sheet .ls{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 6px 16px}.sheet .o{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:10px;width:100%;min-height:42px;padding:4px 10px;border:0;border-radius:6px;background:none;text-align:left;font-size:15px;line-height:1.25}.sheet .o.col{display:block}.sheet .o[aria-pressed=true]{background:#fff;color:#000}.sheet .ic{width:72px;height:19px;background:#000;border-radius:3px;-webkit-flex:none;flex:none;padding:2px 0 0 3px;box-sizing:border-box;overflow:hidden}.sheet .vw{width:52px;height:59px;border-radius:4px;-webkit-flex:none;flex:none;background:#000;overflow:hidden}.sheet .vw img{width:100%;height:auto;image-rendering:auto}';
     document.body.appendChild(css);   // last in the page: the Pebble app moves Clay's style sheet, and later rules win
 
+    function arrow(flip) { return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path' + flip + ' d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg>'; }
     var top = el('ll-top', '<div class="ll-tabs" role="group" aria-label="Preset"></div><div class="ll-watch"><div class="f"></div></div><p class="ll-cap"></p>');
     form.insertBefore(top, form.firstChild);
-    var mini = el('ll-mini', '<button type="button" class="v" data-a="top" aria-label="Back to the top"><div class="f"></div></button><div class="t"></div>'), bar = el('ll-bar', '<span role="status"></span><button type="button" class="go" data-a="save">Save</button>');
+    var mini = el('ll-mini', '<button type="button" class="v" data-a="top" aria-label="Back to the top"><div class="f"></div></button><div class="t"></div>'), bar = el('ll-bar', '<span role="status"></span><button type="button" class="ur" data-a="undo" aria-label="Undo">' + arrow('') + '</button><button type="button" class="ur" data-a="redo" aria-label="Redo">' + arrow(' transform="matrix(-1 0 0 1 24 0)"') + '</button><button type="button" class="go" data-a="save">Save</button>');
     document.body.appendChild(mini); document.body.appendChild(bar);
     // Some web views lay the page out wider than the screen. Then keep it, and the bars fixed to it, as wide as what shows.
     function fit() {
@@ -449,12 +621,13 @@ module.exports = function () {
         var me = esc(presetName(V('PRESET_ACTIVE')));
         return resetAsk !== where ? btn('reset', 'ask-' + where, 'plain', 'Reset to defaults') :
           '<h5>Reset what?</h5>' + btn('reset', 'preset', 'plain', 'Only the ' + me + ' preset') + btn('reset', 'all', 'plain', 'Everything: all four presets, their names and the schedule') + btn('reset', 'no', 'plain', 'Cancel') +
-          '<p>Resetting one preset changes it on this page; press Save to keep it. Resetting everything happens straight away and closes this page.</p>';
+          '<p>' + (live ? 'You can undo resetting one preset.' : 'Resetting one preset changes it on this page; press Save to keep it.') + ' Resetting everything happens straight away, closes this page and can\'t be undone. Make a backup code first if you may want it back.</p>';
       });
       return e;
     }
     top.appendChild(resetButton('top', el('ll-reset')));
     form.appendChild(resetButton('end', el('ll-reset')));
+    if (codec) form.insertBefore(el('ll-reset ll-backup', btn('backup', '', 'plain', 'Back up or restore')), form.lastChild);
 
     // Every other select: buttons when there are few short choices, a sheet for longer ones (with pictures for views and pieces)
     Object.keys(conf).forEach(function (k) {
@@ -536,6 +709,16 @@ module.exports = function () {
       var sel = shade.querySelector('[aria-pressed=true]') || shade.querySelector('button');
       sel.focus(); if (sel.scrollIntoView) sel.scrollIntoView({ block: 'center' });
     }
+    function openBackup() {
+      back = document.activeElement;
+      shade = el('shade', '<div class="sheet" role="dialog" aria-modal="true" aria-label="Back up or restore"><header><span>Back up or restore</span>' + btn('close', '', 'plain', 'Close') + '</header><div class="ls bk">' +
+        '<h5>Your code</h5><textarea readonly rows="4" aria-label="Your backup code">' + esc(backupCode()) + '</textarea>' + btn('copycode', '', 'plain', 'Copy') +
+        '<p>It holds everything on this page: all four presets, their names, the schedule and the countdown. Saved places and typed coordinates are left out. Keep it somewhere safe, such as a note.</p>' +
+        '<h5>Restore from a code</h5><textarea rows="4" placeholder="Paste a code that starts with LL1-" aria-label="Paste a backup code"></textarea>' + btn('restore', '', 'plain', 'Restore') +
+        '<p role="status">It replaces everything on this page. You can undo it while the page is open.</p></div></div>');
+      document.body.appendChild(shade);
+      shade.querySelector('button').focus();
+    }
     function closeSheet() { if (!shade) return; document.body.removeChild(shade); shade = null; if (back && document.contains(back)) back.focus(); }
 
     var ACT = {
@@ -574,9 +757,24 @@ module.exports = function () {
           window.scrollBy(0, form.lastChild.getBoundingClientRect().bottom - bar.getBoundingClientRect().top + 12);
         }, 60);
       },
+      undo: function () { travel(-1); },
+      redo: function () { travel(1); },
+      backup: openBackup,
+      copycode: function () {
+        var t = shade.querySelector('textarea'), b = shade.querySelector('[data-a=copycode]'), done = false;
+        t.focus(); t.select(); t.setSelectionRange(0, t.value.length);
+        try { done = document.execCommand('copy'); } catch (e) {}   // the clipboard API needs a secure page, and this one isn't
+        b.textContent = done ? 'Copied' : 'Hold the code above and choose Copy';
+      },
+      restore: function () {
+        var t = shade.querySelectorAll('textarea')[1], p = shade.querySelector('[role=status]');
+        if (restore(t.value)) { closeSheet(); say('Restored. You can undo it'); return; }
+        p.className = 'bad';
+        p.textContent = t.value.trim() ? 'That isn\'t a complete code, so nothing was changed. Copy all of it, from LL1- to the end.' : 'Paste a code first.';
+      },
       save: submit
     };
-    function submit() { keep(); form.querySelector('button[type=submit]').click(); }
+    function submit() { live = false; keep(); form.querySelector('button[type=submit]').click(); }
     document.addEventListener('click', function (e) {
       if (e.target === shade) { closeSheet(); return; }
       var t = e.target;
@@ -586,12 +784,12 @@ module.exports = function () {
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
 
     // ------------------------------------------------------------ drawing
-    var timer = 0, base0 = shared();
+    var timer = 0;
+    base0 = shared();
     function refresh() { clearTimeout(timer); timer = setTimeout(draw, 0); }
     function draw() {
-      var cur = V('PRESET_ACTIVE'), f = face(), n = differs(collect(), base[cur]) + differs(shared(), base0), others = 0;
-      Object.keys(edited).forEach(function (k) { if (k !== cur) others += differs(edited[k], base[k]); });
-      n += others;
+      var cur = V('PRESET_ACTIVE'), f = face(), n = differs(shared(), base0).length;
+      changedPresets().forEach(function (k) { n += differs(presetValues(k), base[k]).length; });
       put(top.querySelector('.f'), f); put(mini.querySelector('.f'), f);
       var tabs = [1, 2, 3, 4].map(function (i) { return btn('preset', i, '', esc(presetName(i))).replace('<button', '<button aria-pressed="' + (String(i) === cur) + '"'); }).join('');
       put(top.querySelector('.ll-tabs'), tabs);
@@ -601,19 +799,26 @@ module.exports = function () {
       widgets.forEach(function (w) { w(); });
       onScroll();
       put(mini.querySelector('.t'), '<div class="h"><span>' + (openId ? esc(secs[openId].title) + '</span>' + btn('fold', openId, 'plain', 'Close') : 'Last Light</span>') + '</div><div class="ll-tabs" role="group" aria-label="Preset">' + tabs + '</div>');
-      put(bar.querySelector('span'), (n ? n + (n === 1 ? ' change' : ' changes') + ' to save' : 'No changes') + (cur !== startPreset ? '. The watch will switch to ' + esc(presetName(cur)) : ''));
+      put(bar.querySelector('span'), live ? liveText() : note ? esc(note) : (n ? n + (n === 1 ? ' change' : ' changes') + ' to save' : 'No changes') + (cur !== savedPreset ? '. The watch will switch to ' + esc(presetName(cur)) : ''));
+      record();
+      bar.querySelector('[data-a=undo]').disabled = at < 1;
+      bar.querySelector('[data-a=redo]').disabled = at >= steps.length - 1;
+      bar.querySelector('.go').textContent = live ? 'Done' : 'Save';
+      sendSoon();
     }
     // The small watch takes over once the big one has mostly scrolled away.
     function onScroll() { mini.className = 'll-mini' + (V('PAGE_MINI') && top.getBoundingClientRect().bottom < 150 ? ' on' : ''); }
     function miniHeight() { if (!V('PAGE_MINI')) return 0; mini.className = 'll-mini on'; var h = mini.offsetHeight; onScroll(); return h; }
     window.addEventListener('scroll', onScroll);
     window.addEventListener('resize', onScroll);
-    form.addEventListener('change', refresh); form.addEventListener('input', refresh);
+    form.addEventListener('change', function () { typing = false; refresh(); });
+    form.addEventListener('input', function (e) { typing = e.target.tagName === 'INPUT' && !/checkbox|radio|range/.test(e.target.type); refresh(); });
 
-    startPreset = V('PRESET_ACTIVE');
-    base[startPreset] = collect();
+    savedPreset = V('PRESET_ACTIVE');
+    base[savedPreset] = collect();
     keep();
     draw();
+    startLive();
     loadWatch();
   }
 

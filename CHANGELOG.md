@@ -4,6 +4,15 @@ Each stage below is a commit in this repository's history. Two earlier snapshots
 
 Versions 0.5.1, 0.5.4, 0.8.9, 0.8.10, 0.8.14 and 0.8.15 went to the Pebble store. The ones between them were test builds.
 
+## Next version
+
+Settings page:
+
+- Changes show on the watch as you make them, with no Save. This needs a Pebble app that lets settings pages do it (new in December 2026). On an older one the Save button stays.
+- Undo and redo, beside the Save or Done button, for everything done since the page was opened.
+- Backup codes: "Back up or restore" at the end of the page gives a short text that holds all four presets and the shared settings. Paste it back on any phone. Saved places and typed coordinates are left out.
+- While the page is open and live, the preset schedule waits. It is checked when you leave the page.
+
 ## v0.8.15 (24 December 2026)
 
 Store release for both the watchface and the app version: the timer's minutes also step by an hour, "Stopwatch" no longer breaks badly in the app grid, and the settings page has a Quick Launch tip and new pictures.
