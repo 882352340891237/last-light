@@ -247,7 +247,8 @@
       "CHIME_VOL",
       "FACE_COL",
       "FACE_INK",
-      "SEASONS"
+      "SEASONS",
+      "HOLS"
     ],
     "resources": {
       "media": [

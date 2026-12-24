@@ -7,6 +7,7 @@ var tz = require('./tz');
 var wmm = require('./wmm');
 var stations = require('./tide_stations');
 var presets = require('./presets');
+var holidays = require('./holidays');
 var IS_APP = require('./app_mode');   // true in the companion app build
 var Clay = require('@rebble/clay');
 var clayConfig = require('./config');
@@ -628,6 +629,7 @@ function refreshAll(force) {
       updateClouds();
       updateTides(lat, lon);
       updateExtras(lat, lon);
+      holidays.update(lat, lon, getText, send);
       refreshing = false;
     });
   });

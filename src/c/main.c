@@ -147,7 +147,7 @@ typedef struct {
   int32_t rate_pct_per_day_x10;            // last good estimate
 } BatLog;
 
-enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_WX_OLD = 6 /* whole degrees */, K_TIDE_CM = 7, K_SETLEN = 8, K_EXTRA = 9, K_CLOCKS = 10, K_WX = 11, K_CASIO_N = 19, K_CASIO0 = 20, K_LAUNCH = 30 };
+enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_WX_OLD = 6 /* whole degrees */, K_TIDE_CM = 7, K_SETLEN = 8, K_EXTRA = 9, K_CLOCKS = 10, K_WX = 11, K_HOLS = 12, K_CASIO_N = 19, K_CASIO0 = 20, K_LAUNCH = 30 };
 // bytes of Settings that hold settings (the last field's end, not the padded size); update with each new field
 #define SETTINGS_LEN ((int)(offsetof(Settings, seasons) + 1))
 #define DATA_VERSION 1
@@ -768,8 +768,36 @@ static time_t day_noon(int y, int mon, int d) {   // local noon on that day
   struct tm t = {.tm_year = y - 1900, .tm_mon = mon - 1, .tm_mday = d, .tm_hour = 12};
   return mktime(&t);
 }
+// Public holidays for where the watch is, from the phone (holidays.js), kept on the watch so they last
+// while the phone is away. Between from and until (yyyymmdd) the list is the whole truth: a day not in it
+// isn't a holiday. Outside that range, or with no list, the four below are used.
+typedef struct { uint32_t from, until; uint8_t n; struct { uint8_t y, m, d; char name[9]; } e[20]; } HolList;
+static HolList s_hol;
+void hol_set(const uint8_t *b, int len) {   // the HOLS message: from, until (u32 little-endian), n, then n x (y-2000, m, d, 8-letter name)
+  memset(&s_hol, 0, sizeof s_hol);
+  if (len >= 9) {
+    s_hol.from = b[0] | b[1] << 8 | b[2] << 16 | (uint32_t)b[3] << 24;
+    s_hol.until = b[4] | b[5] << 8 | b[6] << 16 | (uint32_t)b[7] << 24;
+    int n = b[8];
+    if (n > 20) n = 20;
+    if (len < 9 + n * 11) n = (len - 9) / 11;
+    for (int k = 0; k < n; k++) {
+      const uint8_t *e = b + 9 + k * 11;
+      s_hol.e[k].y = e[0]; s_hol.e[k].m = e[1]; s_hol.e[k].d = e[2];
+      memcpy(s_hol.e[k].name, e + 3, 8); s_hol.e[k].name[8] = 0;
+    }
+    s_hol.n = n;
+  }
+  persist_write_data(K_HOLS, &s_hol, sizeof s_hol);
+}
 // Which holiday falls on this day: 0 none, else its short name. Day of the year is enough for the fixed ones.
 static const char *holiday_on(int y, int mon, int d) {
+  uint32_t v = (uint32_t)(y * 10000 + mon * 100 + d);
+  if (s_hol.from && v >= s_hol.from && v <= s_hol.until) {
+    for (int k = 0; k < s_hol.n; k++)
+      if (s_hol.e[k].y + 2000 == y && s_hol.e[k].m == mon && s_hol.e[k].d == d) return s_hol.e[k].name;
+    return NULL;
+  }
   if (mon == 1 && d == 1) return "NEW YR";
   if (mon == 12 && d == 25) return "XMAS";
   int em, ed; easter(y, &em, &ed);
@@ -1053,6 +1081,11 @@ static void draw_calendar_row(int cap, int week) {   // week: -1 last, 0 this, 1
       col = C_BLACK;
     }
     gfx_text(FONT_ROW, cx4 - gfx_text_width_q(FONT_ROW, b) / 2, cap, b, col);
+    // holidays (red) and your countdown day (orange) get a dot as on the full-screen calendar; the rows sit
+    // too close for one underneath, so it goes at the top right of the number
+    int y = dt.tm_year + 1900, mo = dt.tm_mon + 1, dd = dt.tm_mday;
+    uint8_t dc = countdown_on(y, mo, dd) ? C_ORANGE : holiday_on(y, mo, dd) ? C_RED : 0;
+    if (dc) { int dx = (cx4 + gfx_text_width_q(FONT_ROW, b) / 2) >> 2; gfx_fill(dx + 2, cap, dx + 3, cap + 1, dc); }
   }
 }
 
@@ -3429,6 +3462,7 @@ static void load_state(void) {
   casio_index();
   if (persist_exists(K_WX_OLD)) persist_delete(K_WX_OLD);
   if (persist_get_size(K_WX) == (int)sizeof s_wx) persist_read_data(K_WX, &s_wx, sizeof s_wx);
+  if (persist_get_size(K_HOLS) == (int)sizeof s_hol) persist_read_data(K_HOLS, &s_hol, sizeof s_hol);
   sanitise_settings();
   sanitise_weather();
   if (s_data.ntide > 28) s_data.ntide = 0;
@@ -3865,6 +3899,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   if ((t = dict_find(it, MESSAGE_KEY_CORNERS)) && t->length == 4) { memcpy(s_set.corner, t->value->data, 4); settings = true; }
   if ((t = dict_find(it, MESSAGE_KEY_OCEAN)) && t->length == 3) { memcpy(s_set.ocean, t->value->data, 3); settings = true; }
   if ((t = dict_find(it, MESSAGE_KEY_MAP_ITEMS)) && t->length == 8) { memcpy(s_set.map_items, t->value->data, 8); settings = true; }
+  if ((t = dict_find(it, MESSAGE_KEY_HOLS)) && t->type == TUPLE_BYTE_ARRAY) { hol_set(t->value->data, t->length); layer_mark_dirty(s_canvas); }
   if ((t = dict_find(it, MESSAGE_KEY_CD_NAME)) && t->type == TUPLE_CSTRING) { strncpy(s_set.cd_name, t->value->cstring, sizeof s_set.cd_name - 1); s_set.cd_name[sizeof s_set.cd_name - 1] = 0; settings = true; }
   if (dict_find(it, MESSAGE_KEY_RESET)) {   // 'reset everything to defaults' on the settings page
     s_set = DEFAULT_SETTINGS;   // the phone sends the second time zone again right after
