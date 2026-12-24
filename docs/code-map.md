@@ -74,6 +74,6 @@ Data, not code: `coast_data.js`, `holplaces.js`, `tide_stations.js`, `pics.js` (
 
 **A setting.** The page changes a value in Clay's form. In a newer Pebble app it goes straight to `settings_page.js`; in an older one all of them go when Save closes the page. The phone stores them, and sends the watch the ones it hasn't confirmed yet. The watch checks each number against the table in `settings.c`, saves it, and draws again.
 
-**A place.** `location.js` rounds it to the middle of a cell about 1 km across before anything else sees it. Only the height above the sea comes from the exact position, and that goes to the watch only.
+**A place.** `location.js` finds it, and the watch gets it as it is, for the sun and the tides' arrow. Before anything goes to a website, `snapToGrid()` in `geo.js` moves it to the middle of a cell about 1 km across: `extras.js`, `tide_model.js`, `tide_services.js` and the choice of a tide station in `tides.js` do that.
 
 **A picture on the settings page.** `page_pictures.js` gives the settings to the real watch program, built as WebAssembly, and cuts the part it needs out of the frame buffer.

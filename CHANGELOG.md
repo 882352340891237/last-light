@@ -13,6 +13,15 @@ Fixes:
 - Privacy: where the tides come from Open-Meteo (places with no official tide station near), the request held 17 points around you, each rounded by itself. Together they could narrow your position down to far less than the 1 km promised. The points now go around the centre of your 1 km cell, so everyone in the cell sends the same request.
 - The phone battery stayed empty when the date row was the only place that showed it.
 - For a place south of the flat map, such as a station deep in Antarctica, the arrow stood at the top edge and pointed north.
+- Privacy: the closest tide station was chosen by your exact position. Near the middle between two stations that told on which side you were. It now goes by the centre of your 1 km cell.
+- Resetting the settings while the watch was out of reach left the watch with its old ones.
+- A place typed or changed while the last one was still being looked up was only used at the next refresh.
+- Settings page: the last of two quick changes was lost when the page was closed right after it, and changes made while the watch was out of reach could wait for the next day.
+- Settings page: the list of rows was wrong with the full-width Robinson map, and with a tall weather graph above the battery row.
+- App: with the three weeks open, a tap on a week opened the screen of the row under it. So did a tap on the lower half of a tall weather graph.
+- A tall weather graph in the first row covered the first of the three weeks.
+- The full-screen compass moved in steps of 2 degrees instead of 1 when the small one was open before it.
+- When the holiday list runs out in its last year, the phone asks for a new one once a day, not every hour.
 - Settings page: the small pictures of the rows were lit by the sun of whichever map was drawn last.
 
 The code is reorganised: many small files with one job each, full names, and tests that compare every screen. The watchface has 12 KB more free memory. Nothing else should look or work differently.

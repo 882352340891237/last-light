@@ -28,7 +28,7 @@ pebble install --emulator emery    # add --vnc on a machine without a display
 |---|---|
 | `python3 tests/watch/run.py` | The watch program: about 1,900 screens against `expected.txt`, and calculations. Changed screens are saved in `build/watch-tests`. `--accept` once they're right, `--against FOLDER` to see them beside another copy of the source |
 | `node tests/phone/run.js` | The phone script with a made-up phone, watch and internet: what it sends, asks for and stores. `--accept` too |
-| `node tests/page/run.js` | The settings page in a browser. With `--against FOLDER` it also compares pictures of the whole page with another copy |
+| `node tests/page/run.js` | The settings page in a browser, and that it lists the same rows as the watch draws. With `--against FOLDER` it also compares pictures of the whole page with another copy |
 
 Look at a changed picture before you accept it. A bug fix needs a test that failed before it.
 
@@ -51,9 +51,11 @@ Look at a changed picture before you accept it. A bug fix needs a test that fail
 
 1. Add its key at the **end** of `pebble.messageKeys` in `package.json`.
 2. Add the control to `src/pkjs/config.js`. A select's values are strings.
-3. Add a field at the **end** of `Settings` in `src/c/settings.h`, name it in `SETTINGS_LENGTH`, and give it a default and a line in `RULES` in `settings.c`. Older saved settings are shorter, so the new field keeps its default.
-4. The page shows it by itself, at the end of the part of the page that its section in `config.js` belongs to. To place it, add it to a list in `page_sections.js` or `page_cards.js`; if it only matters with another setting, add a line to `IS_USED`.
-5. Presets, undo, backup codes and sending need nothing.
+3. Add the key to `NUMBERS` in `src/pkjs/watch_settings.js`, or it never reaches the watch.
+4. Add a field at the **end** of `Settings` in `src/c/settings.h`, name it as `NEWEST_FIELD`, and give it a default and a line in `RULES` in `settings.c`. Older saved settings are shorter, so the new field keeps its default.
+5. The page shows it by itself, at the end of the part of the page that its section in `config.js` belongs to. To place it, add it to a list in `page_sections.js` or `page_cards.js`; if it only matters with another setting, add a line to `IS_USED`.
+6. Presets, undo and backup codes need nothing.
+7. `npm run preview`, then the tests. The saved settings are a byte longer now, so every scenario of the watch reports a change, with no pictures if that's all, and so do the phone's transcripts. Run both with `--accept`.
 
 **Add an item** (a single reading for your own rows, the date row and the pop-ups): a number in `settings.h`, its content in `items.c`, and a line in `ITEM_OPTIONS` in `config.js` and in `GROUPS` in `page_sheets.js`.
 
