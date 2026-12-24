@@ -37,11 +37,12 @@ async function openPage(browser, options) {
   });
   const said = [];
   if (hasBridge) {
-    await context.exposeFunction('testAsk', (message) => {
+    await context.exposeFunction('testAsk', async (message) => {
       said.push(message);
       if (phone.isScriptGone) return { error: 'no script' };
       const answer = JSON.parse(JSON.stringify(phone.askPage(message)));
       phone.advance(0.1);
+      if (phone.answerDelay) await new Promise((resolve) => setTimeout(resolve, phone.answerDelay));
       return answer;
     });
     await page.addInitScript(() => {

@@ -159,6 +159,15 @@ module.exports = {
     assert.strictEqual(test.settings().NIGHT, '2');
     assert.ok(test.said.some((message) => message.type === 'closed'));
   } },
+  'leaving while a change is on its way keeps the next one': { open: { store: saved() }, async run(test) {
+    await test.press('fold', 'M');
+    test.phone.answerDelay = 300;                                    // ms, as on a slow phone
+    await test.press('set', 'NIGHT:3');
+    await test.press('set', 'NIGHT:2');
+    await test.page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+    await test.settle(500);
+    assert.strictEqual(test.settings().NIGHT, '2');
+  } },
   'dragging the parts of the face': { open: {}, async run(test) {
     const handle = '.card .handle', start = 'Map, Sun, Time and date, Tides, Weather, Health';
     assert.strictEqual(await cards(test), start);

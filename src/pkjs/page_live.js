@@ -51,10 +51,11 @@ module.exports = function (page) {
 
   function hasUnsaved() { return page.presets.willSwitch() || page.presets.countUnsaved() > 0; }
 
-  function send() {
+  // isLeaving: the page may be gone in a moment, so this doesn't wait for the answer to the last one.
+  function send(isLeaving) {
     var FIRST_READING = 200;
     clearTimeout(timer);
-    if (!isLive || isSending || !hasUnsaved()) return;
+    if (!isLive || (isSending && !isLeaving) || !hasUnsaved()) return;
     page.presets.handOver();
     var sent = page.presets.unsaved();
     isSending = true;
@@ -82,7 +83,7 @@ module.exports = function (page) {
   page.sendSoon = function () {
     clearTimeout(timer);
     if (!isLive || isSending || page.isTyping || !hasUnsaved()) return;
-    timer = setTimeout(send, Date.now() - sentAt > QUIET_MS ? 0 : TOGETHER_MS);
+    timer = setTimeout(function () { send(false); }, Date.now() - sentAt > QUIET_MS ? 0 : TOGETHER_MS);
   };
 
   page.isLive = function () { return isLive; };
@@ -115,12 +116,12 @@ module.exports = function (page) {
         return;
       }
       page.isTyping = false;
-      send();
+      send(true);
     });
     window.addEventListener('pagehide', function () {
       page.isTyping = false;
       if (!isLive) return;
-      send();
+      send(true);
       ask({ type: 'closed' }).then(null, function () {});
       isLive = false;
     });
