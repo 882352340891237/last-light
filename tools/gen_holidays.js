@@ -38,11 +38,19 @@ function short(name) {
 }
 function days(hd) {
   const out = new Map();   // yyyymmdd -> name; the first holiday of a day wins
-  for (let y = y0; y <= y1; y++) {
+  for (let y = y0 - 1; y <= y1; y++) {   // a year early too: a holiday can start in December and run into January
     for (const h of hd.getHolidays(y, 'en') || []) {
       if (!KEEP_TYPES[h.type]) continue;
-      const k = h.date.slice(0, 10).replace(/-/g, '');
-      if (!out.has(k)) out.set(k, short(h.name));
+      // Eid, Lunar New Year and others last several days: list each one. Ignore the odd hour from daylight
+      // saving and the part day before a holiday that starts at midday.
+      const len = Math.max(1, Math.round((h.end - h.start - 6 * 3600000) / 86400000));
+      const [yy, mm, dd] = h.date.slice(0, 10).split('-').map(Number);
+      for (let i = 0; i < len; i++) {
+        const d = new Date(Date.UTC(yy, mm - 1, dd + i));
+        if (d.getUTCFullYear() < y0 || d.getUTCFullYear() > y1) continue;
+        const k = d.toISOString().slice(0, 10).replace(/-/g, '');
+        if (!out.has(k)) out.set(k, short(h.name));
+      }
     }
   }
   return out;

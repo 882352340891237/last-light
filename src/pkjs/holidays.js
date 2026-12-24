@@ -1,33 +1,39 @@
 // Public holidays for where the watch is. The place (country, and region where holidays differ) comes from
-// holgrid.js, a half-degree grid made from Natural Earth borders, so the location isn't sent anywhere for
+// holplaces.js, a 0.05 degree grid made from Natural Earth borders, so the location isn't sent anywhere for
 // this. The holidays come from holidays/holidays.json in the public repo (made by tools/gen_holidays.js from
 // date-holidays). Everyone downloads the same whole file, about once a month, so the request says nothing
 // about where you are. The watch gets only the next few dates, and keeps them while the phone is away.
-var grid = require('./holgrid');
+var places = require('./holplaces');
 var URL = 'https://raw.githubusercontent.com/882352340891237/last-light/main/holidays/holidays.json';
 var MAX = 20;
+var REACH = 10;   // cells (half a degree) to look around a coast or a spot the grid leaves blank
 
-var cells = null;   // decoded grid: one code index per cell
-function decode() {
-  var raw = atob(grid.rows), out = new Uint16Array(grid.w * grid.h), p = 0, i = 0;
-  function varint() { var n = 0, sh = 0, b; do { b = raw.charCodeAt(i++); n |= (b & 127) << sh; sh += 7; } while (b & 128); return n; }
-  while (p < out.length && i < raw.length) { var run = varint(), v = varint(); for (var k = 0; k < run; k++) out[p++] = v; }
+// The code indexes of the rows from `top` to `bottom`, decoded from the run-length cells. The whole grid
+// would be 26 million cells, so only the few rows around the watch are kept.
+function rowsAround(top, bottom, width) {
+  var raw = atob(places.cells), out = new Uint16Array((bottom - top + 1) * width);
+  var from = top * width, to = (bottom + 1) * width, cell = 0, i = 0;
+  function varint() { var n = 0, shift = 0, b; do { b = raw.charCodeAt(i++); n += (b & 127) * Math.pow(2, shift); shift += 7; } while (b & 128); return n; }
+  while (cell < to && i < raw.length) {
+    var run = varint(), code = varint(), a = Math.max(cell, from), b = Math.min(cell + run, to);
+    for (var k = a; k < b; k++) out[k - from] = code;
+    cell += run;
+  }
   return out;
 }
-// "GB-SCT", "CL" or "" for the sea; a coast cell missed by the grid looks up to 2 cells around it
+// "GB-SCT", "CL", or "" far out at sea: the cell the watch is in, or else the nearest land within half a degree
 function placeOf(lat, lon) {
-  if (!cells) cells = decode();
-  var r0 = Math.floor((90 - lat) * 2), c0 = Math.floor((lon + 180) * 2);
-  for (var d = 0; d <= 2; d++) {
-    for (var dr = -d; dr <= d; dr++) for (var dc = -d; dc <= d; dc++) {
-      if (Math.max(Math.abs(dr), Math.abs(dc)) !== d) continue;
-      var r = r0 + dr, c = ((c0 + dc) % grid.w + grid.w) % grid.w;
-      if (r < 0 || r >= grid.h) continue;
-      var v = cells[r * grid.w + c];
-      if (v) return grid.codes[v];
-    }
+  var per = places.cellsPerDegree, width = 360 * per, height = 180 * per;
+  var row = Math.min(height - 1, Math.max(0, Math.floor((90 - lat) * per))), col = Math.floor((lon + 180) * per);
+  var top = Math.max(0, row - REACH), bottom = Math.min(height - 1, row + REACH);
+  var cells = rowsAround(top, bottom, width), east = Math.cos(lat * Math.PI / 180), best = 0, bestDist = Infinity;
+  function at(r, c) { return cells[(r - top) * width + ((c % width) + width) % width]; }
+  if (at(row, col)) return places.codes[at(row, col)];
+  for (var r = top; r <= bottom; r++) for (var c = col - REACH; c <= col + REACH; c++) {
+    var dr = r - row, dc = (c - col) * east, dist = dr * dr + dc * dc, v = at(r, c);
+    if (v && dist < bestDist && dist <= REACH * REACH) { best = v; bestDist = dist; }
   }
-  return '';
+  return places.codes[best];
 }
 function valid(d) { return d && d.v === 1 && d.c && typeof d.c === 'object' && d.c.GB && Array.isArray(d.c.GB.n); }
 function cached() {
