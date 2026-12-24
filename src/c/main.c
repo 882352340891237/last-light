@@ -147,7 +147,7 @@ typedef struct {
   int32_t rate_pct_per_day_x10;            // last good estimate
 } BatLog;
 
-enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_WX_OLD = 6 /* whole degrees */, K_TIDE_CM = 7, K_SETLEN = 8, K_EXTRA = 9, K_CLOCKS = 10, K_WX = 11, K_HOLS = 12, K_CASIO_N = 19, K_CASIO0 = 20, K_LAUNCH = 30 };
+enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_WX_OLD = 6 /* whole degrees */, K_TIDE_CM = 7, K_SETLEN = 8, K_EXTRA = 9, K_CLOCKS = 10, K_WX = 11, K_HOLS = 12, K_PLUGS = 13, K_CASIO_N = 19, K_CASIO0 = 20, K_LAUNCH = 30 };
 // bytes of Settings that hold settings (the last field's end, not the padded size); update with each new field
 #define SETTINGS_LEN ((int)(offsetof(Settings, seasons) + 1))
 #define DATA_VERSION 1
@@ -789,6 +789,22 @@ void hol_set(const uint8_t *b, int len) {   // the HOLS message: from, until (u3
     s_hol.n = n;
   }
   persist_write_data(K_HOLS, &s_hol, sizeof s_hol);
+}
+// Readings from Pebble plugins (and the user's Pebble favourites), as the phone sends them: item ids from
+// IT_PLUGIN up are picked in settings like any other item; the phone keeps which plugin each one means.
+#define IT_PLUGIN 200
+#define IT_PLUGIN_END 245
+#define PLUG_N 12
+typedef struct { uint8_t id; char lab[6]; char txt[12]; } PlugReading;
+static PlugReading s_plug[PLUG_N];
+static void plug_set(const uint8_t *b, int len) {   // n x 19 bytes: id, label (5 bytes), text (11 bytes), 0s
+  memset(s_plug, 0, sizeof s_plug);
+  for (int k = 0; k < PLUG_N && (k + 1) * 19 <= len; k++) {
+    const uint8_t *e = b + k * 19;
+    s_plug[k].id = e[0];
+    memcpy(s_plug[k].lab, e + 1, 5); memcpy(s_plug[k].txt, e + 6, 11);
+  }
+  persist_write_data(K_PLUGS, s_plug, sizeof s_plug);
 }
 // Which holiday falls on this day: 0 none, else its short name. Day of the year is enough for the fixed ones.
 static const char *holiday_on(int y, int mon, int d) {
@@ -1830,7 +1846,10 @@ enum { IT_NONE, IT_BATT, IT_BATT_LEFT, IT_PHONE, IT_PHONE_LEFT, IT_BT, IT_HEART,
        IT_TIDENOW, IT_SEATEMP, IT_WAVES, IT_RAININ, IT_PRESS, IT_HUM, IT_DEW, IT_AQI,
        // dates
        IT_COUNTDOWN, IT_HOLIDAY,
+       // the watch's own alarms
+       IT_ALARM,
        IT_N };
+static bool is_item(int id) { return id < IT_N || (id >= IT_PLUGIN && id < IT_PLUGIN_END); }
 // drawn before the text: an icon, a small label (lab: UV, ALT, NOON...), a battery; or no text; or red text alone; or text alone
 enum { K_ICON, K_LABEL, K_WATCH, K_PHONE, K_ICON_ONLY, K_RED, K_TEXT };
 typedef struct { int8_t icon; uint8_t kind; uint8_t icol; char txt[12]; const char *lab; } RowItem;
@@ -2014,7 +2033,26 @@ static bool item_get(int id, RowItem *it) {
       if (s_set.cd_date) days_until(b, n, day_noon(s_set.cd_date / 10000, s_set.cd_date / 100 % 100, s_set.cd_date % 100)); else strcpy(b, "--");
       break;
     case IT_HOLIDAY: { time_t w = 0; it->kind = K_LABEL; it->lab = next_holiday(&w); if (!it->lab) it->lab = "HOL"; days_until(b, n, w); break; }
-    default: return false;
+    default:
+      if (id >= IT_PLUGIN && id < IT_PLUGIN_END) {   // a plugin's reading: its label and text, or dashes until the phone sends one
+        it->kind = K_LABEL; it->lab = "PLUG"; strcpy(b, "--");
+        for (int k = 0; k < PLUG_N; k++) if (s_plug[k].id == id) {
+          if (s_plug[k].lab[0]) it->lab = s_plug[k].lab;
+          if (s_plug[k].txt[0]) snprintf(b, n, "%s", s_plug[k].txt);
+        }
+        break;
+      }
+      return false;
+    case IT_ALARM: {   // the next alarm set in the watch's Alarms app: its time, with the day when it's not within a day
+      time_t at = 0, now = time(NULL);
+      it->kind = K_LABEL; it->lab = "ALARM";
+      if (!alarm_service_peek_next(&at)) { strcpy(b, "off"); break; }
+      struct tm *lt = localtime(&at);
+      int m = lt->tm_hour * 60 + lt->tm_min, wd = lt->tm_wday;
+      if (at - now < 86400) fmt_minday(b, n, m);
+      else { char t[8]; fmt_minday(t, sizeof t, m); snprintf(b, n, "%s %s", DAYS[wd], t[0] == ' ' ? t + 1 : t); }
+      break;
+    }
   }
   it->icon = icon;
   return true;
@@ -3463,6 +3501,7 @@ static void load_state(void) {
   if (persist_exists(K_WX_OLD)) persist_delete(K_WX_OLD);
   if (persist_get_size(K_WX) == (int)sizeof s_wx) persist_read_data(K_WX, &s_wx, sizeof s_wx);
   if (persist_get_size(K_HOLS) == (int)sizeof s_hol) persist_read_data(K_HOLS, &s_hol, sizeof s_hol);
+  if (persist_get_size(K_PLUGS) == (int)sizeof s_plug) persist_read_data(K_PLUGS, s_plug, sizeof s_plug);
   sanitise_settings();
   sanitise_weather();
   if (s_data.ntide > 28) s_data.ntide = 0;
@@ -3791,7 +3830,7 @@ static void sanitise_settings(void) {
 #define CLAMP(field, lo, hi) s_set.field = clampi(s_set.field, lo, hi, DEFAULT_SETTINGS.field);
   CLAMP(compass, 0, 1)
   CLAMP(app_quit, 0, 240)
-  for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) if (s_set.custom[i][j] >= IT_N) s_set.custom[i][j] = IT_NONE;
+  for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) if (!is_item(s_set.custom[i][j])) s_set.custom[i][j] = IT_NONE;
   app_quit_kick();
   CLAMP(compass_secs, 5, 30)
   CLAMP(map_style, 0, 3)   // 2 atlas, 3 height colours
@@ -3818,7 +3857,7 @@ static void sanitise_settings(void) {
   if (!(s_set.date_l < DP_N || (s_set.date_l > DATE_ITEM && s_set.date_l < DATE_ITEM + IT_N))) s_set.date_l = DEFAULT_SETTINGS.date_l;
   if (!(s_set.date_r < DP_N || (s_set.date_r > DATE_ITEM && s_set.date_r < DATE_ITEM + IT_N))) s_set.date_r = DEFAULT_SETTINGS.date_r;
   CLAMP(big_map, 0, 3)
-  for (int i = 0; i < 8; i++) if (s_set.map_items[i] >= IT_N) s_set.map_items[i] = IT_NONE;
+  for (int i = 0; i < 8; i++) if (!is_item(s_set.map_items[i])) s_set.map_items[i] = IT_NONE;
   CLAMP(pop_order, 0, 5) CLAMP(pop_style, 0, 2) CLAMP(pop_join, 0, 1)
   CLAMP(pop_box, 0, 2)
   if (s_set.pop_join) { s_set.pop_box = 2; s_set.pop_join = 0; }   // the old Join switch (saved on the watch) is now Box size: Joined
@@ -3900,6 +3939,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   if ((t = dict_find(it, MESSAGE_KEY_OCEAN)) && t->length == 3) { memcpy(s_set.ocean, t->value->data, 3); settings = true; }
   if ((t = dict_find(it, MESSAGE_KEY_MAP_ITEMS)) && t->length == 8) { memcpy(s_set.map_items, t->value->data, 8); settings = true; }
   if ((t = dict_find(it, MESSAGE_KEY_HOLS)) && t->type == TUPLE_BYTE_ARRAY) { hol_set(t->value->data, t->length); layer_mark_dirty(s_canvas); }
+  if ((t = dict_find(it, MESSAGE_KEY_PLUGS)) && t->type == TUPLE_BYTE_ARRAY) { plug_set(t->value->data, t->length); layer_mark_dirty(s_canvas); }
   if ((t = dict_find(it, MESSAGE_KEY_CD_NAME)) && t->type == TUPLE_CSTRING) { strncpy(s_set.cd_name, t->value->cstring, sizeof s_set.cd_name - 1); s_set.cd_name[sizeof s_set.cd_name - 1] = 0; settings = true; }
   if (dict_find(it, MESSAGE_KEY_RESET)) {   // 'reset everything to defaults' on the settings page
     s_set = DEFAULT_SETTINGS;   // the phone sends the second time zone again right after

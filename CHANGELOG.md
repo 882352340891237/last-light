@@ -2,11 +2,11 @@
 
 Each stage below is a commit in this repository's history. Two earlier snapshots can also be browsed as branches: `stage-1-design` (the drafts, including the Casio-style layout) and `stage-2-v0.1.0-terminator` (the first build). `main` is the latest version.
 
-Versions 0.5.1, 0.5.4, 0.8.9, 0.8.10, 0.8.14, 0.8.15 and 0.8.16 went to the Pebble store. The ones between them were test builds.
+Versions 0.5.1, 0.5.4, 0.8.9, 0.8.10, 0.8.14 and 0.8.15 went to the Pebble store. The ones between them were test builds.
 
 ## v0.8.16 (24 December 2026)
 
-Store release for both the watchface and the app version: the map follows the seasons, and the calendars mark public holidays for where you are.
+Test build (not in the store; its changes go out with the next version): the map follows the seasons, and the calendars mark public holidays for where you are.
 
 Details in this version:
 
@@ -16,6 +16,16 @@ Details in this version:
 - **Public holidays:** the calendar week rows and the full calendar mark public holidays in red, for your country and region (found on the phone from your location), every day of holidays that last several days included. The "Next holiday" item uses the same list. The list comes from a file in this repository, the same for everyone, fetched about once a month. Setting: Public holidays (for where you are, for a country code you type, or none).
 
 ## Next version
+
+Row items and pop-ups:
+
+- **Readings from other Pebble plugins** (Pebble app 2.0 and later): any reading an installed plugin offers as text or a number, such as weather from a weather plugin. Also "Favourite 1" to "Favourite 5": the readings picked in the Pebble app under Settings > Plugins > Complications. A plugin that needs a permission shows PERM until it's allowed.
+- **Next alarm:** the next alarm set in the watch's Alarms app, with the day when it's more than a day away, or "off".
+
+Holidays and tides:
+
+- New Zealand: South Canterbury and Buller keep their own anniversary days, and Omarama and Kurow keep Otago's.
+- Tide times from the Open-Meteo model (where there's no official station nearby) are 30 minutes later, to match official tables on open coasts.
 
 Settings page:
 
