@@ -24,7 +24,7 @@ const SHORT = [   // common names first; anything else is shortened by rule
   [/^memorial day$/i, 'MEMORIAL'], [/^king.?s birthday$|^queen.?s birthday$/i, 'KINGS BD'], [/^anzac day$/i, 'ANZAC'],
   [/^waitangi day$/i, 'WAITANGI'], [/^australia day$/i, 'AUS DAY'], [/^canada day$/i, 'CANADA'],
   [/^early may bank holiday$/i, 'MAY BANK'], [/^spring bank holiday$/i, 'SPR BANK'], [/^summer bank holiday$/i, 'SUM BANK'],
-  [/^matariki$/i, 'MATARIKI'], [/^thanksgiving 2/i, 'THANKS 2'], [/^day after new year/i, 'NEW YR 2'], [/^january 2nd$/i, 'NEW YR 2'], [/^day of the dead$/i, 'DEAD'], [/^eid al.?fitr|end of ramadan/i, 'EID FITR'],
+  [/^matariki$/i, 'MATARIKI'], [/^provincial anniversary/i, 'ANNIVERS'], [/^thanksgiving 2/i, 'THANKS 2'], [/^day after new year/i, 'NEW YR 2'], [/^january 2nd$/i, 'NEW YR 2'], [/^day of the dead$/i, 'DEAD'], [/^eid al.?fitr|end of ramadan/i, 'EID FITR'],
   [/^eid al.?adha|feast of the sacrifice/i, 'EID ADHA'], [/^diwali|deepavali/i, 'DIWALI'], [/^chinese new year|lunar new year|spring festival/i, 'LUNAR NY'],
 ];
 const DROP = /\b(day|of|the|holiday|national|feast|festival|and|de|del|la|el)\b|['’.,]/gi;
@@ -38,15 +38,26 @@ function short(name) {
 }
 function days(hd) {
   const out = new Map();   // yyyymmdd -> name; the first holiday of a day wins
-  for (let y = y0; y <= y1; y++) {
+  for (let y = y0 - 1; y <= y1; y++) {   // a year early too: a holiday can start in December and run into January
     for (const h of hd.getHolidays(y, 'en') || []) {
       if (!KEEP_TYPES[h.type]) continue;
-      const k = h.date.slice(0, 10).replace(/-/g, '');
-      if (!out.has(k)) out.set(k, short(h.name));
+      // Eid, Lunar New Year and others last several days: list each one. Ignore the odd hour from daylight
+      // saving and the part day before a holiday that starts at midday.
+      const len = Math.max(1, Math.round((h.end - h.start - 6 * 3600000) / 86400000));
+      const [yy, mm, dd] = h.date.slice(0, 10).split('-').map(Number);
+      for (let i = 0; i < len; i++) {
+        const d = new Date(Date.UTC(yy, mm - 1, dd + i));
+        if (d.getUTCFullYear() < y0 || d.getUTCFullYear() > y1) continue;
+        const k = d.toISOString().slice(0, 10).replace(/-/g, '');
+        if (!out.has(k)) out.set(k, short(h.name));
+      }
     }
   }
   return out;
 }
+// Parts of a region that keep another day, as the place grid (holplaces.js) marks them: South Canterbury
+// keeps its own show day, and Buller keeps Nelson's anniversary, not Westland's.
+const REGION_PARTS = { 'NZ-CAN': 'TIMARU', 'NZ-WTC': 'BULLER' };
 const all = new Holidays();
 const countries = all.getCountries('en');
 const res = { v: 1, y0, y1, made: new Date().toISOString().slice(0, 10), c: {} };
@@ -56,11 +67,15 @@ for (const cc of Object.keys(countries).sort()) {
   const entry = { n: [...nat].sort().map(([k, s]) => k + ' ' + s) };
   const states = all.getStates(cc, 'en') || {};
   const r = {};
-  for (const st of Object.keys(states)) {
-    const reg = days(new Holidays(cc, st));
+  function addRegion(key, reg) {
     const add = [...reg].filter(([k]) => !nat.has(k)).sort().map(([k, s]) => k + ' ' + s);
     const del = [...nat.keys()].filter(k => !reg.has(k)).sort();
-    if (add.length || del.length) r[st] = del.length ? { add, del } : { add };
+    if (add.length || del.length) r[key] = del.length ? { add, del } : { add };
+  }
+  for (const st of Object.keys(states)) {
+    addRegion(st, days(new Holidays(cc, st)));
+    const part = REGION_PARTS[cc + '-' + st];
+    if (part) addRegion(st + '-' + part, days(new Holidays(cc, st, part)));
   }
   if (Object.keys(r).length) entry.r = r;
   res.c[cc] = entry;

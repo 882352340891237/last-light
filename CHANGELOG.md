@@ -2,7 +2,18 @@
 
 Each stage below is a commit in this repository's history. Two earlier snapshots can also be browsed as branches: `stage-1-design` (the drafts, including the Casio-style layout) and `stage-2-v0.1.0-terminator` (the first build). `main` is the latest version.
 
-Versions 0.5.1, 0.5.4, 0.8.9, 0.8.10, 0.8.14 and 0.8.15 went to the Pebble store. The ones between them were test builds.
+Versions 0.5.1, 0.5.4, 0.8.9, 0.8.10, 0.8.14, 0.8.15 and 0.8.16 went to the Pebble store. The ones between them were test builds.
+
+## v0.8.16 (24 December 2026)
+
+Store release for both the watchface and the app version: the map follows the seasons, and the calendars mark public holidays for where you are.
+
+Details in this version:
+
+- **Seasons on the map:** sea ice freezes and thaws by month (pale blue), grass and fields go brown in the dry season, broadleaf forests turn olive-brown in autumn, and land that is dry all year (inland Australia, the Kalahari, the western US) stays brown. High mountains such as the Alps and the Himalayas keep a little white all year. Everything changes a pixel at a time over weeks, not once a month. From ERA5 and NOAA satellite records, compared month by month with NASA satellite pictures. Setting: Seasons (on).
+- **Snow:** closer to satellite pictures: a ragged snow line that moves a little each day, and snowy forest shows some of its trees.
+- **City lights** come on one by one through dusk and go off through dawn, so places far north show lights on summer nights too.
+- **Public holidays:** the calendar week rows and the full calendar mark public holidays in red, for your country and region (found on the phone from your location), every day of holidays that last several days included. The "Next holiday" item uses the same list. The list comes from a file in this repository, the same for everyone, fetched about once a month. Setting: Public holidays (for where you are, for a country code you type, or none).
 
 ## Next version
 
