@@ -29,9 +29,11 @@ Holidays and tides:
 
 Settings page:
 
+- New layout. "On the face, top to bottom" lists the map, the time and every row in the order the watch shows them. Drag one to move it, or tap it to change what it shows. Rows are added, removed and filled with your own items in the same list, and the map's pop-ups and the items beside it are under Map.
+- The watch picture, the presets, undo and "..." always stay at the top, so the setting that turned the small watch off is gone.
 - Changes show on the watch as you make them, with no Save. This needs a Pebble app that lets settings pages do it (new in December 2026). On an older one the Save button stays.
-- Undo and redo, beside the Save or Done button, for everything done since the page was opened.
-- Backup codes: "Back up or restore" at the end of the page gives a short text that holds all four presets and the shared settings. Paste it back on any phone. Saved places and typed coordinates are left out.
+- Undo and redo, for everything done since the page was opened.
+- Backup codes, under "...": a short text that holds all four presets and the shared settings. Paste it back on any phone. Saved places and typed coordinates are left out. Reset to defaults is there too.
 - While the page is open and live, the preset schedule waits. It is checked when you leave the page.
 
 ## v0.8.15 (24 December 2026)
