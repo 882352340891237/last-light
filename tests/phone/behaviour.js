@@ -1,0 +1,115 @@
+// What the phone script must do, one rule at a time. Run by run.js.
+'use strict';
+const assert = require('assert');
+const path = require('path');
+const { startPhone, SOURCE } = require('./fake_phone');
+const { plugin, pageAnswer } = require('./scenarios');
+
+function placeSentFor(latitude, longitude) {   // where the watch is told it is, with this typed on the settings page
+  const phone = startPhone({ position: [10, 20], store: { 'clay-settings': JSON.stringify({ LOC_MODE: '1', LOC_LAT: latitude, LOC_LON: longitude }) } });
+  return [phone.last('LAT') / 1e4, phone.last('LON') / 1e4];
+}
+
+module.exports = {
+  'typed coordinates': function () {
+    assert.deepStrictEqual(placeSentFor('-51.69', '-57.85'), [-51.69, -57.85]);
+    assert.deepStrictEqual(placeSentFor('51,48', '-0,01'), [51.48, -0.01]);          // decimal comma
+    assert.deepStrictEqual(placeSentFor('51.48 N', '0.01 W'), [51.48, -0.01]);
+    assert.deepStrictEqual(placeSentFor('51.69\u00b0 S', '57.85\u00b0w'), [-51.69, -57.85]);
+    assert.deepStrictEqual(placeSentFor('\u221251.69', '57'), [-51.69, 57]);         // a real minus sign
+    [['', ''], ['51 28 40', '0'], ['91', '0'], ['12', '181'], ['here', '1']].forEach(function (v) {
+      assert.deepStrictEqual(placeSentFor(v[0], v[1]), [10, 20], v.join('/'));       // can't be read: the phone's own location
+    });
+  },
+  'hourly temperatures keep whole degrees F': function () {
+    const app = plugin(), phone = startPhone({ position: [10, 20], pebble: app.pebble }), fahrenheit = [];
+    for (let i = 0; i < 48; i++) fahrenheit.push(i * 3 - 20);               // -20 to 121 F
+    phone.run(() => app.subscribed.weather[0].onData({ instances: [{ properties: { hourly_temperature: { series: { start: 1797897600, stepSec: 3600, numericValue: { unit: '\u00b0F', values: fahrenheit } } } } }] }));
+    const bytes = phone.last('WX_HOURLY');
+    fahrenheit.forEach((want, i) => { const halfDegrees = bytes[4 + i] << 24 >> 24; assert.strictEqual(Math.round((halfDegrees * 9 + 320) / 10), want); });
+  },
+  'first start with no location, internet or plugin': function () {
+    const phone = startPhone({ position: null });
+    phone.advance(5);
+    assert.strictEqual(phone.last('LAT'), undefined);
+    assert.ok(phone.last('CUSTOM') && phone.last('WORLD').length === 6 * 28);
+    assert.strictEqual(phone.last('PHONE_BAT'), -1);
+  },
+  'location allowed a minute after the first start': function () {
+    const phone = startPhone({ position: null });
+    phone.position = [51.48, -0.01];
+    phone.advance(61);
+    assert.strictEqual(phone.last('LAT'), 514800);
+  },
+  'a scheduled preset without a newer setting gets its default': function () {
+    const page = { PRESET_ACTIVE: '1', SCHED_ON: true, R1_WHEN: '1', R1_PRESET: '2', BOX_COL: '4', ROW1: '3' };
+    const phone = startPhone({ position: null, store: { 'clay-settings': JSON.stringify(page), 'll-presets': JSON.stringify({ active: 1, snaps: { 2: { ROW1: '5' } } }) } });
+    assert.strictEqual(phone.last('ROW1'), 5);
+    assert.strictEqual(phone.last('BOX_COL'), 0);
+  },
+  'preset schedule goes back when a rule ends': function () {
+    const page = { ROW1: '1', PRESET_ACTIVE: '1', SCHED_ON: true, R1_WHEN: '2', R1_PRESET: '2', R1_FROM: '08:30', R1_TO: '17:00' };
+    const phone = startPhone({ position: null, now: Date.UTC(2027, 0, 6, 7), store: { 'clay-settings': JSON.stringify(page) } });
+    const at = (hour, preset) => { phone.advance((Date.UTC(2027, 0, 6, hour, 1) - phone.now) / 1000); assert.strictEqual(phone.settings().PRESET_ACTIVE, preset, hour + ':01'); };
+    const save = (changes) => phone.fire('webviewclosed', { response: pageAnswer(Object.assign(phone.settings(), changes)) });
+    at(7, '1'); at(9, '2'); at(16, '2'); at(17, '1'); at(20, '1');
+    assert.strictEqual(phone.settings().ROW1, '1');
+    at(24 + 9, '2');
+    save({ PRESET_ACTIVE: '3' });                                           // picked by hand during the rule: stays
+    at(24 + 12, '3'); at(24 + 18, '3');
+    at(48 + 9, '2'); save({ SCHED_ON: false }); at(48 + 18, '2');           // schedule turned off: nothing moves
+  },
+  'live settings: only what changed is sent, and a watch out of reach gets it later': function () {
+    const phone = startPhone({ position: null, store: { 'clay-settings': JSON.stringify({ PRESET_ACTIVE: '1', ROW1: '1', ROW2: '2' }) } });
+    const change = (values) => phone.askPage({ type: 'settings', response: pageAnswer(values) });
+    phone.advance(5);
+    assert.ok(phone.askPage({ type: 'open' }).ok);
+    let before = phone.messages().length;
+    assert.ok(change({ PRESET_ACTIVE: '1', ROW1: '3', ROW2: '2' }).ok);
+    assert.deepStrictEqual(phone.messages().slice(before), [{ ROW1: 3 }]);
+    assert.ok(phone.log.includes('page {"type":"watch","ok":true}'));
+    assert.strictEqual(phone.settings().ROW1, '3');
+    phone.watchAway = true;
+    change({ PRESET_ACTIVE: '1', ROW1: '4', ROW2: '2' });
+    phone.advance(10);                                                      // it tries again a few times, then gives up
+    assert.ok(phone.log.includes('page {"type":"watch","ok":false}'));
+    phone.watchAway = false;
+    before = phone.messages().length;
+    phone.askPage({ type: 'open' });                                        // the page's next sign of life
+    assert.deepStrictEqual(phone.messages().slice(before), [{ ROW1: 4 }]);
+    assert.ok(phone.askPage({ type: 'settings', response: 'not json' }).error);
+    assert.strictEqual(phone.settings().ROW1, '4');
+  },
+  'the schedule waits while the settings page is open': function () {
+    const phone = startPhone({ position: null, store: { 'clay-settings': JSON.stringify({ PRESET_ACTIVE: '1' }) } });
+    phone.askPage({ type: 'settings', response: pageAnswer({ PRESET_ACTIVE: '1', SCHED_ON: true, R1_WHEN: '1', R1_PRESET: '2' }) });
+    assert.strictEqual(phone.settings().PRESET_ACTIVE, '1');
+    phone.askPage({ type: 'closed' });
+    assert.strictEqual(phone.settings().PRESET_ACTIVE, '2');
+  },
+  'backup codes': function () {
+    var backup = require(path.join(SOURCE, 'backup')), codec = backup.makeCodec(backup.table), first = {}, setup, code, i;
+    // The table gives old codes their meaning: if this fails, put the table back as it was.
+    assert.strictEqual(require('crypto').createHash('sha256').update(JSON.stringify(backup.table)).digest('hex').slice(0, 16), '5b6dc6534634b7da');
+    backup.table.forEach(function (pair) { first[pair[0]] = pair[1]; });
+    first.ROW1 = '9'; first.CLOUDS = true; first.NEW_SETTING = '5';
+    setup = { active: 2, shared: { PRESET_NAME1: 'Caf\u00e9 \u4e16' }, presets: { 1: first, 3: { ROW1: '2', NEW_SETTING: '5' } } };
+    code = codec.encode(setup);
+    [code, 'Mine:\n' + code.slice(0, 20) + '\n  ' + code.slice(20) + '\n'].forEach(function (text) {
+      var back = codec.decode(text);
+      assert.strictEqual(back.active, 2);
+      assert.strictEqual(back.shared.PRESET_NAME1, 'Caf\u00e9 \u4e16');
+      assert.strictEqual(back.presets[1].ROW1, '9');
+      assert.strictEqual(+back.presets[1].CLOUDS, 1);
+      assert.strictEqual(back.presets[1].NEW_SETTING, '5');
+      assert.strictEqual(back.presets[3].ROW1, '2');
+      assert.strictEqual(back.presets[2], undefined);
+    });
+    setup.plugins = { 200: 'Home: Temperature' };   // plugin readings are named, because ids differ between phones
+    assert.strictEqual(codec.decode(codec.encode(setup)).plugins[200], 'Home: Temperature');
+    for (i = 0; i < code.length; i++) assert.strictEqual(codec.decode(code.slice(0, i)), null);   // cut off anywhere
+    assert.strictEqual(codec.decode(code.replace(/.{5}$/, function (end) { return (end.charAt(0) === 'A' ? 'B' : 'A') + end.slice(1); })), null);
+    // A code from the first version must always come back the same.
+    assert.strictEqual(codec.decode('LL1-eyJhIjoxLCJzIjp7fSwicCI6W3siNCI6IjkifSwwLDAsMF19xzyw').presets[1].ROW1, '9');
+  }
+};
