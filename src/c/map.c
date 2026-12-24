@@ -25,6 +25,9 @@ static uint8_t s_snow[(NPIX + 7) / 8];
 static uint8_t s_season[(NPIX + 7) / 8];   // off season today: sea ice at sea, brown if open land, autumn colours if forest
 static uint8_t s_inside[(NPIX + 7) / 8];
 static int s_snow_doy = -1;
+#ifdef SETTINGS_PREVIEW
+int g_preview_doy = -1;   // set by the settings page, so its sample moment (22 Dec) shows today's snow and seasons
+#endif
 static uint8_t s_colours[COLOUR_TABLE];
 static uint8_t s_city_on[(260 + 7) / 8];     // city lights switched on (see city_switch)
 static uint8_t s_cloud[CLOUD_W * CLOUD_H];
@@ -240,7 +243,11 @@ static void city_switch(int32_t sd, int32_t cd, int32_t slon_e4) {
 
 void map_update(time_t now, const AstroState *a) {
   struct tm *lt = localtime(&now);
-  if ((s_opt.snow || s_opt.seasons) && lt->tm_yday != s_snow_doy) build_snow(lt->tm_yday);
+  int doy = lt->tm_yday;
+#ifdef SETTINGS_PREVIEW
+  if (g_preview_doy >= 0 && g_preview_doy < 366) doy = g_preview_doy;
+#endif
+  if ((s_opt.snow || s_opt.seasons) && doy != s_snow_doy) build_snow(doy);
   ResHandle h = map_res();
   int32_t ad = ang_e4((int32_t)(a->sun_dec * 10000));
   int32_t sd = sin_lookup(ad), cd = cos_lookup(ad);

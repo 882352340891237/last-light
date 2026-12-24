@@ -44,18 +44,13 @@ void graphics_fill_rect(GContext *c, GRect r, uint16_t rad, GCornerMask m) {   /
 }
 void graphics_draw_line(GContext *c, GPoint a, GPoint b) { for (int x = a.x; x <= b.x; x++) FB[a.y][x] = s_stroke; }
 
-// Resources, trimmed by build.py. In the map files the month-by-month snow table is cut down to the pixels
-// that are snowy on the sample day; reads of it are filled in as "always snow".
+// Resources, from build.py. The map files are whole, so the page can show the snow and seasons of today's
+// date (DOY in the settings line) on the sample moment's map.
 ResHandle resource_get_handle(uint32_t id) { return (ResHandle)(uintptr_t)id; }
 size_t resource_size(ResHandle h) { return RES[(uintptr_t)h].n; }
 size_t resource_load_byte_range(ResHandle h, uint32_t o, uint8_t *b, size_t n) {
   int id = (int)(uintptr_t)h;
   const uint8_t *p = RES[id].p;
-  size_t base = 6 + 3 * MAP_W * MAP_H;
-  if ((id == RESOURCE_ID_MAP_EQ || id == RESOURCE_ID_MAP_RB) && o >= base) {
-    for (size_t i = 0; i < n; i++) { size_t k = (o - base + i) / 14, j = (o - base + i) % 14; b[i] = j < 2 ? p[base + 2 * k + j] : 16; }
-    return n;
-  }
   if (o >= RES[id].n) return 0;
   if (o + n > RES[id].n) n = RES[id].n - o;
   memcpy(b, p + o, n);
@@ -105,6 +100,7 @@ int h_npops;
 OUT("pops") uint8_t *pops_ptr(void) { return h_pops[0]; }
 OUT("npops") int npops(void) { return h_npops; }
 
+extern int g_preview_doy;
 static void settings_in(void) {
   static bool ready;
   if (!ready) { ready = true; gfx_init(); g_icon_hook = icon3d_hook; map_init(); }
@@ -113,6 +109,7 @@ static void settings_in(void) {
     char *e = strchr(p, '=');
     if (!e) continue;
     *e++ = 0;
+    if (!strcmp(p, "DOY")) { g_preview_doy = atoi(e); continue; }   // today's day of the year, from the page: the sample map shows this season
     uint32_t k = 0;
     for (size_t i = 0; i < sizeof KEYS / sizeof *KEYS; i++) if (!strcmp(KEYS[i].n, p)) k = *KEYS[i].k;
     if (!k) continue;

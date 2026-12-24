@@ -48,18 +48,12 @@ open(tmp + '/main_h.c', 'w').write('#line 1 "src/c/main.c"\n' + m)
 
 # ---- resources
 def res(n): return open('resources/data/%s.bin' % n, 'rb').read()
-def small_map(n):   # the snow table: only the pixels with snow on the sample day (build_snow() in map.c)
-    d = res(n); w, h, ns = struct.unpack_from('<3H', d); base = 6 + 3 * w * h
-    x = ((355 - 15) * 25600) // 3044; m0 = (x >> 8) % 12; f = x & 255; out = b''; k = 0
-    for i in range(ns):
-        e = d[base + 14 * i: base + 14 * i + 14]
-        if (e[2 + m0] * (256 - f) + e[2 + (m0 + 1) % 12] * f) * 100 >= 35 * 16 * 256: out += e[:2]; k += 1
-    return struct.pack('<3H', w, h, k) + d[6:base] + out
 def small_icons():   # without the compass plates (the last icons), which the preview never shows
     d = res('icons'); n = d[0]; hd = [struct.unpack_from('<BBH', d, 1 + 4 * i) for i in range(n)]
     plate = int(re.search(r'#define IC_PLATE (\d+)', open('src/c/gen_layout.h').read()).group(1))
     return d[:1 + 4 * n + hd[plate][2]]
-names = {'fonts': res('fonts'), 'icons': small_icons(), 'icons3d': res('icons3d'), 'map_eq': small_map('map_eq'), 'map_rb': small_map('map_rb'),
+names = {'fonts': res('fonts'), 'icons': small_icons(), 'icons3d': res('icons3d'), 'map_eq': res('map_eq'), 'map_rb': res('map_rb'),   # whole: every month's snow and seasons, for today's date on the page
+
          'colours': res('colours'), 'cities_eq': res('cities_eq'), 'cities_rb': res('cities_rb')}
 r = ''.join('static const uint8_t R_%s[] = {%s};\n' % (k, ','.join(map(str, v))) for k, v in names.items())
 r += 'static const struct { const uint8_t *p; size_t n; } RES[] = {{0, 0}, %s};\n' % ', '.join('[RESOURCE_ID_%s] = {R_%s, sizeof R_%s}' % (k.upper(), k, k) for k in names)
@@ -71,7 +65,7 @@ def cc(stubs):
     env = dict(os.environ, ZIG_GLOBAL_CACHE_DIR=tempfile.gettempdir() + '/zig-cache')
     return subprocess.run([sys.executable, '-m', 'ziglang', 'cc', '-target', 'wasm32-wasi', '-mexec-model=reactor', '-Oz', '-flto', '-s', '-w', '-std=gnu11',
         '-fno-strict-aliasing', '-DPBL_PLATFORM_EMERY', '-DPBL_COLOR', '-DPBL_RECT', '-DPBL_HEALTH', '-DPBL_COMPASS', '-DPBL_DISPLAY_WIDTH=200',
-        '-DPBL_DISPLAY_HEIGHT=228', '-I' + inc, '-I' + tmp, '-Isrc/c', '-include', inc + '/pre.h', '-Dtime=h_time', '-Dlocaltime=h_localtime', '-Dmktime=h_mktime',
+        '-DPBL_DISPLAY_HEIGHT=228', '-DSETTINGS_PREVIEW', '-I' + inc, '-I' + tmp, '-Isrc/c', '-include', inc + '/pre.h', '-Dtime=h_time', '-Dlocaltime=h_localtime', '-Dmktime=h_mktime',
         '-Wl,--gc-sections', 'src/c/gfx.c', 'src/c/map.c', 'src/c/astro.c', 'tools/preview/preview.c', tmp + '/stubs.c', '-o', tmp + '/p.wasm'],
         env=env, stderr=subprocess.PIPE, text=True)
 STUBS = '''accel_tap_service_subscribe accel_tap_service_unsubscribe app_timer_cancel layer_mark_dirty light_enable persist_delete touch_service_subscribe
