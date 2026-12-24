@@ -15,6 +15,15 @@ Details in this version:
 - **City lights** come on one by one through dusk and go off through dawn, so places far north show lights on summer nights too.
 - **Public holidays:** the calendar week rows and the full calendar mark public holidays in red, for your country and region (found on the phone from your location), every day of holidays that last several days included. The "Next holiday" item uses the same list. The list comes from a file in this repository, the same for everyone, fetched about once a month. Setting: Public holidays (for where you are, for a country code you type, or none).
 
+## Next version
+
+Settings page:
+
+- Changes show on the watch as you make them, with no Save. This needs a Pebble app that lets settings pages do it (new in December 2026). On an older one the Save button stays.
+- Undo and redo, beside the Save or Done button, for everything done since the page was opened.
+- Backup codes: "Back up or restore" at the end of the page gives a short text that holds all four presets and the shared settings. Paste it back on any phone. Saved places and typed coordinates are left out.
+- While the page is open and live, the preset schedule waits. It is checked when you leave the page.
+
 ## v0.8.15 (24 December 2026)
 
 Store release for both the watchface and the app version: the timer's minutes also step by an hour, "Stopwatch" no longer breaks badly in the app grid, and the settings page has a Quick Launch tip and new pictures.

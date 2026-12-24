@@ -49,7 +49,7 @@ Pebble only gives touch to apps. If that changes, taps and swipes will work on t
 
 ## What it does
 
-Most of it can be changed on the settings page, which has a live preview.
+Most of it can be changed on the settings page, which has a live preview, undo and backup codes. With an up-to-date Pebble app, changes show on the watch as you make them.
 
 The app version, with each tap, swipe and button press marked:
 

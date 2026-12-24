@@ -778,8 +778,28 @@ function updateClouds() {
   }, function (why) { cloudsAsked = false; log('clouds: ' + why); });
 }
 
-function sendSettings() {
-  var s = settings(), msg = {};
+// What the watch last confirmed for each value, so that a live change sends only what differs.
+var watchHas = {};
+
+// Sends values in one or two messages: all of them in one came close to the watch's 1024-byte inbox and could be refused.
+function sendValues(values, done) {
+  var keys = Object.keys(values), half = keys.length > 45 ? Math.ceil(keys.length / 2) : keys.length, allArrived = true;
+  var parts = [keys.slice(0, half), keys.slice(half)].filter(function (part) { return part.length; }), left = parts.length;
+  if (!left && done) done(true);
+  parts.forEach(function (part) {
+    var msg = {};
+    part.forEach(function (k) { msg[k] = values[k]; });
+    send(msg, function (arrived) {
+      part.forEach(function (k) { if (arrived) watchHas[k] = JSON.stringify(values[k]); else delete watchHas[k]; });
+      allArrived = allArrived && arrived;
+      if (!--left && done) done(allArrived);
+    });
+  });
+}
+
+// The settings as the watch gets them: numbers, a few byte lists, and the second time zone worked out.
+function settingsForWatch(s) {
+  var msg = {};
   // The old "Join neighbouring pop-ups" switch became Box size: Joined (0.6.8).
   if (s.POP_JOIN === true || s.POP_JOIN === 1 || s.POP_JOIN === '1') { if (s.POP_BOX === undefined || s.POP_BOX === '') s.POP_BOX = '2'; }
   ['COMPASS', 'COMPASS_SECS', 'MAP_STYLE', 'MAP_PROJ', 'MAP_BORDER', 'MAP_ROUND', 'RELIEF', 'SNOW', 'TWILIGHT_LINE',
@@ -804,11 +824,12 @@ function sendSettings() {
   msg.MAP_ITEMS = [1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { return parseInt(s['MAP_ITEM' + i], 10) || 0; });
   var z = tz.zoneInfo(typeof s.SECOND_TZ === 'string' ? s.SECOND_TZ : 'UTC', Date.now());
   msg.SECOND_OFF = z.off; msg.SECOND_OFF2 = z.off2; msg.SECOND_NEXT = z.next;
-  // Two messages: all of it in one came close to the watch's 1024-byte inbox and could be refused.
-  var keys = Object.keys(msg), half = Math.ceil(keys.length / 2), a = {}, b = {};
-  keys.forEach(function (k, i) { (i < half ? a : b)[k] = msg[k]; });
-  send(a);
-  send(b);
+  return msg;
+}
+
+function sendSettings() {
+  var s = settings();
+  sendValues(settingsForWatch(s));
   sendWorld(s);
   watchPhoneBattery();
   updateClouds();
@@ -887,6 +908,7 @@ function launchGrid(i) {
 
 // The preset schedule: switch when the rule that matches changes (time of day, at work or home, near the coast).
 function checkSchedule() {
+  if (livePage) return;   // it would change the presets under an open page; closeLivePage() checks again
   try {
     var here = isFinite(lastLat) ? [lastLat, lastLon] : null, seaKm = NaN, cache = null;
     try { cache = JSON.parse(localStorage.getItem(TIDE_KEY)); } catch (e) {}
@@ -954,25 +976,105 @@ Pebble.addEventListener('showConfiguration', function () {
   });
   clay.meta.userData = { lists: clayLists, watch: require('./preview'), pics: require('./pics'),
     offs: tz.options.map(function (o) { return tz.zoneInfo(o.value, 1797944280000).off; }),   // at the preview's sample moment (T0 in tools/preview/preview.c)
-    snaps: presets.load().snaps, starts: presets.starts, names: presets.names, isApp: IS_APP };
+    backup: require('./backup'), snaps: presets.load().snaps, starts: presets.starts, names: presets.names, isApp: IS_APP };
   if (IS_APP) send({ CFG_OPEN: 1 });   // keeps the watch app open: its auto-quit would close this page too
   Pebble.openURL(clay.generateUrl());
 });
 
-Pebble.addEventListener('webviewclosed', function (e) {
-  if (IS_APP) send({ CFG_OPEN: 0 });
-  if (!e || !e.response) return;
-  try { clay.getSettings(e.response); } catch (err) { log('settings not saved: ' + err); return; }   // also stores clay-settings
+// Stores what the settings page sent (Clay's response text). Throws if it can't be read.
+function storePage(response) {
+  clay.getSettings(response);   // also stores clay-settings
   if (settings().RESET) {   // back to the defaults: keep only the markers that stop old migrations re-running
     saveSettings({ DEFAULTS_V4: true, DEFAULTS_V6: true, DEFAULTS_V8: true });
     presets.reset();
     send({ RESET: 1 });
+    watchHas = {};
     log('settings reset to defaults');
   }
   try {   // presets: keep this one, save places, switch if another was picked
     var here = isFinite(lastLat) ? [lastLat, lastLon] : null;
     saveSettings(presets.afterSave(settings(), here));
   } catch (err) { log('presets: ' + err); }
+}
+
+// Live changes: newer Pebble apps let the open settings page talk to this script, so each change is stored and
+// sent to the watch as it's made. Older ones only hand over the page when Save closes it (webviewclosed).
+// The page says "open" every 20 seconds, because leaving it with Back gives no event here.
+var livePage = null;   // while a page is open: { seen: when it last spoke, sending, again, failed, timer }
+var LIVE_GONE_MS = 45 * 1000;
+
+function openLivePage() {
+  if (!livePage) {
+    livePage = { seen: 0, sending: false, again: false, failed: false };
+    livePage.timer = setInterval(function () { if (Date.now() - livePage.seen > LIVE_GONE_MS) closeLivePage(); }, 15 * 1000);
+    if (IS_APP) send({ CFG_OPEN: 1 });
+  }
+  livePage.seen = Date.now();
+}
+function closeLivePage() {
+  if (!livePage) return;
+  var unsent = livePage.failed;
+  clearInterval(livePage.timer);
+  livePage = null;
+  if (IS_APP) send({ CFG_OPEN: 0 });
+  if (unsent) sendSettings();
+  checkSchedule();
+}
+// Sends the watch what it doesn't have yet, one round at a time: changes made meanwhile go in the next round.
+function pushLive() {
+  var page = livePage;
+  if (page.sending) { page.again = true; return; }
+  var all = settingsForWatch(settings()), changed = {};
+  Object.keys(all).forEach(function (k) { if (watchHas[k] !== JSON.stringify(all[k])) changed[k] = all[k]; });
+  page.sending = true;
+  sendValues(changed, function (arrived) {
+    page.sending = false; page.failed = !arrived;
+    if (page.again) { page.again = false; if (livePage === page) { pushLive(); return; } page.failed = true; }
+    if (livePage === page) Pebble.sendConfigMessage({ type: 'watch', ok: arrived });
+    else if (page.failed) sendSettings();   // closed while sending
+  });
+}
+function saveLive(response) {
+  var before = settings(), after;
+  storePage(response);
+  after = settings();
+  function changed(names) {
+    return Object.keys(after).some(function (k) { return names.test(k) && String(after[k]) !== String(before[k]); });
+  }
+  pushLive();
+  if (changed(/^WORLD\d/)) sendWorld(after);
+  if (changed(/^APP\d/)) sendGrid();
+  if (changed(/^CLOUDS$/)) updateClouds();
+  if (showsPhoneBattery(after) && !showsPhoneBattery(before)) watchPhoneBattery();
+  if (changed(/^(LOC|HOL)_/)) refreshAll(true);
+}
+
+try {
+  Pebble.addEventListener('configmessage', function (e) {
+    var msg = e.data || {}, page;
+    if (msg.type === 'closed') { closeLivePage(); e.respond({ ok: true }); return; }
+    if (msg.type === 'open') {
+      openLivePage();
+      if (livePage.failed) pushLive();   // the watch may be back
+      e.respond({ ok: true });
+      return;
+    }
+    if (msg.type !== 'settings') { e.respond({ error: 'unknown message' }); return; }
+    openLivePage();
+    try {
+      page = JSON.parse(msg.response);
+      saveLive(msg.response);
+      e.respond({ ok: true, placeKnown: isFinite(lastLat), placeAsked: !!(page.SAVE_WORK && page.SAVE_WORK.value || page.SAVE_HOME && page.SAVE_HOME.value) });
+    } catch (err) { log('live settings: ' + err); e.respond({ error: 'not saved' }); }
+  });
+} catch (e) { log('no live settings here'); }
+
+Pebble.addEventListener('webviewclosed', function (e) {
+  if (livePage) clearInterval(livePage.timer);
+  livePage = null;
+  if (IS_APP) send({ CFG_OPEN: 0 });
+  if (!e || !e.response) return;
+  try { storePage(e.response); } catch (err) { log('settings not saved: ' + err); return; }
   sendSettings();
   checkSchedule();   // a schedule just turned on (or changed) applies straight away, not at the next minute's check
   sendGrid();

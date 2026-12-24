@@ -4,11 +4,12 @@ var SRC = path.join(__dirname, '../src/pkjs/');
 
 // Loads index.js with a scripted phone: what is stored, where it is, and what each web address answers.
 function phone(opt) {
-  var store = opt.store || {}, events = {}, p = { store: store, sent: [], urls: [], events: events, weather: null, timers: [] };
+  var store = opt.store || {}, events = {}, p = { pushed: [], store: store, sent: [], urls: [], events: events, weather: null, timers: [] };
   function fire(name, e) { (events[name] || []).forEach(function (f) { f(e || {}); }); }
   var Pebble = {
     addEventListener: function (n, f) { (events[n] = events[n] || []).push(f); },
-    sendAppMessage: function (m, ok) { p.sent.push(m); ok(); },
+    sendAppMessage: function (m, ok, fail) { if (p.watchAway) { fail(); return; } p.sent.push(m); ok(); },
+    sendConfigMessage: function (m) { p.pushed.push(m); },
     subscribeToSource: opt.noPlugin ? undefined : function (q) { if (q.category === 'weather') p.weather = q.onData; return 1; },
     openURL: function () {}
   };
@@ -23,9 +24,15 @@ function phone(opt) {
   XHR.prototype.open = function (m, u) { this.url = u; p.urls.push(u); };
   XHR.prototype.send = function () { this.onerror(); };   // no internet
   function Clay(config) { this.config = JSON.parse(JSON.stringify(config)); }
+  Clay.prototype.getSettings = function (response) {   // stores the values, as the real one does
+    var got = JSON.parse(response), flat = {};
+    Object.keys(got).forEach(function (k) { flat[k] = got[k].value; });
+    store['clay-settings'] = JSON.stringify(flat);
+  };
   function req(name) { return name === '@rebble/clay' ? Clay : require(name.charAt(0) === '.' ? path.join(SRC, name) : name); }
   new Function('require', 'module', 'Pebble', 'localStorage', 'navigator', 'XMLHttpRequest', 'setInterval', 'setTimeout', 'console',
     fs.readFileSync(SRC + 'index.js', 'utf8'))(req, {}, Pebble, storage, nav, XHR, function () {}, function (f, ms) { p.timers.push([f, ms]); }, { log: function () {} });
+  p.live = function (msg) { var reply; fire('configmessage', { data: msg, respond: function (r) { reply = r; } }); return reply; };   // what the open settings page says
   global.localStorage = storage;   // presets.js reads the global one
   p.fire = fire;
   p.last = function (key) { var v; p.sent.forEach(function (m) { if (m[key] !== undefined) v = m[key]; }); return v; };
@@ -83,6 +90,59 @@ var tests = {
     page.PRESET_ACTIVE = '3'; page = presets.afterSave(page, null);           // picked by hand during the rule: stays
     at(12, '3'); at(18, '3');
     at(9, '2'); page.SCHED_ON = false; at(18, '2');                           // schedule turned off: nothing moves
+  },
+  'live settings: only what changed is sent, and a watch out of reach gets it later': function () {
+    var p = phone({ store: { 'clay-settings': JSON.stringify({ PRESET_ACTIVE: '1', ROW1: '1', ROW2: '2' }) } }), n;
+    function change(values) {
+      var page = {};
+      Object.keys(values).forEach(function (k) { page[k] = { value: values[k] }; });
+      return p.live({ type: 'settings', response: JSON.stringify(page) });
+    }
+    assert.ok(p.live({ type: 'open' }).ok);
+    n = p.sent.length;
+    assert.ok(change({ PRESET_ACTIVE: '1', ROW1: '3', ROW2: '2' }).ok);
+    assert.deepStrictEqual(p.sent.slice(n), [{ ROW1: 3 }]);
+    assert.deepStrictEqual(p.pushed.pop(), { type: 'watch', ok: true });
+    assert.strictEqual(JSON.parse(p.store['clay-settings']).ROW1, '3');
+    p.watchAway = true;
+    change({ PRESET_ACTIVE: '1', ROW1: '4', ROW2: '2' });
+    for (var tries = 0; tries < 4; tries++) p.timers.pop()[0]();                // each try again after a refused message
+    assert.deepStrictEqual(p.pushed.pop(), { type: 'watch', ok: false });
+    p.watchAway = false; n = p.sent.length;
+    p.live({ type: 'open' });                                                  // the page's next sign of life
+    assert.deepStrictEqual(p.sent.slice(n), [{ ROW1: 4 }]);
+    assert.ok(p.live({ type: 'settings', response: 'not json' }).error);
+    assert.strictEqual(JSON.parse(p.store['clay-settings']).ROW1, '4');
+  },
+  'the schedule waits while the settings page is open': function () {
+    var p = phone({ store: { 'clay-settings': JSON.stringify({ PRESET_ACTIVE: '1' }) } }), active = function () { return JSON.parse(p.store['clay-settings']).PRESET_ACTIVE; };
+    p.live({ type: 'settings', response: JSON.stringify({ PRESET_ACTIVE: { value: '1' }, SCHED_ON: { value: true }, R1_WHEN: { value: '1' }, R1_PRESET: { value: '2' } }) });
+    assert.strictEqual(active(), '1');
+    p.live({ type: 'closed' });
+    assert.strictEqual(active(), '2');
+  },
+  'backup codes': function () {
+    var backup = require(SRC + 'backup'), codec = backup.makeCodec(backup.table), first = {}, setup, code, i;
+    // The table gives old codes their meaning: if this fails, put the table back as it was.
+    assert.strictEqual(require('crypto').createHash('sha256').update(JSON.stringify(backup.table)).digest('hex').slice(0, 16), '5b6dc6534634b7da');
+    backup.table.forEach(function (pair) { first[pair[0]] = pair[1]; });
+    first.ROW1 = '9'; first.CLOUDS = true; first.NEW_SETTING = '5';
+    setup = { active: 2, shared: { PRESET_NAME1: 'Caf\u00e9 \u4e16' }, presets: { 1: first, 3: { ROW1: '2', NEW_SETTING: '5' } } };
+    code = codec.encode(setup);
+    [code, 'Mine:\n' + code.slice(0, 20) + '\n  ' + code.slice(20) + '\n'].forEach(function (text) {
+      var back = codec.decode(text);
+      assert.strictEqual(back.active, 2);
+      assert.strictEqual(back.shared.PRESET_NAME1, 'Caf\u00e9 \u4e16');
+      assert.strictEqual(back.presets[1].ROW1, '9');
+      assert.strictEqual(+back.presets[1].CLOUDS, 1);
+      assert.strictEqual(back.presets[1].NEW_SETTING, '5');
+      assert.strictEqual(back.presets[3].ROW1, '2');
+      assert.strictEqual(back.presets[2], undefined);
+    });
+    for (i = 0; i < code.length; i++) assert.strictEqual(codec.decode(code.slice(0, i)), null);   // cut off anywhere
+    assert.strictEqual(codec.decode(code.replace(/.{5}$/, function (end) { return (end.charAt(0) === 'A' ? 'B' : 'A') + end.slice(1); })), null);
+    // A code from the first version must always come back the same.
+    assert.strictEqual(codec.decode('LL1-eyJhIjoxLCJzIjp7fSwicCI6W3siNCI6IjkifSwwLDAsMF19xzyw').presets[1].ROW1, '9');
   }
 };
 Object.keys(tests).forEach(function (n) { tests[n](); console.log('ok  ' + n); });
