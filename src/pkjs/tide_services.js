@@ -10,7 +10,7 @@
 var coast = require('./coast');
 var geo = require('./geo');
 var getText = require('./web').getText;
-var timeZones = require('./tz');
+var timeZones = require('./time_zones');
 
 var LONGEST_KM = 25;   // to a station
 var NO_PREDICTIONS = 'no predictions';

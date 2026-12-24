@@ -19,7 +19,7 @@ var PRESETS = [1, 2, 3, 4].map(function (n) { return { label: 'Preset ' + n, val
 var WHEN = [{ label: 'Off', value: '0' }, { label: 'Every day', value: '1' }, { label: 'Weekdays', value: '2' }, { label: 'Weekends', value: '3' }, { label: 'When I\'m at work', value: '4' }, { label: 'When I\'m at home', value: '5' }, { label: 'Within 1 km of the coast', value: '7' }, { label: 'Within 3 km of the coast', value: '6' }, { label: 'Within 5 km of the coast', value: '8' }];
 var APP_OPTIONS = [{ label: 'Empty', value: '' }];   // filled in from the phone's app list before the page opens
 var POS = ['1st', '2nd', '3rd', '4th', '5th', '6th'].map(function (l, i) { return { label: l, value: String(i) }; });
-var TZ_OPTIONS = require('./tz').options;
+var TZ_OPTIONS = require('./time_zones').options;
 var TL_OPTIONS = [{ label: 'Watch battery', value: '0' }, { label: 'Watch battery time left', value: '1' },
   { label: 'Phone battery', value: '2' }, { label: 'Phone battery time left', value: '3' }];
 var ACTIONS = [

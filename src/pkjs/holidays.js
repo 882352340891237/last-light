@@ -1,106 +1,144 @@
-// Public holidays for where the watch is. The place (country, and region where holidays differ) comes from
-// holplaces.js, a 0.05 degree grid made from Natural Earth borders, so the location isn't sent anywhere for
-// this. The holidays come from holidays/holidays.json in the public repo (made by tools/gen_holidays.js from
-// date-holidays). Everyone downloads the same whole file, about once a month, so the request says nothing
-// about where you are. The watch gets only the next few dates, and keeps them while the phone is away.
-var getText = require('./web').getText;
-var send = require('./watch').send;
+// Public holidays where you are.
+//
+// The country, and the region where holidays differ, comes from a grid in the app (holplaces.js), so your place isn't
+// sent anywhere for it. The holidays come from holidays/holidays.json in the public repository. Everyone downloads that
+// same file about once a month, so the request says nothing about you either.
+var store = require('./store');
 var places = require('./holplaces');
-var URL = 'https://raw.githubusercontent.com/882352340891237/last-light/main/holidays/holidays.json';
-var MAX = 20;
-var REACH = 10;   // cells (half a degree) to look around a coast or a spot the grid leaves blank
+var getText = require('./web').getText;
+var watch = require('./watch');
 
-// The code indexes of the rows from `top` to `bottom`, decoded from the run-length cells. The whole grid
-// would be 26 million cells, so only the few rows around the watch are kept.
-function rowsAround(top, bottom, width) {
-  var raw = atob(places.cells), out = new Uint16Array((bottom - top + 1) * width);
-  var from = top * width, to = (bottom + 1) * width, cell = 0, i = 0;
-  function varint() { var n = 0, shift = 0, b; do { b = raw.charCodeAt(i++); n += (b & 127) * Math.pow(2, shift); shift += 7; } while (b & 128); return n; }
-  while (cell < to && i < raw.length) {
-    var run = varint(), code = varint(), a = Math.max(cell, from), b = Math.min(cell + run, to);
-    for (var k = a; k < b; k++) out[k - from] = code;
-    cell += run;
+var URL = 'https://raw.githubusercontent.com/882352340891237/last-light/main/holidays/holidays.json';
+var LIST_KEY = 'hol-list', TIME_KEY = 'hol-time';   // the file's text, and when it came
+var SENT_KEY = 'hol-sent';   // the day and what the watch got then
+var KEEP_MS = 30 * 24 * 3600 * 1000;
+var MOST_HOLIDAYS = 20;   // MAX_HOLIDAYS in holidays.c
+var LETTERS = 8;   // of a name
+var FROM_TYPED = '1', NONE = '2';   // HOL_MODE
+
+// ---- Where: a code like "GB-SCT" or "CL"
+
+// The cells of some rows of the grid, which is stored as lengths and codes. All of it would be 26 million cells, so only
+// the rows that are needed are kept.
+function gridRows(top, bottom, width) {
+  var bytes = atob(places.cells), at = 0, cell = 0, from = top * width, to = (bottom + 1) * width;
+  var cells = new Uint16Array(to - from);
+  function next() {   // a number in LEB128: 7 bits in each byte, the lowest first
+    var number = 0, scale = 1, byte;
+    do {
+      byte = bytes.charCodeAt(at++);
+      number += (byte & 127) * scale;
+      scale *= 128;
+    } while (byte & 128);
+    return number;
   }
-  return out;
+  while (cell < to && at < bytes.length) {
+    var length = next(), code = next();
+    for (var i = Math.max(cell, from); i < Math.min(cell + length, to); i++) cells[i - from] = code;
+    cell += length;
+  }
+  return cells;
 }
-// "GB-SCT", "CL", or "" far out at sea: the cell the watch is in, or else the nearest land within half a degree
-function placeOf(lat, lon) {
-  var per = places.cellsPerDegree, width = 360 * per, height = 180 * per;
-  var row = Math.min(height - 1, Math.max(0, Math.floor((90 - lat) * per))), col = Math.floor((lon + 180) * per);
+
+// '' far out at sea. Near a coast the grid can leave a place blank, and then the closest land counts.
+function placeOf(latitude, longitude) {
+  var REACH = 10;   // cells: half a degree
+  var perDegree = places.cellsPerDegree, width = 360 * perDegree, height = 180 * perDegree;
+  var row = Math.min(height - 1, Math.max(0, Math.floor((90 - latitude) * perDegree)));
+  var column = Math.floor((longitude + 180) * perDegree);
   var top = Math.max(0, row - REACH), bottom = Math.min(height - 1, row + REACH);
-  var cells = rowsAround(top, bottom, width), east = Math.cos(lat * Math.PI / 180), best = 0, bestDist = Infinity;
-  function at(r, c) { return cells[(r - top) * width + ((c % width) + width) % width]; }
-  if (at(row, col)) return places.codes[at(row, col)];
-  for (var r = top; r <= bottom; r++) for (var c = col - REACH; c <= col + REACH; c++) {
-    var dr = r - row, dc = (c - col) * east, dist = dr * dr + dc * dc, v = at(r, c);
-    if (v && dist < bestDist && dist <= REACH * REACH) { best = v; bestDist = dist; }
+  var cells = gridRows(top, bottom, width), narrowing = Math.cos(latitude * Math.PI / 180);
+  function codeAt(y, x) { return cells[(y - top) * width + (x % width + width) % width]; }
+  var best = codeAt(row, column), bestDistance = Infinity;
+  if (best) return places.codes[best];
+  for (var y = top; y <= bottom; y++) {
+    for (var x = column - REACH; x <= column + REACH; x++) {
+      var down = y - row, across = (x - column) * narrowing, distance = down * down + across * across, code = codeAt(y, x);
+      if (!code || distance >= bestDistance || distance > REACH * REACH) continue;
+      best = code;
+      bestDistance = distance;
+    }
   }
   return places.codes[best];
 }
-function valid(d) { return d && d.v === 1 && d.c && typeof d.c === 'object' && d.c.GB && Array.isArray(d.c.GB.n); }
-function cached() {
-  try { var d = JSON.parse(localStorage.getItem('hol-list')); return valid(d) ? d : null; } catch (e) { return null; }
+
+function typedPlace(text) {
+  var place = String(text || '').trim().toUpperCase();
+  return /^[A-Z]{2}(-[A-Z0-9]{1,3})?$/.test(place) ? place : null;
 }
-// The list: the saved copy, fetched again when a month old (or missing, or about to run out of years)
-function withList(cb) {
-  var have = cached(), age = Date.now() - (+localStorage.getItem('hol-time') || 0);
-  if (have && age < 30 * 86400000 && have.y1 > new Date().getFullYear()) { cb(have); return; }
-  getText(URL, function (txt) {
-    var d = null;
-    try { d = JSON.parse(txt); } catch (e) {}
-    if (valid(d)) {
-      try { localStorage.setItem('hol-list', txt); localStorage.setItem('hol-time', String(Date.now())); } catch (e) {}
-      cb(d);
-    } else cb(have);
-  }, function () { cb(have); });
+
+// ---- The list: {v: 1, y1: its last year, c: {country: {n: holidays, r: {region: {add, del}}}}}, each holiday as
+// "yyyymmdd NAME". tools/gen_holidays.js makes it.
+
+function isList(list) {
+  return !!(list && list.v === 1 && list.c && typeof list.c === 'object' && list.c.GB && Array.isArray(list.c.GB.n));
 }
-// The days for a place, sorted: [[yyyymmdd, NAME], ...]
-function daysFor(d, place) {
-  var parts = place.split('-'), cc = parts[0], c = d.c[cc];
-  if (!c) return null;
-  // "CC-RR-PART": the part of the region if the list has it, else the region, else the country
-  var r = c.r && (c.r[parts.slice(1).join('-')] || c.r[parts[1]]), del = {}, list = [];
-  if (r && r.del) r.del.forEach(function (k) { del[k] = 1; });
-  c.n.concat(r && r.add ? r.add : []).forEach(function (s) {
-    var k = s.slice(0, 8);
-    if (!del[k]) list.push([+k, s.slice(9)]);
+
+function withList(done) {   // the newest there is, or null
+  var saved = store.read(LIST_KEY), age = Date.now() - (+localStorage.getItem(TIME_KEY) || 0);
+  if (!isList(saved)) saved = null;
+  if (saved && age < KEEP_MS && saved.y1 > new Date().getFullYear()) {
+    done(saved);
+    return;
+  }
+  getText(URL, function (text) {
+    var list = null;
+    try { list = JSON.parse(text); } catch (error) { store.log('holidays: ' + error); }
+    if (!isList(list)) {
+      done(saved);
+      return;
+    }
+    try {
+      localStorage.setItem(LIST_KEY, text);
+      localStorage.setItem(TIME_KEY, String(Date.now()));
+    } catch (error) { store.log('holidays: ' + error); }   // full: it's fetched again next time
+    done(list);
+  }, function () { done(saved); });
+}
+
+function holidaysIn(list, place) {   // [{date: yyyymmdd, name}] in order, or null for a country that isn't in the list
+  var parts = place.split('-'), country = list.c[parts[0]], removed = {};
+  if (!country) return null;
+  // "CC-RR-PART" is a part of a region with its own holidays. Without an entry, the region's or the country's apply.
+  var regions = country.r || {}, region = regions[parts.slice(1).join('-')] || regions[parts[1]] || {};
+  (region.del || []).forEach(function (date) { removed[date] = true; });
+  return country.n.concat(region.add || []).filter(function (entry) { return !removed[entry.slice(0, 8)]; })
+    .map(function (entry) { return { date: +entry.slice(0, 8), name: entry.slice(9) }; })
+    .sort(function (a, b) { return a.date - b.date; });
+}
+
+// ---- What the watch gets: the first and last date that the list covers, how many, then each as year - 2000, month, day
+// and 8 letters. A first date of 0 means no list, and the watch then marks its four built-in days.
+
+function dateNumber(date) { return date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate(); }
+
+function header(from, until, count) { return watch.int32Bytes(from).concat(watch.int32Bytes(until), count); }
+
+function toMessage(holidays, lastYear) {
+  var now = new Date(), from = dateNumber(new Date(now.getFullYear(), now.getMonth() - 1, 1));   // last month still shows
+  var ahead = holidays.filter(function (holiday) { return holiday.date >= from; });
+  // With more than fit, the list is complete up to the day before the first one that's left out.
+  var until = ahead.length > MOST_HOLIDAYS ? ahead[MOST_HOLIDAYS].date - 1 : lastYear * 10000 + 1231;
+  ahead = ahead.slice(0, MOST_HOLIDAYS);
+  return ahead.reduce(function (bytes, holiday) {
+    bytes.push(Math.floor(holiday.date / 10000) - 2000, Math.floor(holiday.date / 100) % 100, holiday.date % 100);
+    for (var i = 0; i < LETTERS; i++) bytes.push(i < holiday.name.length ? holiday.name.charCodeAt(i) & 127 : 32);
+    return bytes;
+  }, header(from, until, ahead.length));
+}
+
+var NO_LIST = header(0, 0, 0);
+var NO_HOLIDAYS = header(1, 0xffffffff, 0);   // a list that covers every date and has none
+
+function update(latitude, longitude, mode, typed) {
+  var place = (String(mode) === FROM_TYPED && typedPlace(typed)) || placeOf(latitude, longitude);
+  withList(function (list) {
+    var holidays = list && holidaysIn(list, place);
+    var message = String(mode) === NONE ? NO_HOLIDAYS : holidays ? toMessage(holidays, list.y1) : NO_LIST;
+    var sent = dateNumber(new Date()) + JSON.stringify(message);   // with the day: the watch may have lost it since
+    if (localStorage.getItem(SENT_KEY) === sent) return;
+    watch.send({ HOLS: message }, function (hasArrived) { if (hasArrived) localStorage.setItem(SENT_KEY, sent); });
   });
-  list.sort(function (a, b) { return a[0] - b[0]; });
-  return list;
 }
-// No holidays at all, not even the four built-in ones: an empty list that covers every date
-function none() { return [1, 0, 0, 0, 255, 255, 255, 255, 0]; }
-function ymd(t) { return t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate(); }
-// The HOLS message: from, until, n, then n x (year-2000, month, day, 8 letters). from 0 means no list,
-// so the watch keeps its four built-in holidays.
-function message(list, d) {
-  var now = new Date(), from = ymd(new Date(now.getFullYear(), now.getMonth() - 1, 1));   // the whole of last month on
-  var b = [], until = d ? d.y1 * 10000 + 1231 : 0, n = 0, body = [];
-  if (list) {
-    var ahead = list.filter(function (e) { return e[0] >= from; });
-    if (ahead.length > MAX) until = ahead[MAX][0] - 1;   // complete only up to the day before the first one left out
-    ahead.slice(0, MAX).forEach(function (e) {
-      var name = (e[1] + '        ').slice(0, 8);
-      body.push(Math.floor(e[0] / 10000) - 2000, Math.floor(e[0] / 100) % 100, e[0] % 100);
-      for (var k = 0; k < 8; k++) body.push(name.charCodeAt(k) & 127);
-      n++;
-    });
-  } else from = 0;
-  [from, until].forEach(function (v) { b.push(v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255); });
-  b.push(n);
-  return b.concat(body);
-}
-// Works out the place and sends the watch its holidays when they've changed.
-// mode: '0' for where you are, '1' the country typed in (hand), '2' none at all
-function update(lat, lon, mode, hand) {
-  var place = String(mode) === '1' && /^[A-Za-z]{2}(-[A-Za-z0-9]{1,3})?$/.test(String(hand || '').trim())
-    ? String(hand).trim().toUpperCase() : placeOf(lat, lon);
-  withList(function (d) {
-    var list = d ? daysFor(d, place) : null;
-    var msg = String(mode) === '2' ? none() : list ? message(list, d) : message(null, null);
-    var key = ymd(new Date()) + JSON.stringify(msg);   // at least once a day, in case the watch lost it
-    if (localStorage.getItem('hol-sent') === key) return;
-    send({ HOLS: msg }, function (ok) { if (ok) localStorage.setItem('hol-sent', key); });
-  });
-}
-module.exports = { update: update, placeOf: placeOf, daysFor: daysFor, message: message };
+
+module.exports = { update: update };

@@ -1,7 +1,7 @@
 // The settings as the watch gets them, and sending them.
 var store = require('./store');
 var watch = require('./watch');
-var timeZones = require('./tz');
+var timeZones = require('./time_zones');
 
 // Sent as one number each, under the same name as on the settings page. COMPASS and WROW1 have left the page, but the
 // watch still follows them for people who set them before that.

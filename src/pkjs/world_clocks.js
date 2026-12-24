@@ -1,5 +1,5 @@
 // The cities on the world time screen.
-var timeZones = require('./tz');
+var timeZones = require('./time_zones');
 var watch = require('./watch');
 
 var OWN_CITIES = ['LON', 'NYC', 'LAX', 'TYO', 'SYD', 'DXB'];   // until you pick others

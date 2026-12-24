@@ -1,7 +1,7 @@
-// Second time zone: standard offset plus a daylight-saving rule for each city.
-// The phone works out the offset now, the next change and the offset after it, and sends all three,
-// so the watch switches on time even if the phone is out of reach that day.
-// Rules as of 2026. Update this table if a country changes its rules.
+// Cities for the second time and the world clocks: their offset from UTC and when their clocks change.
+//
+// The watch gets the offset now, the next change and the offset after it, so it switches on time even when the phone is
+// out of reach that day. The rules are as of 2026: update them here when a country changes its own.
 
 // [label, id, standard offset in minutes, rule, short name for the watch, latitude, longitude]
 var ZONES = [
@@ -71,67 +71,85 @@ var CASIO = ['PPG', 'HNL', 'ANC', 'YVR', 'LAX', 'YEA', 'DEN', 'MEX', 'CHI', 'NYC
   'LIS', 'LON', 'MAD', 'PAR', 'ROM', 'BER', 'STO', 'ATH', 'CAI', 'JRS', 'MOW', 'JED', 'THR', 'DXB', 'KBL', 'KHI', 'DEL',
   'KTM', 'DAC', 'RGN', 'BKK', 'SIN', 'HKG', 'BJS', 'TPE', 'SEL', 'TYO', 'ADL', 'GUM', 'SYD', 'NOU', 'WLG'];
 
-function nthSunday(y, m, n) {            // n = 1..4, or -1 for the last Sunday; result is a UTC date at 00:00
-  if (n > 0) {
-    var d = new Date(Date.UTC(y, m, 1));
-    return Date.UTC(y, m, 1 + (7 - d.getUTCDay()) % 7 + 7 * (n - 1));
-  }
-  var e = new Date(Date.UTC(y, m + 1, 0));
-  return Date.UTC(y, m + 1, 0 - e.getUTCDay());
-}
-var H = 3600 * 1000;
-// Each rule gives [DST start, DST end] in UTC ms for a year, for a zone with standard offset std (minutes).
-var RULES = {
-  // EU: last Sunday of March and October, 01:00 UTC
-  EU: function (y) { return [nthSunday(y, 2, -1) + H, nthSunday(y, 9, -1) + H]; },
-  // US and Canada: second Sunday of March 02:00 local standard, first Sunday of November 02:00 local daylight
-  US: function (y, std) { return [nthSunday(y, 2, 2) + 2 * H - std * 60000, nthSunday(y, 10, 1) + 2 * H - (std + 60) * 60000]; },
-  // South-east Australia: first Sunday of October 02:00 standard, first Sunday of April 03:00 daylight
-  AU: function (y, std) { return [nthSunday(y, 9, 1) + 2 * H - std * 60000, nthSunday(y, 3, 1) + 3 * H - (std + 60) * 60000]; },
-  // New Zealand: last Sunday of September 02:00 standard, first Sunday of April 03:00 daylight (Chatham same instants)
-  NZ: function (y) { return [nthSunday(y, 8, -1) + 2 * H - 720 * 60000, nthSunday(y, 3, 1) + 3 * H - 780 * 60000]; },
-  // Chile: the Sunday from the 2nd to the 8th of September 04:00 UTC to the same in April 03:00 UTC (24:00 local)
-  CL: function (y) {
-    function sunday(m) { return Date.UTC(y, m, 2 + (7 - new Date(Date.UTC(y, m, 2)).getUTCDay()) % 7); }
-    return [sunday(8) + 4 * H, sunday(3) + 3 * H];
-  },
-  // Egypt (since 2023): last Friday of April 00:00 local to last Thursday of October 24:00 local
-  EG: function (y) { return [lastWeekday(y, 3, 5) - 2 * H, lastWeekday(y, 9, 4) + 24 * H - 3 * H]; },
-  // Israel: Friday before the last Sunday of March 02:00 local to last Sunday of October 02:00 local
-  IL: function (y) { return [nthSunday(y, 2, -1) - 2 * 24 * H + 2 * H - 2 * H, nthSunday(y, 9, -1) + 2 * H - 3 * H]; }
-};
-function lastWeekday(y, m, wd) {   // last given weekday (0 = Sunday) of month m, UTC 00:00
-  var e = new Date(Date.UTC(y, m + 1, 0));
-  return Date.UTC(y, m + 1, 0 - ((e.getUTCDay() - wd + 7) % 7));
+var HOUR = 3600 * 1000, DAY = 24 * HOUR, MINUTE = 60 * 1000;
+
+// ---- When clocks change
+// Months count from 0 and weekdays from Sunday = 0. The results are the start of that day in UTC, in ms.
+
+function firstWeekday(year, month, weekday, fromDay) {   // the first one on or after a day of the month
+  var from = Date.UTC(year, month, fromDay);
+  return from + (weekday - new Date(from).getUTCDay() + 7) % 7 * DAY;
 }
 
-// Returns {off, next, off2}: offset now (minutes), UTC seconds of the next change (0 = none), offset after it.
+function lastWeekday(year, month, weekday) {
+  var monthEnd = Date.UTC(year, month + 1, 0);
+  return monthEnd - (new Date(monthEnd).getUTCDay() - weekday + 7) % 7 * DAY;
+}
+
+var MARCH = 2, APRIL = 3, SEPTEMBER = 8, OCTOBER = 9, NOVEMBER = 10;
+var SUNDAY = 0, THURSDAY = 4, FRIDAY = 5;
+
+// Each gives [start, end] of summer time in a year. standard is the zone's offset in minutes for the rest of the year;
+// a time "in summer time" is an hour more ahead than that.
+var RULES = {
+  // the last Sundays of March and October, 01:00 UTC everywhere
+  EU: function (year) { return [lastWeekday(year, MARCH, SUNDAY) + HOUR, lastWeekday(year, OCTOBER, SUNDAY) + HOUR]; },
+  // US and Canada: 02:00 local on the second Sunday of March and the first of November
+  US: function (year, standard) {
+    return [firstWeekday(year, MARCH, SUNDAY, 8) + 2 * HOUR - standard * MINUTE,
+      firstWeekday(year, NOVEMBER, SUNDAY, 1) + 2 * HOUR - (standard + 60) * MINUTE];
+  },
+  // South-east Australia: 02:00 on the first Sunday of October, 03:00 on the first of April
+  AU: function (year, standard) {
+    return [firstWeekday(year, OCTOBER, SUNDAY, 1) + 2 * HOUR - standard * MINUTE,
+      firstWeekday(year, APRIL, SUNDAY, 1) + 3 * HOUR - (standard + 60) * MINUTE];
+  },
+  // New Zealand: 02:00 on the last Sunday of September, 03:00 on the first of April. Chatham changes at the same moment.
+  NZ: function (year) {
+    return [lastWeekday(year, SEPTEMBER, SUNDAY) + 2 * HOUR - 720 * MINUTE,
+      firstWeekday(year, APRIL, SUNDAY, 1) + 3 * HOUR - 780 * MINUTE];
+  },
+  // Chile: the Sundays from the 2nd to the 8th of September, 04:00 UTC, and of April, 03:00 UTC
+  CL: function (year) {
+    return [firstWeekday(year, SEPTEMBER, SUNDAY, 2) + 4 * HOUR, firstWeekday(year, APRIL, SUNDAY, 2) + 3 * HOUR];
+  },
+  // Egypt (since 2023): from the start of the last Friday of April to the end of the last Thursday of October
+  EG: function (year) { return [lastWeekday(year, APRIL, FRIDAY) - 2 * HOUR, lastWeekday(year, OCTOBER, THURSDAY) + 24 * HOUR - 3 * HOUR]; },
+  // Israel: 02:00 local on the Friday before the last Sunday of March and on the last Sunday of October
+  IL: function (year) { return [lastWeekday(year, MARCH, SUNDAY) - 2 * DAY, lastWeekday(year, OCTOBER, SUNDAY) + 2 * HOUR - 3 * HOUR]; }
+};
+
+// ---- Looking up
+
+function row(id) {
+  for (var i = 0; i < ZONES.length; i++) if (ZONES[i][1] === id) return ZONES[i];
+  return null;
+}
+
+// {off: minutes ahead of UTC now, next: when that changes (UTC seconds, 0 for never), off2: the offset after that}.
+// An id that isn't in the table counts as UTC.
 function zoneInfo(id, nowMs) {
-  var z = null;
-  for (var i = 0; i < ZONES.length; i++) if (ZONES[i][1] === id) z = ZONES[i];
-  if (!z) z = ZONES[0];
-  var std = z[2], rule = RULES[z[3]];
-  if (!rule) return { off: std, next: 0, off2: std };
-  var y = new Date(nowMs).getUTCFullYear(), ev = [];
-  for (var yy = y - 1; yy <= y + 1; yy++) {
-    var r = rule(yy, std);
-    ev.push([r[0], std + 60], [r[1], std]);
-  }
-  ev.sort(function (a, b) { return a[0] - b[0]; });
-  var off = std, k;
-  for (k = 0; k < ev.length && ev[k][0] <= nowMs; k++) off = ev[k][1];
-  if (k >= ev.length) return { off: off, next: 0, off2: off };
-  return { off: off, next: Math.floor(ev[k][0] / 1000), off2: ev[k][1] };
+  var found = row(id) || ZONES[0], standard = found[2], rule = RULES[found[3]];
+  if (!rule) return { off: standard, next: 0, off2: standard };
+  var year = new Date(nowMs).getUTCFullYear(), changes = [];
+  [year - 1, year, year + 1].forEach(function (each) {   // south of the equator, summer runs over the new year
+    var summer = rule(each, standard);
+    changes.push({ at: summer[0], offset: standard + 60 }, { at: summer[1], offset: standard });
+  });
+  changes.sort(function (a, b) { return a.at - b.at; });
+  var next = 0;
+  while (changes[next].at <= nowMs) next++;
+  return { off: changes[next - 1].offset, next: Math.floor(changes[next].at / 1000), off2: changes[next].offset };
 }
 
 function zone(id) {
-  for (var i = 0; i < ZONES.length; i++) if (ZONES[i][1] === id) return { id: id, name: ZONES[i][4], lat: ZONES[i][5], lon: ZONES[i][6] };
-  return null;
+  var found = row(id);
+  return found && { id: id, name: found[4], lat: found[5], lon: found[6] };
 }
 
 module.exports = {
   zoneInfo: zoneInfo,
   zone: zone,
   casio: CASIO,
-  options: ZONES.map(function (z) { return { label: z[0], value: z[1] }; })
+  options: ZONES.map(function (each) { return { label: each[0], value: each[1] }; })
 };

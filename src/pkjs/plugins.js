@@ -1,175 +1,231 @@
-// Readings from Pebble plugins, shown as row items and map pop-ups (Pebble app 2.0 and later; earlier apps have
-// no plugins, and the items show dashes). Item ids 200-239 are readings of installed plugins, 240-244 the
-// user's Pebble favourites 1-5 (Settings > Plugins > Complications in the Pebble app). A reading gets its id
-// the first time the settings page lists it, and keeps it, so a saved choice survives the plugin being removed
-// and put back. The watch only ever gets a short label and text for each chosen id (message key PLUGS).
-var send = require('./watch').send;
+// Readings from other plugins in the Pebble app (2.0 and later), as row items and map pop-ups.
+//
+// Every reading of an installed plugin gets a number from 200 to 239 the first time that the settings page lists it, and
+// keeps it, so that a choice still holds when a plugin is removed and put back. 240 to 244 are the favourites 1 to 5 in
+// the Pebble app (Settings > Plugins > Complications). The watch only gets a short label and text for each number that
+// is picked.
+var store = require('./store');
+var watch = require('./watch');
 
-var FIRST = 200, LAST = 239, FAV = 240, FAVS = 5, WATCH_MAX = 12;
-var SHAPES = ['shortText', 'numericValue'];   // what a row item can draw
-var STORE = 'plug-slots';
+var KEY = 'plug-slots';   // {number: a reading as in catalogue()}
+var FIRST = 200, LAST = 239, FIRST_FAVOURITE = 240, FAVOURITES = 5;
+var MOST_ON_WATCH = 12;   // MAX_READINGS in plugin_readings.c
+var LABEL_BYTES = 5, TEXT_BYTES = 11;
+var DENIED = 'PERMISSION_DENIED';
 
-var subs = [], favSubs = [], readings = {}, errors = {}, favourites = [], chosen = [], sendTimer = null;
+var picked = [];   // the numbers that the settings use
+var values = {};   // number: {label, text}, or null when the plugin has nothing
+var errors = {};   // number: the code of the last error
+var favourites = [];   // {category, item, property, index}
+var subscriptions = [], favouriteSubscriptions = [];
+var sendTimer = null;
 
-function has() { return typeof Pebble !== 'undefined' && typeof Pebble.enumeratePlugins === 'function' && typeof Pebble.subscribeToSource === 'function'; }
-function load() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
-function save(t) { localStorage.setItem(STORE, JSON.stringify(t)); }
-function words(s) { return String(s || '').replace(/[_/]+/g, ' ').trim(); }
-function title(s) { s = words(s); return s.charAt(0).toUpperCase() + s.slice(1); }
-// "temperature" -> "TEMP", "air quality" -> "AIR Q": five capitals at most, for the small label on the watch
-function shortLabel(s) {
-  var w = words(s).toUpperCase().replace(/[^ -~]/g, '').split(' ').filter(String);
-  if (!w.length) return 'PLUG';
-  if (w[0].length <= 5) return (w[0] + (w[1] ? ' ' + w[1] : '')).slice(0, 5).trim();
-  return w[0].slice(0, 4);
+function hasPlugins() { return typeof Pebble.enumeratePlugins === 'function' && typeof Pebble.subscribeToSource === 'function'; }
+
+// ---- Texts
+
+function spaced(name) { return String(name || '').replace(/[_/]+/g, ' ').trim(); }
+
+function title(name) {
+  var text = spaced(name);
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-// Every reading of every installed plugin that a row can show: one per plugin, category, item and property.
+// "temperature" is TEMP and "air quality" AIR Q: at most five capitals, for the small label on the watch.
+function shortLabel(name) {
+  var words = spaced(name).toUpperCase().replace(/[^ -~]/g, '').split(' ').filter(String);
+  if (!words.length) return 'PLUG';
+  if (words[0].length > LABEL_BYTES) return words[0].slice(0, LABEL_BYTES - 1);
+  return words.slice(0, 2).join(' ').slice(0, LABEL_BYTES).trim();
+}
+
+function textOf(property) {   // its short text, or else its number with the unit
+  if (!property) return '';
+  if (property.shortText && property.shortText.text) return String(property.shortText.text);
+  var number = property.numericValue;
+  if (!number || typeof number.value !== 'number') return '';
+  var needsDecimal = Math.abs(number.value) < 10 && number.value % 1 !== 0;
+  return (needsDecimal ? number.value.toFixed(1) : String(Math.round(number.value))) + (number.unit || '');
+}
+
+function printable(text, length) { return String(text).replace(/[^ -~\u00b0]/g, '').slice(0, length); }   // the watch's font has these
+
+// ---- Which readings there are
+
+// Everything that an item can show, as {key, plugin, pluginName, category, item, property, label}. These are stored.
 function catalogue() {
-  var out = [];
-  if (!has()) return out;
-  var list;
-  try { list = Pebble.enumeratePlugins() || []; } catch (e) { return out; }
-  list.forEach(function (p) {
-    (p.sources || []).forEach(function (src) {
-      var props = src.properties || {};
-      (src.items || []).forEach(function (item) {
-        Object.keys(props).forEach(function (prop) {
-          if (prop === 'name') return;
-          if (!(props[prop] || []).some(function (sh) { return SHAPES.indexOf(sh) >= 0; })) return;
-          out.push({ key: [p.uuid, src.category, item, prop].join('|'), plugin: p.uuid, pluginName: p.name || 'Plugin',
-            category: src.category, item: item, property: prop, label: title(item) + ': ' + words(prop) });
+  var readings = [], installed;
+  if (!hasPlugins()) return readings;
+  try { installed = Pebble.enumeratePlugins() || []; } catch (error) { return readings; }
+  function canShow(shapes) { return (shapes || []).some(function (shape) { return shape === 'shortText' || shape === 'numericValue'; }); }
+  installed.forEach(function (plugin) {
+    (plugin.sources || []).forEach(function (source) {
+      var properties = source.properties || {};
+      var names = Object.keys(properties).filter(function (name) { return name !== 'name' && canShow(properties[name]); });
+      (source.items || []).forEach(function (item) {
+        names.forEach(function (name) {
+          readings.push({ key: [plugin.uuid, source.category, item, name].join('|'), plugin: plugin.uuid,
+            pluginName: plugin.name || 'Plugin', category: source.category, item: item, property: name,
+            label: title(item) + ': ' + spaced(name) });
         });
       });
     });
   });
-  return out;
+  return readings;
 }
 
-// The id table, with any newly installed readings given the next free ids
-function slots() {
-  var t = load(), byKey = {}, used = {}, id, changed = false;
-  Object.keys(t).forEach(function (k) { byKey[t[k].key] = k; used[k] = 1; });
-  catalogue().forEach(function (r) {
-    if (byKey[r.key]) { if (t[byKey[r.key]].label !== r.label || t[byKey[r.key]].pluginName !== r.pluginName) { t[byKey[r.key]] = r; changed = true; } return; }
-    for (id = FIRST; id <= LAST && used[id]; id++);
-    if (id > LAST) return;   // 40 readings already: the rest aren't offered
-    t[id] = r; used[id] = 1; byKey[r.key] = String(id); changed = true;
+// The numbers given out so far, with new readings added. When all 40 are taken, the rest aren't offered.
+function numbered(readings) {
+  var table = store.read(KEY) || {}, numbers = {}, hasChanged = false, free = FIRST;
+  Object.keys(table).forEach(function (number) { numbers[table[number].key] = number; });
+  readings.forEach(function (reading) {
+    var number = numbers[reading.key];
+    if (number && table[number].label === reading.label && table[number].pluginName === reading.pluginName) return;
+    if (!number) {
+      while (free <= LAST && table[free]) free++;
+      if (free > LAST) return;
+      number = numbers[reading.key] = String(free);
+    }
+    table[number] = reading;
+    hasChanged = true;
   });
-  if (changed) save(t);
-  return t;
+  if (hasChanged) store.write(KEY, table);
+  return table;
 }
 
-// For the settings page (clay.meta.userData.plugins): [{value, label, group, mark, sample, state}]. mark and sample
-// are the small label and the text as the watch draws them, for the page's preview. state is '' (fine),
-// 'denied' (needs a permission), 'none' (no reading yet) or 'gone' (plugin removed; kept so the saved choice stays)
+// ---- For the settings page
+
+function sampleOf(number) { return values[number] ? printable(values[number].text, TEXT_BYTES) : ''; }
+
+function stateOf(number, isThere) {
+  if (!isThere) return 'gone';
+  if (errors[number] === DENIED) return 'denied';
+  return values[number] ? '' : 'none';
+}
+
+// [{value, label, group, mark, sample, state}]. mark and sample are what the watch draws. state is '' (fine), 'denied'
+// (it needs a permission), 'none' (no reading yet) or 'gone' (the plugin was removed: it stays, so the choice does too).
 function forPage() {
-  var t = slots(), live = {}, out = [];
-  catalogue().forEach(function (r) { live[r.key] = 1; });
-  Object.keys(t).sort(function (a, b) { return a - b; }).forEach(function (id) {
-    var r = t[id];
-    out.push({ value: id, label: r.label, group: r.pluginName, mark: shortLabel(r.property), sample: readings[id] ? clean(readings[id].txt, 11) : '',
-      state: !live[r.key] ? 'gone' : errors[id] === 'PERMISSION_DENIED' ? 'denied' : readings[id] ? '' : 'none' });
+  var readings = catalogue(), table = numbered(readings);
+  var installed = readings.map(function (reading) { return reading.key; });
+  var list = Object.keys(table).sort(function (a, b) { return a - b; }).map(function (number) {
+    var reading = table[number];
+    return { value: number, label: reading.label, group: reading.pluginName, mark: shortLabel(reading.property),
+      sample: sampleOf(number), state: stateOf(number, installed.indexOf(reading.key) >= 0) };
   });
-  for (var f = 0; f < FAVS; f++) {
-    var fav = favourites[f], id = String(FAV + f);
-    out.push({ value: id, label: 'Favourite ' + (f + 1) + (fav ? ': ' + title(fav.item) + ' ' + words(fav.property) : ''),
-      group: 'Your Pebble favourites', mark: fav && fav.property ? shortLabel(fav.property) : 'PLUG', sample: readings[id] ? clean(readings[id].txt, 11) : '',
-      state: !has() ? 'gone' : errors[id] === 'PERMISSION_DENIED' ? 'denied' : readings[id] ? '' : 'none' });
+  for (var i = 0; i < FAVOURITES; i++) {
+    var favourite = favourites[i], number = String(FIRST_FAVOURITE + i);
+    var name = favourite ? ': ' + title(favourite.item) + ' ' + spaced(favourite.property) : '';
+    list.push({ value: number, label: 'Favourite ' + (i + 1) + name, group: 'Your Pebble favourites',
+      mark: favourite ? shortLabel(favourite.property) : 'PLUG', sample: sampleOf(number), state: stateOf(number, hasPlugins()) });
   }
-  return out;
+  return list;
 }
 
-// Text for a property's shapes: its short text, else the number with its unit
-function textOf(shapes) {
-  if (!shapes) return '';
-  if (shapes.shortText && shapes.shortText.text) return String(shapes.shortText.text);
-  var n = shapes.numericValue;
-  if (n && typeof n.value === 'number') return (Math.abs(n.value) < 10 && n.value % 1 ? n.value.toFixed(1) : String(Math.round(n.value))) + (n.unit || '');
-  return '';
-}
-function clean(s, max) { return String(s).replace(/°/g, '\x01').replace(/[^ -~\x01]/g, '').replace(/\x01/g, '°').slice(0, max); }
+// ---- For the watch
 
-// UTF-8 bytes of a text, at most max of them, without cutting a character in two
-function utf8(s, max) {
-  var out = [], c;
-  for (var i = 0; i < s.length; i++) {
-    c = unescape(encodeURIComponent(s.charAt(i)));
-    if (out.length + c.length > max) break;
-    for (var j = 0; j < c.length; j++) out.push(c.charCodeAt(j));
+function utf8(text, size) {   // exactly size bytes: zeros after the text, and no character cut in two
+  var bytes = [];
+  for (var i = 0; i < text.length; i++) {
+    var character = unescape(encodeURIComponent(text.charAt(i)));
+    if (bytes.length + character.length > size) break;
+    for (var j = 0; j < character.length; j++) bytes.push(character.charCodeAt(j));
   }
-  return out;
+  while (bytes.length < size) bytes.push(0);
+  return bytes;
 }
-// What the watch gets: up to 12 chosen ids, 19 bytes each: id, label (5 bytes), text (11 bytes), then 0s
-function bytes() {
-  var b = [];
-  chosen.slice(0, WATCH_MAX).forEach(function (id) {
-    var r = readings[id], e = [], i;
-    var lab = r ? r.lab : errors[id] === 'PERMISSION_DENIED' ? 'PERM' : 'PLUG', txt = r ? r.txt : '--';
-    for (i = 0; i < 19; i++) e.push(0);
-    e[0] = +id;
-    utf8(clean(lab, 5), 5).forEach(function (c, k) { e[1 + k] = c; });
-    utf8(clean(txt, 11), 11).forEach(function (c, k) { e[6 + k] = c; });
-    b = b.concat(e);
-  });
-  return b;
+
+// 19 bytes for each: the number, 5 of label, 11 of text and 2 unused (plugin_readings.c).
+function toBytes() {
+  return picked.slice(0, MOST_ON_WATCH).reduce(function (bytes, number) {
+    var value = values[number] || { label: errors[number] === DENIED ? 'PERM' : 'PLUG', text: '--' };
+    return bytes.concat(+number, utf8(printable(value.label, LABEL_BYTES), LABEL_BYTES), utf8(printable(value.text, TEXT_BYTES), TEXT_BYTES + 2));
+  }, []);
 }
-function push() {
+
+function sendSoon() {   // readings come in bursts
   if (sendTimer) clearTimeout(sendTimer);
-  sendTimer = setTimeout(function () { sendTimer = null; var b = bytes(); send({ PLUGS: b.length ? b : [0] }); }, 1000);   // readings arrive in bursts
+  sendTimer = setTimeout(function () {
+    sendTimer = null;
+    var bytes = toBytes();
+    watch.send({ PLUGS: bytes.length ? bytes : [0] });
+  }, 1000);
 }
 
-function watchReading(id, r, index) {
-  var req = {
-    category: r.category, item: r.item, properties: ['name', r.property],
-    onData: function (env) {
-      var inst = (env && env.instances || [])[index || 0], shapes = inst && inst.properties || {};
-      var txt = textOf(shapes[r.property]);
-      delete errors[id];
-      readings[id] = txt ? { lab: shortLabel(r.property), txt: txt } : null;
-      push();
+// ---- Following the ones that are picked
+
+function follow(number, reading, index) {   // returns the subscription, or null
+  var request = {
+    category: reading.category,
+    item: reading.item,
+    properties: ['name', reading.property],
+    onData: function (news) {
+      var instance = ((news && news.instances) || [])[index], text = textOf(instance && instance.properties && instance.properties[reading.property]);
+      delete errors[number];
+      values[number] = text ? { label: shortLabel(reading.property), text: text } : null;
+      sendSoon();
     },
-    onError: function (err) { errors[id] = err && err.code; push(); },
+    onError: function (error) {
+      errors[number] = error && error.code;
+      sendSoon();
+    }
   };
-  if (r.plugin) req.plugin = r.plugin;
-  try { subs.push(Pebble.subscribeToSource(req)); } catch (e) { errors[id] = 'UNKNOWN'; }
-}
-
-function stopAll() { subs.concat(favSubs).forEach(function (s) { try { s.unsubscribe(); } catch (e) {} }); subs = []; favSubs = []; }
-
-// Called with the settings whenever they're sent: follows the readings chosen in the rows and pop-ups.
-function update(s) {
-  var want = {};
-  for (var r = 1; r <= 4; r++) for (var k = 1; k <= 4; k++) want[parseInt(s['CR' + r + k], 10)] = 1;
-  for (var m = 1; m <= 8; m++) want[parseInt(s['MAP_ITEM' + m], 10)] = 1;
-  chosen = Object.keys(want).filter(function (id) { return id >= FIRST && id < FAV + FAVS; });
-  stopAll();
-  if (!chosen.length) { push(); return; }
-  if (!has()) { push(); return; }
-  var t = slots();
-  chosen.forEach(function (id) { if (id <= LAST && t[id]) watchReading(id, t[id], 0); });
-  if (chosen.some(function (id) { return id >= FAV; })) {
-    try {
-      subs.push(Pebble.subscribeToSource({ category: 'preferences', item: 'complications',
-        onData: function (env) {
-          favourites = (env.instances || []).map(function (inst) {
-            var p = inst.properties || {};
-            return { category: textOf(p.category), item: textOf(p.item), property: textOf(p.property),
-              index: p.index && p.index.numericValue ? p.index.numericValue.value : 0 };
-          });
-          favSubs.forEach(function (x) { try { x.unsubscribe(); } catch (e) {} });
-          var before = subs.length;
-          chosen.forEach(function (id) {
-            var f = favourites[id - FAV];
-            if (id >= FAV && f && f.category) watchReading(id, f, f.index);
-          });
-          favSubs = subs.splice(before);   // the favourites' own subscriptions, replaced when the favourites change
-        },
-        onError: function () {} }));
-    } catch (e) {}
+  if (reading.plugin) request.plugin = reading.plugin;
+  try {
+    return Pebble.subscribeToSource(request);
+  } catch (error) {
+    errors[number] = 'UNKNOWN';
+    return null;
   }
-  push();
 }
 
-module.exports = { update: update, forPage: forPage, shortLabel: shortLabel, textOf: textOf, bytes: bytes,
-  FIRST: FIRST, FAV: FAV };
+function stop(list) {
+  list.forEach(function (subscription) {
+    try { if (subscription) subscription.unsubscribe(); } catch (error) { store.log('plugins: ' + error); }
+  });
+}
+
+function receiveFavourites(news) {
+  favourites = (news.instances || []).map(function (instance) {
+    var properties = instance.properties || {}, index = properties.index && properties.index.numericValue;
+    return { category: textOf(properties.category), item: textOf(properties.item), property: textOf(properties.property),
+      index: index ? index.value : 0 };
+  });
+  stop(favouriteSubscriptions);
+  favouriteSubscriptions = picked.filter(function (number) {
+    var favourite = favourites[number - FIRST_FAVOURITE];
+    return favourite && favourite.category;
+  }).map(function (number) {
+    var favourite = favourites[number - FIRST_FAVOURITE];
+    return follow(number, favourite, favourite.index || 0);
+  });
+}
+
+function pickedIn(settings) {
+  var found = {};
+  Object.keys(settings).forEach(function (name) {
+    var number = parseInt(settings[name], 10);
+    if (/^(CR[1-4][1-4]|MAP_ITEM[1-8])$/.test(name) && number >= FIRST && number < FIRST_FAVOURITE + FAVOURITES) found[number] = true;
+  });
+  return Object.keys(found);
+}
+
+function update(settings) {
+  picked = pickedIn(settings);
+  stop(subscriptions);
+  stop(favouriteSubscriptions);
+  subscriptions = [];
+  favouriteSubscriptions = [];
+  sendSoon();
+  if (!picked.length || !hasPlugins()) return;
+  var table = numbered(catalogue());
+  picked.forEach(function (number) { if (table[number]) subscriptions.push(follow(number, table[number], 0)); });
+  if (!picked.some(function (number) { return number >= FIRST_FAVOURITE; })) return;
+  try {
+    subscriptions.push(Pebble.subscribeToSource({
+      category: 'preferences', item: 'complications', onData: receiveFavourites, onError: function () {}
+    }));
+  } catch (error) { store.log('favourites: ' + error); }
+}
+
+module.exports = { update: update, forPage: forPage };

@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The nearest sea to a position, worked out on the phone from the coastline in coast_data.js. Nothing is sent.
-// The lookup is the Tides plugin's src/coast.js (github.com/882352340891237/pebble-plugins); fix bugs in both.
+// It's a part of the Tides plugin's src/coast.js (github.com/882352340891237/pebble-plugins). Fix bugs in both.
 
 var COAST_DATA = require('./coast_data');
 var stations = require('./tide_stations');
 var SEA_REACH_KM = 100;
-var OFFSHORE_KM = 0.7;
 var KM_PER_DEGREE = 111.2;
 
 var coastTiles = {};   // decoded so far, by "south,west"
@@ -76,9 +75,8 @@ function tilesAround(latitude, longitude, kmPerLongitude, reachKm) {
   return tiles.sort(function (a, b) { return a.km - b.km; });
 }
 
-// Returns {km, bearing, latitude, longitude, station, isAtSea, offshore}, or null. bearing is in degrees from north.
-// offshore is a point in the water, OFFSHORE_KM straight out from the shore. station is the index in STATION_DATA's order of the station nearest to that shore
-// by water, or -1.
+// Returns {km, latitude, longitude, station}, or null. station is the number of the station nearest to that shore by
+// water, or -1.
 function nearestSea(latitude, longitude) {
   var kmPerLongitude = KM_PER_DEGREE * Math.max(0.02, Math.cos(latitude * Math.PI / 180));
   var best = null;
@@ -104,7 +102,7 @@ function nearestSea(latitude, longitude) {
         // the same, as at the tip of a spit drawn as one line, land is the better guess.
         if (!best || km < best.km - 1e-6 ||
             (km < best.km + 1e-6 && Math.abs(side) + (side > 0 ? 0.05 : 0) > Math.abs(best.side) + (best.side > 0 ? 0.05 : 0))) {
-          best = { km: km, x: x, y: y, side: side, outX: length ? dy / Math.sqrt(length) : 0, outY: length ? -dx / Math.sqrt(length) : 0, station: line.station };
+          best = { km: km, x: x, y: y, side: side, station: line.station };
         }
         ax = bx;
         ay = by;
@@ -112,51 +110,12 @@ function nearestSea(latitude, longitude) {
     });
   });
   if (!best || best.km > SEA_REACH_KM) return null;
-  var at = function (x, y) {
-    return { latitude: latitude + y / KM_PER_DEGREE, longitude: wrapLongitude(longitude + x / kmPerLongitude) };
-  };
-  var shore = at(best.x, best.y);
   return {
     km: best.km,
-    bearing: (Math.atan2(best.x, best.y) * 180 / Math.PI + 360) % 360,
-    latitude: shore.latitude,
-    longitude: shore.longitude,
-    station: best.station,
-    isAtSea: best.side < 0,
-    offshore: at(best.x + best.outX * OFFSHORE_KM, best.y + best.outY * OFFSHORE_KM),
+    latitude: latitude + best.y / KM_PER_DEGREE,
+    longitude: wrapLongitude(longitude + best.x / kmPerLongitude),
+    station: best.station
   };
-}
-
-// from and to are {latitude, longitude}, no more than a degree or two apart.
-function shoresBetween(from, to) {
-  var width = wrapLongitude(to.longitude - from.longitude);
-  var height = to.latitude - from.latitude;
-  var count = 0;
-  for (var south = Math.floor(Math.min(from.latitude, to.latitude)); south <= Math.max(from.latitude, to.latitude); south++) {
-    for (var west = Math.floor(from.longitude + Math.min(0, width)); west <= from.longitude + Math.max(0, width); west++) {
-      coastTile(south, wrapLongitude(west)).forEach(function (line) {
-        var ax = wrapLongitude(line.xs[0] - from.longitude);
-        var ay = line.ys[0] - from.latitude;
-        for (var i = 1; i < line.xs.length; i++) {
-          var bx = wrapLongitude(line.xs[i] - from.longitude);
-          var by = line.ys[i] - from.latitude;
-          var sideA = width * ay - height * ax;
-          var sideB = width * by - height * bx;
-          if (sideA < 0 !== sideB < 0) {
-            // Where along the way the coast is met.
-            var share = sideA / (sideA - sideB);
-            var x = ax + share * (bx - ax);
-            var y = ay + share * (by - ay);
-            var along = (x * width + y * height) / (width * width + height * height);
-            if (along >= 0 && along <= 1) count++;
-          }
-          ax = bx;
-          ay = by;
-        }
-      });
-    }
-  }
-  return count;
 }
 
 // The coastline data numbers the tide stations of all services in one row, in this order.
@@ -177,12 +136,10 @@ function stationAt(number) {
 }
 
 module.exports = {
-  // nearest(lat, lon) -> { lat, lon, km, bearing, station, isAtSea } of the closest shore point, or null when there's
-  // none within 100 km. station is the official station nearest to that shore by water, not across land, or null.
-  nearest: function (lat, lon) {
-    var sea = nearestSea(lat, lon);
-    return sea && {
-      lat: sea.latitude, lon: sea.longitude, km: sea.km, bearing: sea.bearing, station: stationAt(sea.station), isAtSea: sea.isAtSea
-    };
+  // nearest(latitude, longitude): {lat, lon, km, station} of the closest shore, or null with none within 100 km. station
+  // is the official station nearest to that shore by water, not across land, or null.
+  nearest: function (latitude, longitude) {
+    var sea = nearestSea(latitude, longitude);
+    return sea && { lat: sea.latitude, lon: sea.longitude, km: sea.km, station: stationAt(sea.station) };
   }
 };
