@@ -24,7 +24,7 @@ const SHORT = [   // common names first; anything else is shortened by rule
   [/^memorial day$/i, 'MEMORIAL'], [/^king.?s birthday$|^queen.?s birthday$/i, 'KINGS BD'], [/^anzac day$/i, 'ANZAC'],
   [/^waitangi day$/i, 'WAITANGI'], [/^australia day$/i, 'AUS DAY'], [/^canada day$/i, 'CANADA'],
   [/^early may bank holiday$/i, 'MAY BANK'], [/^spring bank holiday$/i, 'SPR BANK'], [/^summer bank holiday$/i, 'SUM BANK'],
-  [/^matariki$/i, 'MATARIKI'], [/^thanksgiving 2/i, 'THANKS 2'], [/^day after new year/i, 'NEW YR 2'], [/^january 2nd$/i, 'NEW YR 2'], [/^day of the dead$/i, 'DEAD'], [/^eid al.?fitr|end of ramadan/i, 'EID FITR'],
+  [/^matariki$/i, 'MATARIKI'], [/^provincial anniversary/i, 'ANNIVERS'], [/^thanksgiving 2/i, 'THANKS 2'], [/^day after new year/i, 'NEW YR 2'], [/^january 2nd$/i, 'NEW YR 2'], [/^day of the dead$/i, 'DEAD'], [/^eid al.?fitr|end of ramadan/i, 'EID FITR'],
   [/^eid al.?adha|feast of the sacrifice/i, 'EID ADHA'], [/^diwali|deepavali/i, 'DIWALI'], [/^chinese new year|lunar new year|spring festival/i, 'LUNAR NY'],
 ];
 const DROP = /\b(day|of|the|holiday|national|feast|festival|and|de|del|la|el)\b|['’.,]/gi;
@@ -55,6 +55,9 @@ function days(hd) {
   }
   return out;
 }
+// Parts of a region that keep another day, as the place grid (holplaces.js) marks them: South Canterbury
+// keeps its own show day, and Buller keeps Nelson's anniversary, not Westland's.
+const REGION_PARTS = { 'NZ-CAN': 'TIMARU', 'NZ-WTC': 'BULLER' };
 const all = new Holidays();
 const countries = all.getCountries('en');
 const res = { v: 1, y0, y1, made: new Date().toISOString().slice(0, 10), c: {} };
@@ -64,11 +67,15 @@ for (const cc of Object.keys(countries).sort()) {
   const entry = { n: [...nat].sort().map(([k, s]) => k + ' ' + s) };
   const states = all.getStates(cc, 'en') || {};
   const r = {};
-  for (const st of Object.keys(states)) {
-    const reg = days(new Holidays(cc, st));
+  function addRegion(key, reg) {
     const add = [...reg].filter(([k]) => !nat.has(k)).sort().map(([k, s]) => k + ' ' + s);
     const del = [...nat.keys()].filter(k => !reg.has(k)).sort();
-    if (add.length || del.length) r[st] = del.length ? { add, del } : { add };
+    if (add.length || del.length) r[key] = del.length ? { add, del } : { add };
+  }
+  for (const st of Object.keys(states)) {
+    addRegion(st, days(new Holidays(cc, st)));
+    const part = REGION_PARTS[cc + '-' + st];
+    if (part) addRegion(st + '-' + part, days(new Holidays(cc, st, part)));
   }
   if (Object.keys(r).length) entry.r = r;
   res.c[cc] = entry;

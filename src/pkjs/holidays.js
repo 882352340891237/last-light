@@ -54,9 +54,10 @@ function withList(getText, cb) {
 }
 // The days for a place, sorted: [[yyyymmdd, NAME], ...]
 function daysFor(d, place) {
-  var cc = place.split('-')[0], reg = place.split('-')[1], c = d.c[cc];
+  var parts = place.split('-'), cc = parts[0], c = d.c[cc];
   if (!c) return null;
-  var r = reg && c.r && c.r[reg], del = {}, list = [];
+  // "NZ-CAN-TIMARU": the part of the region if the list has it, else the region, else the country
+  var r = c.r && (c.r[parts.slice(1).join('-')] || c.r[parts[1]]), del = {}, list = [];
   if (r && r.del) r.del.forEach(function (k) { del[k] = 1; });
   c.n.concat(r && r.add ? r.add : []).forEach(function (s) {
     var k = s.slice(0, 8);
