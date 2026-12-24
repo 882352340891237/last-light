@@ -5,9 +5,9 @@ A world map watchface for the Pebble Time 2, with day and night, the sun and moo
 The author likes the Casio world time watch. After getting a Pebble, they wanted a day and night map with more complications than the existing watchfaces had. The tides came from reading about a watch with a tide complication. This one uses the closest sea automatically. The look is heavily inspired by [Last Time](https://github.com/mgerb/last_time) by mgerb.
 
 <p>
-<img src="docs/screenshots/face.png" width="200" alt="The watchface">
-<img src="docs/screenshots/big-map.png" width="200" alt="The watchface with the big map">
-<img src="docs/screenshots/view-world-clocks.png" width="200" alt="World clocks view">
+<img src="docs/demos/day.gif" width="200" alt="A whole day passing on the map: the night shadow, sun and moon move, the clock runs and the tides change">
+<img src="docs/demos/looks.gif" width="200" alt="Box colours, map looks and map sizes, and the pop-up compass">
+<img src="docs/screenshots/view-compass.png" width="200" alt="The full-screen compass">
 </p>
 
 ## Download
@@ -51,10 +51,6 @@ Pebble only gives touch to apps. If that changes, taps and swipes will work on t
 
 Most of it can be changed on the settings page, which has a live preview.
 
-| A day passing | Some of the looks | Rows you choose |
-|:-:|:-:|:-:|
-| <img src="docs/demos/day.gif" width="200" alt="A whole day passing on the map: the night shadow, sun and moon move and the clock runs"> | <img src="docs/demos/looks.gif" width="200" alt="Box colours, map looks and map sizes, and the pop-up compass"> | <img src="docs/demos/rows.gif" width="200" alt="Custom rows, a date row, text colours and grey labels"> |
-
 The app version, with each tap, swipe and button press marked:
 
 | Compass and world time | Sun, sky and sky map | Timer, stopwatch, app grid | Health, tides, weather |
@@ -67,7 +63,7 @@ Four colour styles, four sizes, flat or Robinson. It shows twilight, seasonal sn
 
 | <img src="docs/screenshots/face.png" width="150"><br>Atlas, Robinson | <img src="docs/screenshots/map-colour.png" width="150"><br>Colour | <img src="docs/screenshots/map-height.png" width="150"><br>Height colours | <img src="docs/screenshots/map-no-colour.png" width="150"><br>No colour |
 |---|---|---|---|
-| <img src="docs/features/map-flat.png" width="150"><br>Flat map | <img src="docs/features/map-big.png" width="150"><br>Big map | <img src="docs/features/map-huge.png" width="150"><br>Huge Robinson | <img src="docs/features/map-bigright.png" width="150"><br>Big Robinson on the right |
+| <img src="docs/features/map-flat.png" width="150"><br>Flat map | <img src="docs/features/map-big.png" width="150"><br>Big map | <img src="docs/features/map-huge.png" width="150"><br>Huge map | <img src="docs/features/map-bigright.png" width="150"><br>Big map on the right |
 | <img src="docs/features/popups.png" width="150"><br>Pop-ups over the map | | | |
 
 ### The time box
@@ -94,10 +90,7 @@ World clocks with time zone borders, sun and moon, sky, sky map, weather, tides,
 
 The sky map shows stars, planets and constellations, and turns with the compass. Hold the watch flat for the whole sky, on its side for the sky ahead, or face down above your head to match the real sky.
 
-| <img src="docs/screenshots/view-world-clocks.png" width="150"><br>World clocks | <img src="docs/screenshots/view-sun-moon.png" width="150"><br>Sun and moon | <img src="docs/screenshots/view-tides.png" width="150"><br>Tides | <img src="docs/screenshots/view-health.png" width="150"><br>Health |
-|---|---|---|---|
-| <img src="docs/screenshots/view-calendar.png" width="150"><br>Calendar | <img src="docs/screenshots/view-compass.png" width="150"><br>Full-screen compass | <img src="docs/features/app-compass.png" width="150"><br>App: pop-up compass | <img src="docs/features/app-olive-height.png" width="150"><br>App: another look |
-| <img src="docs/features/view-sky.png" width="150"><br>Sky | | | |
+The app version demos above show most of them.
 
 ### Everything else
 
@@ -106,6 +99,10 @@ The sky map shows stars, planets and constellations, and turns with the compass.
 - Hourly chimes, as buzzes or tunes. Off by default.
 - Feel the time: buzzes out the hours, quarters and minutes.
 - Metric or US units. Wind and pressure units can be set separately.
+- Row items include sea temperature, waves, rain timing, air pressure, humidity, air quality, countdowns and holidays.
+- 12- or 24-hour clock, and a choice of date formats.
+- Buzz strength and speed.
+- App version: a stopwatch with laps, and a timer up to 23:59:59 that steps from a second to an hour.
 
 Pictures and demos are from the emulator, with a test location in the Falkland Islands, made-up tide times and the clock set to the December solstice.
 
