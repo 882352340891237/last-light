@@ -2,7 +2,7 @@
 
 Each stage below is a commit in this repository's history. Two earlier snapshots can also be browsed as branches: `stage-1-design` (the drafts, including the Casio-style layout) and `stage-2-v0.1.0-terminator` (the first build). `main` is the latest version.
 
-Versions 0.5.1, 0.5.4, 0.8.9, 0.8.10, 0.8.14 and 0.8.15 went to the Pebble store. The ones between them were test builds.
+Versions 0.5.1, 0.5.4, 0.8.9, 0.8.10, 0.8.14, 0.8.15 and 0.8.17 went to the Pebble store. The ones between them were test builds.
 
 ## v0.8.16 (24 December 2026)
 
@@ -15,7 +15,11 @@ Details in this version:
 - **City lights** come on one by one through dusk and go off through dawn, so places far north show lights on summer nights too.
 - **Public holidays:** the calendar week rows and the full calendar mark public holidays in red, for your country and region (found on the phone from your location), every day of holidays that last several days included. The "Next holiday" item uses the same list. The list comes from a file in this repository, the same for everyone, fetched about once a month. Setting: Public holidays (for where you are, for a country code you type, or none).
 
-## Next version
+## v0.8.17 (24 December 2026)
+
+Store release of everything since 0.8.15 (this entry and 0.8.16), for both the watchface and the app version: the map follows the seasons, the calendars mark public holidays for where you are, a new settings page where changes show on the watch as you make them, readings from other Pebble plugins, and the next alarm.
+
+Details in this version:
 
 Row items and pop-ups:
 

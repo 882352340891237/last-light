@@ -100,6 +100,7 @@ The app version demos above show most of them.
 - Feel the time: buzzes out the hours, quarters and minutes.
 - Metric or US units. Wind and pressure units can be set separately.
 - Row items include sea temperature, waves, rain timing, air pressure, humidity, air quality, countdowns and public holidays for where you are (country and region, worked out on the phone), which are also marked on the calendars.
+- Row items can also show the next alarm set in the watch's Alarms app, and readings from other Pebble plugins (Pebble app 2.0 and later), including your Pebble complication favourites.
 - 12- or 24-hour clock, and a choice of date formats.
 - Buzz strength and speed.
 - App version: a stopwatch with laps, and a timer up to 23:59:59 that steps from a second to an hour.

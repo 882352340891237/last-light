@@ -55,9 +55,9 @@ function days(hd) {
   }
   return out;
 }
-// Parts of a region that keep a different day from the rest of it, as the place grid (holplaces.js)
-// marks them. date-holidays lists these days under the part's own name.
-const REGION_PARTS = { 'NZ-CAN': 'TIMARU', 'NZ-WTC': 'BULLER' };
+// Some regions have parts that keep a different day from the rest of the region. date-holidays lists
+// them under the region (getRegions); the place grid (holplaces.js) names a part as country-region-part.
+// Only parts whose days differ from their region's are stored.
 const all = new Holidays();
 const countries = all.getCountries('en');
 const res = { v: 1, y0, y1, made: new Date().toISOString().slice(0, 10), c: {} };
@@ -73,9 +73,13 @@ for (const cc of Object.keys(countries).sort()) {
     if (add.length || del.length) r[key] = del.length ? { add, del } : { add };
   }
   for (const st of Object.keys(states)) {
-    addRegion(st, days(new Holidays(cc, st)));
-    const part = REGION_PARTS[cc + '-' + st];
-    if (part) addRegion(st + '-' + part, days(new Holidays(cc, st, part)));
+    const region = days(new Holidays(cc, st));
+    addRegion(st, region);
+    for (const part of Object.keys(all.getRegions(cc, st, 'en') || {})) {
+      const partDays = days(new Holidays(cc, st, part));
+      const same = partDays.size === region.size && [...partDays].every(([k, n]) => region.get(k) === n);
+      if (!same) addRegion(st + '-' + part, partDays);
+    }
   }
   if (Object.keys(r).length) entry.r = r;
   res.c[cc] = entry;
