@@ -47,3 +47,22 @@ def build(ctx):
                    js=ctx.path.ant_glob(['src/pkjs/**/*.js',
                                          'src/pkjs/**/*.json']),
                    js_entry_file='src/pkjs/index.js')
+
+    # Leave webpack's source map out of the pbw. The phone never reads it, and it is as big as the
+    # script itself (it carries a copy of every source file, the coastline and place data included).
+    ctx.add_post_fun(drop_js_source_map)
+
+
+def drop_js_source_map(ctx):
+    import zipfile
+    for pbw in ctx.path.get_bld().ant_glob('*.pbw'):
+        path = pbw.abspath()
+        with zipfile.ZipFile(path) as old:
+            names = old.namelist()
+            if 'pebble-js-app.js.map' not in names:
+                continue
+            items = [(info, old.read(info.filename)) for info in old.infolist() if info.filename != 'pebble-js-app.js.map']
+        with zipfile.ZipFile(path + '.tmp', 'w', zipfile.ZIP_DEFLATED) as new:
+            for info, data in items:
+                new.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED)
+        os.replace(path + '.tmp', path)
