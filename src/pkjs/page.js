@@ -50,6 +50,21 @@ module.exports = function () {
       c.items.forEach(function (it) { if (it.messageKey) { conf[it.messageKey] = it; secOf[it.messageKey] = c.id; box[it.messageKey] = clay.getItemByMessageKey(it.messageKey).$element[0]; } });
     });
 
+    // Shorter names for places where the heading already says the rest. The controls and values stay the same.
+    var LABELS = { SUN_MID: 'In the middle', TIDE_GRAPH: 'Small tide curve', TIDE_HTS: 'Height of each tide', STATUS_X: 'Third item', BIG_STATUS: 'Battery, Bluetooth and heart rate in the last row', BIG_MAP: 'Size', MAP_PROJ: 'Shape', MAP_STYLE: 'Colours',
+      DATE_L: 'Left of the date line', DATE_R: 'Right of the date line', FACE_COL: 'Rows: background', FACE_INK: 'Rows: text colour' };
+    var SIZES = ['Normal', 'Big', 'Huge', 'Big Robinson'];
+    Object.keys(LABELS).forEach(function (k) {
+      if (!conf[k]) return;
+      conf[k].label = LABELS[k];
+      var e = box[k].querySelector('.label'); if (e) e.textContent = LABELS[k];
+    });
+    options('BIG_MAP').forEach(function (o) { o.label = SIZES[o.value] || o.label; });
+    ['BIG_MAP', 'STATUS_X'].forEach(function (k) { if (box[k]) box[k].className += ' brief'; });   // their descriptions are about config.js's own order
+    if (box.DAY_FMT && box.DAY_FMT.querySelector('.description')) box.DAY_FMT.querySelector('.description').textContent = 'For the sky view and other dates with a month. The date under the time is set in Time and date.';
+    secs.about.el.querySelector('h4').textContent = 'Privacy and sources';
+    [].forEach.call(secs.presets.el.querySelectorAll('.component-text'), function (e) { e.innerHTML = e.innerHTML.replace('is selected when you press Save', 'is selected'); });
+
     // ------------------------------------------------------------ pictures, drawn by the watch's own code
     var W = null, urls = {}, nUrls = 0;
     // The screen's 64 colours as they look on the watch (as pebble-tool's screenshots show them).
@@ -187,10 +202,10 @@ module.exports = function () {
       st.forEach(function (x) {
         if (typeof x !== 'number') return;
         out[x] = { r: N('ROW' + (x + 1)), note: '', off: (m && x === 3) || (m === 2 && x === 2) };
-        if (out[x].off) out[x].note = 'No room under this map size';
+        if (out[x].off) out[x].note = 'No room with this map';
         else { last = x; if (out[x].r === 8) has = true; }
       });
-      if (m && V('BIG_STATUS') && !has && last >= 0) { out[last].r = 8; out[last].note = 'Battery and heart rate go here with a big map'; out[last].auto = true; }
+      if (m && V('BIG_STATUS') && !has && last >= 0) { out[last].r = 8; out[last].note = 'Here with a big map'; out[last].auto = true; }
       st.forEach(function (x, i) {
         if (typeof x !== 'number') { skip = false; return; }
         if (out[x].off) return;
@@ -209,12 +224,12 @@ module.exports = function () {
       if (!p) return '';
       stack().forEach(function (x) {
         var hh = x === 'M' ? mapHeight(m) : x === 'T' ? 90 : rs[x].off ? 0 : rs[x].tall ? 34 : 17;
-        if (x === 'M') { spot('go', 'map', 0, y, 200, hh); if (m % 3 === 0) spot('go', 'layout:TLA', 0, y, 34, 69); }
-        else if (x === 'T') spot('go', 'time', 0, y, 200, hh);
-        else if (hh) spot('row', x + 1, 0, y, 200, hh);
+        if (x === 'M') { spot('go', 'M', 0, y, 200, hh); if (m % 3 === 0) spot('go', 'M:ll-beside', 0, y, 34, 69); }
+        else if (x === 'T') spot('go', 'T', 0, y, 200, hh);
+        else if (hh) spot('go', x, 0, y, 200, hh);
         y += hh;
       });
-      p.pops.forEach(function (q) { spot('go', 'pops', q[1] - 5, q[2] - 3, q[3] + 10, 18); });
+      p.pops.forEach(function (q) { spot('go', 'M:ll-pops', q[1] - 5, q[2] - 3, q[3] + 10, 18); });
       return h;
     }
 
@@ -339,7 +354,7 @@ module.exports = function () {
         for (n in sent.presets) base[n] = sent.presets[n];
         base0 = sent.shared; savedPreset = sent.active;
         ['SAVE_WORK', 'SAVE_HOME'].forEach(function (k) { base0[k] = false; if (V(k)) set(k, false); });
-        if (r.placeAsked) say(r.placeKnown ? 'This place is saved' : 'Not saved: location not known yet');
+        if (r.placeAsked) toast(r.placeKnown ? 'This place is saved' : 'Not saved: your location isn\'t known yet');
         refresh();
       }, function () { sending = live = false; refresh(); });   // Save is back, with everything not yet stored
     }
@@ -348,10 +363,10 @@ module.exports = function () {
       clearTimeout(sendTimer);
       if (live && !sending && !typing && unsaved()) sendTimer = setTimeout(sendLive, Date.now() - lastSend > 1000 ? 0 : 400);
     }
-    function liveText() {
+    function stateText() {
+      var ok = watchState !== 'failed' && watchState !== 'sending';
       if (note) return esc(note);
-      if (sending || watchState === 'sending') return 'Sending to your watch';
-      return watchState === 'failed' ? 'Saved. Your watch gets it when it reconnects' : watchState === 'ok' ? 'On your watch' : 'Changes show on your watch straight away';
+      return !live ? '' : '<i' + (ok ? '' : ' class="wait"') + '></i>' + (watchState === 'sending' ? 'Sending to your watch' : ok ? 'Live on your watch' : 'Saved. Watch not connected');
     }
     function startLive() {
       if (!window.Pebble || !window.Pebble.sendMessage) return;
@@ -427,19 +442,15 @@ module.exports = function () {
       'button{font:inherit;color:inherit}' +
       '[data-a]{cursor:pointer;-webkit-tap-highlight-color:rgba(255,255,255,.15)}button:focus-visible,[tabindex]:focus-visible{outline:3px solid #ffeaa8;outline-offset:2px}' +
       '#main-form .hide,.ll-hide,.ll-off,.component-submit{display:none!important}' +
-      // preset tabs and the big watch
-      '.ll-top{padding:2px 0 0;text-align:center}.ll-tabs{display:-webkit-flex;display:flex;gap:5px;margin:4px 0 12px}' +
-      '.ll-tabs button{-webkit-flex:1 1 0;flex:1 1 0;min-height:38px;padding:3px;border:0;border-radius:6px;background:#23282f;font-size:15px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      '.ll-tabs button{min-height:36px;padding:3px;border:0;border-radius:6px;background:#2d343d;font-size:15px!important;line-height:1.2!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
       '.ll-tabs button[aria-pressed=true],.seg button[aria-pressed=true],.pix button[aria-pressed=true]{background:#fff;color:#000}' +
-      '.ll-watch{width:220px;height:251px;margin:0 auto;overflow:hidden;border-radius:9px;box-shadow:0 0 0 3px #4b535e}.ll-watch .f{-webkit-transform:scale(1.1);transform:scale(1.1)}' +
       '.f{width:200px;height:228px;background:#000;-webkit-transform-origin:0 0;transform-origin:0 0;position:relative;overflow:hidden;text-align:left;font-size:15px;line-height:17px}' +
       '.f img,.strip img,.pix img,.sheet img{image-rendering:pixelated;display:block;max-width:none}' +
       '.tx{color:#fff;font-weight:normal;font-size:15px;line-height:15px;white-space:nowrap}' +
-      '.hit{position:absolute}html:not(.ll-live) .ll-watch{display:none}html:not(.ll-live) .ll-mini .v{display:none}' +
-      '.ll-cap{color:#b4bcc6;font-size:13px;line-height:1.35;margin:8px 0 0}' +
+      '.hit{position:absolute}html:not(.ll-live) .ll-watch .v{display:none}' +
       // sections: one line each, with what is set now on the right
-      '.section{background:#1a1e23!important;border-radius:7px;margin:0 0 4px!important;overflow:visible!important;box-shadow:none!important}.section .component{padding:0!important;margin:0!important}.section>.component:after{background:#343b44!important}' +
-      '#main-form>.component-heading{padding:12px 12px 4px}#main-form>.component-heading h4{font-family:inherit;font-weight:normal;letter-spacing:normal;font-size:14px;line-height:1.3;text-transform:none;color:#b4bcc6;margin:0}#main-form>.ll-top+.component-heading{display:none}.ll-top{margin-bottom:10px}' +
+      '.section{background:#1a1e23!important;border-radius:7px!important;margin:0 0 4px!important;overflow:visible!important;box-shadow:none!important}.section .component{padding:0!important;margin:0!important}.section>.component:after{background:#343b44!important}' +
+      '#main-form>.component-heading{padding:12px 12px 4px}#main-form>.component-heading h4{font-family:inherit;font-weight:normal;letter-spacing:normal;font-size:14px;line-height:1.3;text-transform:none;color:#b4bcc6;margin:0}' +
       '.section>.component-heading:first-child{background:none!important;border:0!important;height:auto!important}.ll-head{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 34px 6px 12px;border:0;background:none;text-align:left;position:relative;line-height:1.25;font-size:16px;border-radius:7px}' +
       '.ll-head small{-webkit-flex:1 1 0;flex:1 1 0;min-width:0;text-align:right;color:#b4bcc6;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ll-head:after{content:"";position:absolute;right:14px;top:50%;margin-top:-6px;width:8px;height:8px;border:solid #ff4700;border-width:0 2px 2px 0;-webkit-transform:rotate(45deg);transform:rotate(45deg)}.ll-open .ll-head:after{margin-top:-2px;-webkit-transform:rotate(-135deg);transform:rotate(-135deg)}' +
       '.section:not(.ll-open)>*:not(:first-child){display:none!important}' +
@@ -454,37 +465,56 @@ module.exports = function () {
       '.seg.two{display:grid;grid-template-columns:1fr 1fr;width:100%}.num{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:4px}.num b{font-weight:normal;min-width:62px;text-align:center;font-size:16px}.num .mv{height:36px}' +
       '.pix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.pix.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.pix.c4{grid-template-columns:repeat(4,minmax(0,1fr))}.pix button{display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-justify-content:flex-start;justify-content:flex-start;padding:4px 4px 6px;border:0;border-radius:6px;background:#2d343d;text-align:left;line-height:1.2;font-size:13px;overflow:hidden}' +
       '.pix .im:empty{display:none}.pix .im{display:block;width:100%;-webkit-flex:none;flex:none;background:#000;border-radius:3px;overflow:hidden;position:relative;margin-bottom:4px}.pix .im img{width:100%;height:auto;image-rendering:auto}' +
-      '.stk{display:-webkit-flex;display:flex;-webkit-align-items:stretch;align-items:stretch;gap:4px;margin-bottom:4px}.stk .m{-webkit-flex:1;flex:1;min-width:0;min-height:40px;padding:4px 8px;border:0;border-radius:6px;background:#2d343d;text-align:left;font-size:14px;line-height:1.25}' +
-      '.stk .m small{display:block;color:#ffcf9e;font-size:13px}.stk.off .strip{opacity:.35}.mv{-webkit-flex:none;flex:none;width:42px;border:0;border-radius:6px;background:#2d343d;font-size:18px;padding:0}.mv[disabled]{opacity:.25}' +
+      '.mv{-webkit-flex:none;flex:none;width:42px;border:0;border-radius:6px;background:#2d343d;font-size:18px;padding:0}.mv[disabled]{opacity:.25}' +
       '.strip{display:block;width:200px;max-width:100%;overflow:hidden;background:#000;margin-top:3px;padding:1px 0;border-radius:2px}.strip>img{max-width:100%;height:auto}' +
-      '.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%}.four button{min-height:38px;border:0;border-radius:6px;background:#2d343d;padding:3px 2px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;overflow:hidden}.stk+.four{margin-bottom:8px}' +
       '.cross{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr);gap:4px}.cross button{border:0;border-radius:6px;background:#2d343d;min-height:52px;padding:4px;font-size:14px;line-height:1.2;overflow-wrap:break-word}.cross small{display:block;color:#b4bcc6;font-size:12px;margin-bottom:2px}.cross .mid{display:grid;gap:4px}.cross .mid button{min-height:46px}.cross .mid button+button{background:#fff;color:#000}.cross .mid button+button small{color:#444}.cross .mid button:first-child{background:#00468c}.cross .mid button:first-child small{color:#d5e6fa}' +
       '.nine{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.nine button{min-height:46px;border:0;border-radius:6px;background:#2d343d;padding:4px;font-size:14px;line-height:1.2;overflow:hidden}.pick{width:100%;min-height:38px;padding:5px 10px;border:0;border-radius:6px;background:#2d343d;text-align:left;font-size:14px;line-height:1.25}' +
       '.ll-bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b0d10;border-top:1px solid #343b44;padding:6px 12px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px));display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:4px}.ll-bar span{-webkit-flex:1;flex:1;font-size:14px;line-height:1.25}' +
       'button.go{min-height:42px;padding:6px 22px;border:0;border-radius:6px;background:#ff4700;color:#000;font-size:17px}' +
-      // the half-size watch that stays at the top while scrolling; smaller on short screens, gone when there's no room
-      '.ll-mini{position:fixed;top:0;left:0;right:0;z-index:15;background:#0b0d10;border-bottom:1px solid #343b44;padding:6px 10px;display:none;-webkit-align-items:stretch;align-items:stretch;-webkit-justify-content:center;justify-content:center;gap:10px}.ll-mini.on{display:-webkit-flex;display:flex}.ll-mini .v{width:110px;height:125px;padding:0;border:0;background:#000;overflow:hidden;border-radius:5px;-webkit-flex:none;flex:none}.ll-mini .f{-webkit-transform:scale(.55);transform:scale(.55);pointer-events:none}' +
-      '.ll-mini div.t{-webkit-flex:1;flex:1;min-width:0;max-width:430px;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-justify-content:space-between;justify-content:space-between}.ll-mini .h{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:8px;min-height:36px;font-size:15px;line-height:1.2}.ll-mini .h span{-webkit-flex:1;flex:1;min-width:0;max-height:36px;overflow:hidden}.ll-mini .ll-tabs{margin:0;-webkit-flex-wrap:wrap;flex-wrap:wrap}.ll-mini .ll-tabs button{-webkit-flex:1 1 40%;flex:1 1 40%;font-size:14px}' +
-      '@media(max-height:600px){.ll-mini .v{width:80px;height:91px}.ll-mini .f{-webkit-transform:scale(.4);transform:scale(.4)}.ll-mini .ll-tabs{-webkit-flex-wrap:nowrap;flex-wrap:nowrap}.ll-mini .ll-tabs button{-webkit-flex:1 1 0;flex:1 1 0;font-size:13px}}@media(max-height:380px){.ll-mini.on{display:none}}' +
+      // the header that stays at the top: the watch, the presets, undo and the menu. Smaller on short screens, and it scrolls away when there's no room
+      '.ll-watch{position:-webkit-sticky;position:sticky;top:0;z-index:15;background:#0b0d10;border-bottom:1px solid #343b44;margin:0 -10px;padding:8px 12px;display:-webkit-flex;display:flex;-webkit-justify-content:center;justify-content:center;gap:12px}' +
+      '.ll-watch .v{width:136px;height:155px;overflow:hidden;border-radius:7px;box-shadow:0 0 0 2px #3b4450;-webkit-flex:none;flex:none}.ll-watch .f{-webkit-transform:scale(.68);transform:scale(.68)}' +
+      '.ll-watch .t{-webkit-flex:1;flex:1;min-width:0;max-width:400px;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;gap:5px}.ll-state{font-size:13px;line-height:1.2;min-height:18px;color:#b4bcc6}.ll-state i{display:inline-block;width:8px;height:8px;border-radius:4px;background:#5fd38a;margin-right:6px}.ll-state i.wait{background:#ffcf9e}' +
+      '.ll-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.ll-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:auto}.ll-tools button{height:40px;padding:0;border:0;border-radius:6px;background:#2d343d;color:#fff}.ll-tools button:disabled{opacity:.4}.ll-tools svg{display:block;margin:0 auto}' +
+      '@media(max-height:620px){.ll-watch{padding:6px 12px}.ll-watch .v{width:100px;height:114px}.ll-watch .f{-webkit-transform:scale(.5);transform:scale(.5)}.ll-tabs button{min-height:28px;font-size:14px!important}.ll-tools button{height:30px}.ll-watch .t,.ll-tabs,.ll-tools{gap:4px}.ll-state{min-height:16px}}@media(max-height:400px){.ll-watch{position:static}}' +
+      // the list of what's on the face: a card for the map, the time and each row
+      '.hd{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center}.hd .c{-webkit-flex:1;flex:1;min-width:0}.card .ll-head{min-height:48px;padding:4px 0 4px 12px}.card .ll-head:after{display:none}.card .ll-head b{-webkit-flex:1 1 0;flex:1 1 0;min-width:0;font-weight:normal;font-size:16px;overflow:hidden;text-overflow:ellipsis}.card .ll-head b small{display:block;text-align:left;white-space:normal}' +
+      '.pc{-webkit-flex:0 1 auto;flex:0 1 auto;max-width:56%;border-radius:3px;overflow:hidden;background:#000}.pc img{display:block;max-width:100%;height:auto;image-rendering:auto}.pc.strip{margin:0;width:170px}.hdl{-webkit-flex:none;flex:none;width:44px;height:46px;position:relative;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}.hdl:before{content:"";position:absolute;left:13px;top:16px;width:18px;height:8px;box-sizing:border-box;border:solid #8a94a0;border-width:2px 0}.hdl:after{content:"";position:absolute;left:13px;top:28px;width:18px;border-top:2px solid #8a94a0}' +
+      '.card.none{background:none!important;box-shadow:inset 0 0 0 1px #55606d!important}.card.none .ll-head{-webkit-justify-content:center;justify-content:center;color:#d5dbe2;padding-left:44px}.card.dim .ll-head b,.card.dim .pc{opacity:.5}.card .ll-head b small.why{color:#ffcf9e}' +
+      '.lift{position:relative;z-index:5;background:#333d49!important;box-shadow:0 8px 20px #000,0 0 0 2px #ff4700!important}.sorting .sort{-webkit-transition:-webkit-transform .12s;transition:transform .12s}.sorting .lift{-webkit-transition:none;transition:none}.sorting{-webkit-user-select:none;user-select:none}' +
+      '.acts{display:-webkit-flex;display:flex;gap:5px}.acts .plain{min-height:40px}.acts .plain:first-child{-webkit-flex:1;flex:1}.acts .mv{height:40px}.link{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:10px;width:100%;min-height:40px;padding:5px 12px;border:0;border-bottom:1px solid #4c5866;background:none;text-align:left;font-size:15px;line-height:1.35!important}.link small{-webkit-flex:1;flex:1;min-width:0;text-align:right;color:#b4bcc6;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.link:after{content:"";-webkit-flex:none;flex:none;width:7px;height:7px;margin:0 4px;border:solid #ff4700;border-width:2px 2px 0 0;-webkit-transform:rotate(45deg);transform:rotate(45deg)}.link[aria-expanded=false]:after{margin-top:-5px;-webkit-transform:rotate(135deg);transform:rotate(135deg)}.link[aria-expanded=true]:after{margin-top:5px;-webkit-transform:rotate(-45deg);transform:rotate(-45deg)}.sub{background:#2a323c}.sub:not(.on){display:none!important}' +
+      '.its{background:#1a1e23;border-radius:7px;margin-bottom:5px}.its:empty{display:none}.it{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;min-height:42px;border-radius:7px}.it .m{-webkit-flex:1;flex:1;min-width:0;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:10px;min-height:42px;padding:3px 0 3px 8px;border:0;background:none;text-align:left;font-size:15px;line-height:1.2}.it .m span:last-child{min-width:0}.it .m small{display:block;color:#ffcf9e;font-size:13px}.it .del{-webkit-flex:none;flex:none;width:40px;height:42px;border:0;padding:0;background:none;color:#b4bcc6;font-size:21px}.it .hdl{height:42px;margin-top:-4px}.it .at{color:#b4bcc6;font-size:13px;padding:0 34px 0 6px;-webkit-flex:none;flex:none;margin-left:auto}.it .m .at{padding-right:12px}.ar:after{content:"";display:inline-block;width:7px;height:7px;margin:0 3px 3px 12px;border:solid #ff4700;border-width:0 2px 2px 0;-webkit-transform:rotate(45deg);transform:rotate(45deg)}.brief .description{display:none!important}' +
+      '.ic{width:72px;height:19px;background:#000;border-radius:3px;-webkit-flex:none;flex:none;padding:2px 0 0 3px;box-sizing:border-box;overflow:hidden}.ic img{display:block;image-rendering:pixelated}.add{width:100%;min-height:40px;border:1px dashed #6b7786;border-radius:7px;background:none;color:#d5dbe2;font-size:15px;line-height:1.35!important}' +
+      '.w.own p{margin:0 0 12px}.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.chip{position:relative;min-width:0;background:#4a5665;border-radius:6px;touch-action:pan-y;-webkit-user-select:none;user-select:none}.chip .k{display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;gap:3px;width:100%;min-height:56px;padding:9px 2px 4px;border:0;background:none;font-size:12px;line-height:1.15;overflow:hidden}.chip .k span{display:block;height:17px;max-width:100%;background:#000;border-radius:2px;padding:1px 2px 0;box-sizing:border-box;overflow:hidden}.chip .k img{display:block;image-rendering:auto}.chip .k small{max-width:100%;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chip .x{position:absolute;right:-7px;top:-11px;width:26px;height:26px;padding:0;border:2px solid #333d49;border-radius:13px;background:#0b0d10;color:#fff;font-size:15px;line-height:20px}.chips .add{min-height:56px;font-size:22px;padding:0}' +
+      '.toast{position:fixed;left:10px;right:10px;bottom:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:25;max-width:540px;margin:0 auto;display:none;-webkit-align-items:center;align-items:center;gap:10px;min-height:46px;padding:0 6px 0 14px;border-radius:8px;background:#fff;color:#000;font-size:15px;line-height:1.25}.toast.on{display:-webkit-flex;display:flex}.toast span{-webkit-flex:1;flex:1;padding:6px 0}.toast .plain{background:#0b0d10;color:#fff;padding:0 16px}.ll-bar:not(.ll-hide)~.toast{bottom:68px;bottom:calc(68px + env(safe-area-inset-bottom,0px))}' +
       // Clay makes the page exactly one screen high, so space at its end was lost and the Save bar covered the last button.
       'html,body{height:auto!important;min-height:0!important}' +
       '#main-form{padding-bottom:84px!important;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}' +
       // the opened section is lighter than the closed ones, and so are the buttons and lines in it
       '.section.ll-open{background:#333d49!important;margin-bottom:10px!important}.section.ll-open>.component:after{background:#4c5866!important}.ll-open .w{border-color:#4c5866}' +
-      ['.seg button', '.plain', '.pix button', '.stk .m', '.mv', '.four button', '.cross button', '.nine button', '.pick'].map(function (q) { return '.ll-open ' + q; }).join() + '{background:#4a5665}.ll-open .seg button[aria-pressed=true],.ll-open .pix button[aria-pressed=true]{background:#fff;color:#000}.section.ll-open .component input:not([type=checkbox]){background:#1a1e23!important}.section.ll-open .component input:not(:checked)~.graphic .slide:before{background:#1a1e23!important}' +
-      '.ll-bar .ur{min-width:0!important;width:42px;height:40px;padding:0;margin:0 2px 0 0!important;border:0;background:none!important;color:#fff;-webkit-flex:none;flex:none}.ll-bar .ur:disabled{color:#4c5866}.ll-bar .ur svg{display:block;margin:0 auto}.ll-bar .go{margin-left:6px!important}' +
-      '.ll-reset.ll-backup{margin-top:18px}.ll-reset.ll-backup .plain{border-color:#4c5866}.ll-reset.ll-backup+.ll-reset{margin-top:6px}' +
+      ['.seg button', '.plain', '.pix button', '.mv', '.cross button', '.nine button', '.pick'].map(function (q) { return '.ll-open ' + q; }).join() + '{background:#4a5665}.ll-open .seg button[aria-pressed=true],.ll-open .pix button[aria-pressed=true]{background:#fff;color:#000}.section.ll-open .component input:not([type=checkbox]){background:#1a1e23!important}.section.ll-open .component input:not(:checked)~.graphic .slide:before{background:#1a1e23!important}' +
       '.sheet .ls.bk{padding:10px 12px calc(16px + env(safe-area-inset-bottom,0px))}.sheet .bk h5{font-size:15px;margin:0 0 6px}.sheet .bk p{color:#b4bcc6;font-size:13px;line-height:1.35;margin:6px 0 16px}.sheet .bk p.bad{color:#ffb199}.sheet .bk textarea{display:block;box-sizing:border-box;width:100%;margin:0 0 6px;padding:8px;border:1px solid #4c5866;border-radius:6px;background:#0b0d10;color:#fff;font:13px/1.35 monospace;word-break:break-all;resize:none}.sheet .bk .plain{width:100%;min-height:42px}' +
-      '.ll-reset{margin:14px 0 0;text-align:center}.ll-reset h5{font-size:15px;margin:0 0 6px}.ll-reset p{color:#b4bcc6;font-size:13px;line-height:1.35;margin:6px 0 0}.ll-reset .plain{width:100%;min-height:42px;margin:0 0 5px!important;border:1px solid #ff4700;background:#1a1e23}' +
+      '.reset{width:100%;min-height:42px;border:1px solid #ff4700!important;border-radius:6px;background:none;font-size:15px;line-height:1.35!important}.ll-end{margin:14px 0 0}.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}' +
       '.shade{position:fixed;top:0;left:0;right:0;bottom:0;z-index:30;background:rgba(0,0,0,.65)}.sheet{position:absolute;left:0;right:0;bottom:0;max-height:86%;max-width:560px;margin:0 auto;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;background:#1a1e23;border-radius:12px 12px 0 0}.sheet header{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:7px 12px;border-bottom:1px solid #343b44;font-size:16px}.sheet header span{-webkit-flex:1;flex:1}' +
-      '.sheet .ls{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 6px 16px}.sheet .o{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:10px;width:100%;min-height:42px;padding:4px 10px;border:0;border-radius:6px;background:none;text-align:left;font-size:15px;line-height:1.25}.sheet .o.col{display:block}.sheet .o[aria-pressed=true]{background:#fff;color:#000}.sheet .ic{width:72px;height:19px;background:#000;border-radius:3px;-webkit-flex:none;flex:none;padding:2px 0 0 3px;box-sizing:border-box;overflow:hidden}.sheet .vw{width:52px;height:59px;border-radius:4px;-webkit-flex:none;flex:none;background:#000;overflow:hidden}.sheet .vw img{width:100%;height:auto;image-rendering:auto}';
+      '.sheet h6{margin:10px 10px 2px;font-size:14px;font-weight:normal;line-height:1.3;color:#b4bcc6;text-transform:none;letter-spacing:normal}.sheet .rest{display:none}.sheet .rest.on{display:block}.sheet .o.fewer{color:#b4bcc6}' +
+      '.sheet .ls{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 6px 16px}.sheet .o{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:10px;width:100%;min-height:42px;padding:4px 10px;border:0;border-radius:6px;background:none;text-align:left;font-size:15px;line-height:1.25}.sheet .o.col{display:block}.sheet .o[aria-pressed=true]{background:#fff;color:#000}.sheet .vw{width:52px;height:59px;border-radius:4px;-webkit-flex:none;flex:none;background:#000;overflow:hidden}.sheet .vw img{width:100%;height:auto;image-rendering:auto}';
     document.body.appendChild(css);   // last in the page: the Pebble app moves Clay's style sheet, and later rules win
 
     function arrow(flip) { return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path' + flip + ' d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg>'; }
-    var top = el('ll-top', '<div class="ll-tabs" role="group" aria-label="Preset"></div><div class="ll-watch"><div class="f"></div></div><p class="ll-cap"></p>');
-    form.insertBefore(top, form.firstChild);
-    var mini = el('ll-mini', '<button type="button" class="v" data-a="top" aria-label="Back to the top"><div class="f"></div></button><div class="t"></div>'), bar = el('ll-bar', '<span role="status"></span><button type="button" class="ur" data-a="undo" aria-label="Undo">' + arrow('') + '</button><button type="button" class="ur" data-a="redo" aria-label="Redo">' + arrow(' transform="matrix(-1 0 0 1 24 0)"') + '</button><button type="button" class="go" data-a="save">Save</button>');
-    document.body.appendChild(mini); document.body.appendChild(bar);
+    var watch = el('ll-watch', '<div class="v"><div class="f"></div></div><div class="t"><div class="ll-state" role="status"></div><div class="ll-tabs" role="group" aria-label="Preset"></div><div class="ll-tools">' +
+      '<button type="button" data-a="undo" aria-label="Undo">' + arrow('') + '</button><button type="button" data-a="redo" aria-label="Redo">' + arrow(' transform="matrix(-1 0 0 1 24 0)"') + '</button>' +
+      '<button type="button" data-a="menu" aria-label="Backup and reset"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div></div>');
+    form.parentNode.insertBefore(watch, form);
+    var bar = el('ll-bar', '<span role="status"></span><button type="button" class="go" data-a="save">Save</button>');   // only when changes don't go to the watch by themselves
+    var toastBox = el('toast', '<span role="status"></span><button type="button" class="plain" data-a="undo">Undo</button>'), toastTimer = 0;
+    document.body.appendChild(bar); document.body.appendChild(toastBox);
+    function toast(text, undoable) {
+      toastBox.querySelector('span').textContent = text;
+      toastBox.querySelector('button').className = undoable ? 'plain' : 'plain ll-hide';
+      toastBox.className = 'toast on';
+      clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 6000);
+    }
+    function hideToast() { toastBox.className = 'toast'; }
     // Some web views lay the page out wider than the screen. Then keep it, and the bars fixed to it, as wide as what shows.
     function fit() {
       var v = window.visualViewport, root = document.documentElement, w;
@@ -492,7 +522,7 @@ module.exports = function () {
       w = v ? Math.floor(v.width) : 0;
       if (!w || w >= root.clientWidth - 1) return;
       root.style.width = w + 'px';
-      fitCss.textContent = '.ll-bar,.ll-mini,.shade{right:auto!important;width:' + w + 'px}';
+      fitCss.textContent = '.ll-bar,.shade{right:auto!important;width:' + w + 'px}';
     }
     var fitCss = document.createElement('style');
     document.body.appendChild(fitCss);
@@ -510,8 +540,8 @@ module.exports = function () {
       e.insertBefore(w, lab);
       widget(w, function () {
         var v = V(k);
-        return '<h5>' + esc(conf[k].label) + '</h5><div class="' + (picture ? 'pix' + (o.length > 6 ? ' c4' : o.length % 3 ? '' : ' c3') : 'seg' + (two ? ' two' : '')) + '" role="group" aria-label="' + esc(conf[k].label) + '">' + options(k).map(function (o) {
-          return '<button type="button" data-a="set" data-v="' + k + ':' + esc(o.value) + '" data-f="' + k + esc(o.value) + '" aria-pressed="' + (o.value === v) + '">' + (picture && openId === secOf[k] ? picture(o.value) : '') + esc(o.label) + '</button>';
+        return '<h5>' + esc(conf[k].label) + '</h5><div class="' + (picture ? 'pix' + (o.length > 6 || k === 'BIG_MAP' ? ' c4' : o.length % 3 ? '' : ' c3') : 'seg' + (two ? ' two' : '')) + '" role="group" aria-label="' + esc(conf[k].label) + '">' + options(k).map(function (o) {
+          return '<button type="button" data-a="set" data-v="' + k + ':' + esc(o.value) + '" data-f="' + k + esc(o.value) + '" aria-pressed="' + (o.value === v) + '">' + (picture && box[k].offsetParent ? picture(o.value) : '') + esc(o.label) + '</button>';
         }).join('') + '</div>';
       });
     }
@@ -556,50 +586,195 @@ module.exports = function () {
       SUN_MID: function (v) { return rowThumb(1, { SUN_MID: v }); }
     };
 
-    // Layout: the face as a list, top to bottom
-    var lay = widget(after(box.BIG_STATUS, el('w')), function () {
-      var rs = rowState(), st = stack();
-      return '<h5>Top to bottom</h5>' + st.map(function (x, i) {
-        var name = x === 'M' ? 'Map' : x === 'T' ? 'Time and date' : 'Row ' + (x + 1) + ': ' + rowName(N('ROW' + (x + 1))), s = typeof x === 'number' ? rs[x] : {};
-        var inside = esc(name) + (s.note ? '<small>' + s.note + '</small>' : '') + (typeof x === 'number' && !s.auto ? '<span class="strip">' + rowPic(N('ROW' + (x + 1))) + '</span>' : '');
-        return '<div class="stk' + (s.off ? ' off' : '') + '">' + (typeof x === 'number' ? btn('row', x + 1, 'm', inside) : btn('go', x === 'M' ? 'map' : 'time', 'm', inside)) +
-          [[-1, '&#8593;', 'up'], [1, '&#8595;', 'down']].map(function (d) { return btn('move', i + ':' + d[0], 'mv', d[1], 'Move ' + name + ' ' + d[2]).replace('<button', i + d[0] < 0 || i + d[0] > 5 ? '<button disabled' : '<button'); }).join('') + '</div>' +
-          (typeof x === 'number' && N('ROW' + (x + 1)) > 10 && !s.off && !s.auto ? customSlots(N('ROW' + (x + 1)) - 10, 'l') : '');
-      }).join('') + '<p>Tap a row to choose what it shows. The arrows move it.</p>';
-    });
-    lay.id = 'll-lay';
-    ['POS_MAP', 'POS_TIME', 'ROW1', 'ROW2', 'ROW3', 'ROW4', 'PRESET_ACTIVE', 'PRESET_SNAPS', 'RESET'].forEach(hideItem);
-    function move(i, d) {
-      var a = stack(), x = a[i], y = a[i + d], t;
-      if (y === undefined) return;
-      if (typeof x === 'number' && typeof y === 'number') { t = V('ROW' + (x + 1)); S('ROW' + (x + 1), V('ROW' + (y + 1))); S('ROW' + (y + 1), t); return; }
-      a[i] = y; a[i + d] = x;
-      S('POS_MAP', a.indexOf('M')); S('POS_TIME', a.indexOf('T'));
+    // ------------------------------------------------------------ what's on the face, as a list in screen order
+    // Clay's items keep their own elements, which are moved here from the sections of config.js. An item that isn't
+    // placed by name joins the group its section belongs to, so a new one always shows up somewhere.
+    var ROW_KEYS = { 1: ['SUN_MID'], 3: ['TIDE_GRAPH', 'TIDE_HTS'], 8: ['STATUS_X'] };                       // settings of one kind of row
+    var ROW_LINKS = { 1: ['units', 'Second time and units'], 2: ['units', 'Units and feels-like temperature'], 4: ['goals', 'Steps and sleep targets'] };
+    var list = el('ll-list'), stash = el('ll-off'), cards = {}, subs = {}, subOf = {};
+    function place(id, k) { secs[id].el.appendChild(box[k]); secOf[k] = id; }
+    function heading(text) { return el('component component-heading', '<h4>' + text + '</h4>'); }
+    function group(id, title, keys) {
+      secs[id] = { el: el('section', '<div class="component component-heading"><h4>' + title + '</h4></div>'), conf: { items: [] } };
+      keys.forEach(function (k) { if (box[k]) place(id, k); });
+      return secs[id].el;
+    }
+    function card(id) {
+      var c = cards[id] = el('section card sort', '<div class="hd"><div class="c"></div><span class="hdl" data-drag="1"></span></div>');
+      c.setAttribute('data-card', id);
+      secs[id] = { el: c, conf: { items: [] }, card: true };
+      list.appendChild(c);
+      return c;
+    }
+    // A group inside a card that opens on its own.
+    function sub(id, title, summary, keys) {
+      var e = el('sub');
+      subs[id] = e;
+      widget(secs.M.el.appendChild(el('')), function () { return '<button type="button" class="link" data-a="sub" data-v="' + id + '" data-f="sub" aria-expanded="' + (e.className === 'sub on') + '">' + title + '<small>' + esc(summary()) + '</small></button>'; });
+      secs.M.el.appendChild(e);
+      keys.forEach(function (k) { if (box[k]) { e.appendChild(box[k]); secOf[k] = 'M'; subOf[k] = id; } });
+    }
+    function link(to, title, summary) { return '<button type="button" class="link" data-a="go" data-v="' + to + '" data-f="go' + to + '">' + title + '<small>' + esc(summary || '') + '</small></button>'; }
+
+    function rowOrder() { return stack().map(String); }
+    // Puts the pieces of the face in a new order: 'M' map, 'T' time and the four rows by their old number.
+    function setOrder(order) {
+      var shows = {}, k = 0, open = openId;
+      range(0, 3).forEach(function (i) { shows[i] = V('ROW' + (i + 1)); });
+      order.forEach(function (x) {
+        if (x === 'M' || x === 'T') return;
+        if (x === openId) open = String(k);
+        set('ROW' + (++k), shows[x]);
+      });
+      set('POS_MAP', String(order.indexOf('M'))); set('POS_TIME', String(order.indexOf('T')));
+      if (open !== openId) markOpen(open);
+      refresh();
+    }
+    function shownCards() { return rowOrder().filter(function (id) { return cards[id].className.indexOf('ll-hide') < 0; }); }
+    function moveCard(id, to) {   // to: the place among the cards that show
+      var order = rowOrder(), next = shownCards()[to], at;
+      if (next === undefined || next === id) return;
+      at = order.indexOf(next);
+      order.splice(order.indexOf(id), 1); order.splice(at, 0, id);
+      setOrder(order);
     }
 
-    // Custom rows: four spaces each
-    function customSlots(n, where) {
-      return '<div class="four">' + [1, 2, 3, 4].map(function (j) {
-        var k = 'CR' + n + j;
-        return btn('pick', k, '', N(k) ? itemPic(N(k)) : '+', 'Custom row ' + n + ', space ' + j + ': ' + labelIn(k, V(k))).replace('data-f="', 'data-f="' + where);
-      }).join('') + '</div>';
+    // The items of a custom row, edited where the row is.
+    function ownItems(n) { return range(1, 4).map(function (j) { return N('CR' + n + j); }).filter(Boolean); }
+    function setOwn(n, a) { range(1, 4).forEach(function (j) { S('CR' + n + j, a[j - 1] || 0); }); }
+    var ITEM_SHORT = { 2: 'Time left', 4: 'Phone left', 8: 'Sleep', 9: 'Temperature', 13: 'Sunrise', 15: 'Next sun', 16: 'Daylight', 25: 'Next season', 28: 'Moonrise', 32: 'Fishing', 33: 'Active', 35: 'Calories', 36: 'Deep sleep', 37: 'Sitting', 41: 'Rain in', 47: 'Holiday' };
+    function itemName(id) { return ITEM_SHORT[id] || short(labelIn('MAP_ITEM1', id)); }
+    function ownEditor(n) {
+      var a = ownItems(n);
+      return '<div class="w own"><p>Items, left to right. Tap to change, drag to move.</p><div class="chips" data-list="own" data-n="' + n + '">' + a.map(function (id, i) {
+        return '<span class="chip sort" data-drag="1">' + btn('own', n + ':' + i, 'k', '<span>' + itemPic(id) + '</span><small>' + esc(itemName(id)) + '</small>', short(labelIn('MAP_ITEM1', id))) + btn('owndel', n + ':' + i, 'x', '&#215;', 'Remove ' + itemName(id)) + '</span>';
+      }).join('') + (a.length < 4 ? btn('own', n + ':' + a.length, 'add', '+', 'Add an item') : '') + '</div></div>';
     }
-    range(1, 4).forEach(function (n) {
-      widget(after(box['CR' + n + '4'], el('w in')), function () { return '<h5>Custom row ' + n + '</h5><span class="strip" style="margin:0">' + rowPic(10 + n) + '</span>' + customSlots(n, 'c'); });
-      range(1, 4).forEach(function (j) { hideItem('CR' + n + j); });
-    });
 
-    // Map pop-ups: a list to add to
-    widget(after(box.MAP_ITEM8, el('w')), function () {
+    function rowTitle(r) { return r > 10 && r < 15 ? 'My row' : rowName(r); }
+    ['M', 'T', '0', '1', '2', '3'].forEach(function (id) {
+      card(id);
+      widget(cards[id].querySelector('.c'), function () {
+        var rs = rowState()[id], v, pic, note = '', title;
+        if (id === 'M') {
+          v = popItems().length; title = 'Map';
+          note = [['', 'big', 'huge', 'big Robinson'][mapMode()], short(labelIn('MAP_STYLE', V('MAP_STYLE'))).toLowerCase(), v ? v + (v === 1 ? ' pop-up' : ' pop-ups') : 'no pop-ups'].filter(Boolean).join(', ');
+          note = '<small>' + esc(note.charAt(0).toUpperCase() + note.slice(1)) + '</small>';
+          pic = '<span class="pc" style="width:112px">' + img(shot('draw_face', 0, { POS_MAP: '0' }, 0, 0, 200, mapHeight(mapMode()) - 1)) + '</span>';
+        } else if (id === 'T') {
+          title = 'Time and date';
+          pic = '<span class="pc" style="width:84px">' + img(shot('draw_face', 0, { POS_TIME: '0', POS_MAP: '1' }, 0, 0, 200, 90)) + '</span>';
+        } else {
+          v = N('ROW' + (+id + 1));
+          if (!v && !rs.auto) return btn('row', +id + 1, 'll-head', '+ Add a row');
+          title = rowTitle(rs.r); pic = '<span class="pc strip">' + rowPic(rs.r) + '</span>';
+          if (rs.note) note = '<small class="why">' + rs.note + '</small>';
+        }
+        return '<button type="button" class="ll-head" data-a="fold" data-v="' + id + '" data-f="h" aria-expanded="' + (openId === id) + '"><b>' + esc(title) + note + '</b>' + pic + '</button>';
+      });
+    });
+    range(0, 3).forEach(function (i) {
+      var id = String(i);
+      widget(cards[id].appendChild(el('')), function () {
+        if (openId !== id) return '';
+        var rs = rowState()[i], v = N('ROW' + (i + 1)), show = shownCards(), at = show.indexOf(id), h = '', go = ROW_LINKS[rs.r];
+        if (rs.auto) h += '<div class="w"><p style="margin:0 0 8px">With a big map, battery, Bluetooth and heart rate take the last row.</p>' + btn('set', 'BIG_STATUS:', 'plain', v ? 'Show ' + esc(rowTitle(v)) + ' instead' : 'Leave the row empty instead') + '</div>';
+        else if (rs.r > 10 && rs.r < 15) h += ownEditor(rs.r - 10);
+        if (go) h += link(go[0], go[1]);
+        return h + '<div class="w acts">' + (rs.auto ? '' : btn('row', i + 1, 'plain', 'Show something else')) + btn('cardmove', id + ':' + (at - 1), 'mv', '&#8593;', 'Move up').replace('<button', at > 0 ? '<button' : '<button disabled') +
+          btn('cardmove', id + ':' + (at + 1), 'mv', '&#8595;', 'Move down').replace('<button', at < show.length - 1 ? '<button' : '<button disabled') + (rs.auto ? '' : btn('rowdel', i + 1, 'plain', 'Remove')) + '</div>';
+      });
+    });
+    function moveButtons(id) {
+      return widget(el(''), function () {
+        var show = shownCards(), at = show.indexOf(id);
+        return '<div class="w in"><h5>Place on the face</h5><div class="acts">' + btn('cardmove', id + ':' + (at - 1), 'mv', '&#8593;', 'Move up').replace('<button', at > 0 ? '<button' : '<button disabled') + btn('cardmove', id + ':' + (at + 1), 'mv', '&#8595;', 'Move down').replace('<button', at < show.length - 1 ? '<button' : '<button disabled') + '</div></div>';
+      });
+    }
+    // The cards in screen order; the settings of the open row's kind move into its card.
+    function drawList() {
+      var order = rowOrder(), rs = rowState(), now = [].map.call(list.children, function (c) { return c.getAttribute('data-card'); }), a = document.activeElement;
+      range(0, 3).forEach(function (i) {
+        var c = cards[i], blank = !N('ROW' + (i + 1)) && !rs[i].auto;
+        c.className = 'section card sort' + (openId === String(i) && !blank ? ' ll-open' : '') + (blank ? ' none' : rs[i].off ? ' dim' : '') + (blank && rs[i].off ? ' ll-hide' : '');
+      });
+      if (now.join() !== order.join()) {
+        order.forEach(function (id) { list.appendChild(cards[id]); });
+        if (a && list.contains(a)) a.focus();
+      }
+      Object.keys(ROW_KEYS).forEach(function (kind) {
+        var open = /^\d$/.test(openId) && rs[openId].r === +kind ? cards[openId] : null;
+        ROW_KEYS[kind].forEach(function (k) {
+          var to = open || stash;
+          if (box[k].parentNode === to) return;
+          if (open) to.insertBefore(box[k], to.lastChild); else to.appendChild(box[k]);
+        });
+      });
+    }
+
+    // Map card: what's beside the map, the pop-ups, then size and look
+    widget(cards.M.appendChild(el('')), function () {
+      if (openId !== 'M' || mapMode() % 3) return '';
+      var y = [5, 26, 46];
+      return '<div class="w" id="ll-beside"><h5>Beside the map</h5><div class="its" style="margin:0">' + [['TLA', 'Top'], ['TLB', 'Middle'], ['', 'Bottom']].map(function (x, i) {
+        var pic = '<span class="ic" style="width:40px;padding:0">' + img(shot('draw_face', 0, { POS_MAP: '0' }, 0, y[i], 36, 19), true) + '</span>';
+        return '<div class="it">' + (x[0] ? btn('pick', x[0], 'm', pic + '<span>' + esc(labelIn(x[0], V(x[0]))) + '</span><span class="at ar">' + x[1] + '</span>') : '<span class="m">' + pic + '<span>Heart rate, always</span></span><span class="at">' + x[1] + '</span>') + '</div>';
+      }).join('') + '</div></div>';
+    });
+    cards.M.appendChild(box.BIG_STATUS); secOf.BIG_STATUS = 'M';
+    widget(cards.M.appendChild(el('')), function () {
+      if (openId !== 'M') return '';
       var a = popItems(), ordered = N('POP_ORDER') < 4;
       var p = shot('draw_face', 0, null, 0, 0, 200, 228), room = p && p.pops.map(function (q) { return q[0]; });
-      return '<h5>On the map</h5>' + a.map(function (id, i) {
-        return '<div class="stk">' + btn('pop', i, 'm', '<span class="strip" style="width:72px;float:left;margin:2px 12px 2px 0;padding-left:3px">' + itemPic(id) + '</span>' + esc(short(labelIn('MAP_ITEM1', id))) + (room && room.indexOf(id) < 0 ? '<small>No room on this map</small>' : '')) +
-          (ordered ? btn('popmove', i + ':-1', 'mv', '&#8593;', 'Move up').replace('<button', i ? '<button' : '<button disabled') : '') + btn('popdel', i, 'mv', '&#215;', 'Remove ' + labelIn('MAP_ITEM1', id)) + '</div>';
-      }).join('') + (a.length < 8 ? btn('pop', a.length, 'pick', a.length ? 'Add another' : 'Add a pop-up') : '');
+      return '<div class="w" id="ll-pops"><h5>Pop-ups on the map</h5><div class="its" data-list="pops">' + a.map(function (id, i) {
+        return '<div class="it sort">' + btn('pop', i, 'm', '<span class="ic">' + itemPic(id) + '</span><span>' + esc(short(labelIn('MAP_ITEM1', id))) + (room && room.indexOf(id) < 0 ? '<small>No room on this map</small>' : '') + '</span>') +
+          btn('popdel', i, 'del', '&#215;', 'Remove ' + short(labelIn('MAP_ITEM1', id))) + (ordered && a.length > 1 ? '<span class="hdl" data-drag="1"></span>' : '') + '</div>';
+      }).join('') + '</div>' + (a.length < 8 ? btn('pop', a.length, 'add', '+ Add a pop-up') : '') + '</div>' +
+        (a.length > 1 ? '<div class="w in"><h5>Arrange</h5><div class="seg" role="group" aria-label="Arrange">' + [['4', 'Automatic', !ordered], ['0', 'My order', ordered]].map(function (x) {
+          return '<button type="button" data-a="arrange" data-v="' + x[0] + '" data-f="arr' + x[0] + '" aria-pressed="' + x[2] + '">' + x[1] + '</button>';
+        }).join('') + '</div></div><div class="w in"><h5>Fill the map</h5>' + btn('fill', '', 'pick', esc(labelIn('POP_ORDER', V('POP_ORDER')).replace(/^Smart/, 'Up the left, along the bottom, up the right'))) + '</div>' : '');
     });
-    range(1, 8).forEach(function (i) { hideItem('MAP_ITEM' + i); });
+    ['BIG_MAP', 'MAP_PROJ'].forEach(function (k) { place('M', k); });
+    sub('mapcol', 'Colours, night, snow, clouds', function () { return short(labelIn('MAP_STYLE', V('MAP_STYLE'))); }, ['MAP_STYLE', 'NIGHT', 'CLOUDS', 'CLOUD_STYLE', 'SNOW', 'SEASONS', 'RELIEF', 'CROSS', 'TWILIGHT_LINE', 'MAP_BORDER', 'MAP_ROUND']);
+    sub('poplook', 'Pop-up look', function () { return N('POP_STYLE') ? (V('POP_STYLE') === '1' ? 'White, outlined' : 'Black, outlined') : 'Black box'; }, ['POP_STYLE', 'POP_BOX', 'POP_CORNER']);
+    cards.M.appendChild(moveButtons('M'));
     function setPops(a) { range(1, 8).forEach(function (i) { S('MAP_ITEM' + i, a[i - 1] || 0); }); }
+
+    // Time card
+    ['DATE_L', 'DATE_R'].forEach(function (k) { place('T', k); });
+    widget(cards.T.appendChild(el('')), function () { return link('colours:BOX_COL', 'Time box colours', short(labelIn('BOX_COL', V('BOX_COL')))) + link('units:CLOCK24', '12 or 24-hour time', V('CLOCK24') ? '24-hour' : '12-hour'); });
+    cards.T.appendChild(moveButtons('T'));
+
+    // The groups under the list, in place of config.js's sections for the face
+    var heads = form.querySelectorAll('.component-heading'), first = secs.layout.el;
+    [].forEach.call(heads, function (h) {
+      if (h.parentNode !== form) return;
+      h.querySelector('h4').textContent = { 'On the face': 'On the face, top to bottom', 'Full-screen views and how to open them': 'Views and controls' }[h.textContent.trim()] || h.textContent.trim();
+      if (h.textContent.trim() === 'Last Light') h.className += ' ll-off';
+    });
+    form.insertBefore(list, first); form.insertBefore(stash, first);
+    form.insertBefore(heading('Whole face'), first);
+    form.insertBefore(group('colours', 'Colours and icons', ['BOX_COL', 'BOX_INK', 'BOX_SUN', 'FACE_COL', 'FACE_INK', 'ICON_STYLE', 'GREY_LBL']), first);
+    form.insertBefore(group('units', 'Units and formats', ['CLOCK24', 'UNITS', 'FEELS', 'WIND_UNIT', 'PRESS_UNIT', 'DAY_FMT', 'SECOND_TZ']), first);
+    form.insertBefore(group('goals', 'Targets, countdown, holidays', ['STEP_GOAL', 'SLEEP_GOAL', 'HEALTH_CHART', 'CD_DATE', 'CD_NAME', 'HOL_MODE', 'HOL_PLACE']), first);
+    [].concat(ROW_KEYS[1], ROW_KEYS[3], ROW_KEYS[8]).forEach(function (k) { stash.appendChild(box[k]); secOf[k] = 'rows'; });
+    ['POS_MAP', 'POS_TIME', 'ROW1', 'ROW2', 'ROW3', 'ROW4', 'TLA', 'TLB', 'POP_ORDER', 'PRESET_ACTIVE', 'PRESET_SNAPS', 'RESET', 'PAGE_MINI'].forEach(hideItem);
+    range(1, 8).forEach(function (i) { hideItem('MAP_ITEM' + i); secOf['MAP_ITEM' + i] = 'M'; });
+    range(1, 4).forEach(function (n) { secOf['ROW' + n] = 'rows'; range(1, 4).forEach(function (j) { hideItem('CR' + n + j); secOf['CR' + n + j] = 'rows'; }); });
+    secOf.TLA = secOf.TLB = secOf.POP_ORDER = 'M'; secOf.POS_MAP = secOf.POS_TIME = 'rows';
+    [['layout', 'colours'], ['custom', 'colours'], ['map', 'mapcol'], ['pops', 'poplook'], ['time', 'units'], ['health', 'goals']].forEach(function (x) {
+      secs[x[0]].conf.items.forEach(function (it) {   // anything new, not placed above
+        var k = it.messageKey, to = subs[x[1]];
+        if (!k || !secs[x[0]].el.contains(box[k]) || box[k].className.indexOf('ll-off') >= 0) return;
+        if (to) { to.appendChild(box[k]); secOf[k] = 'M'; subOf[k] = x[1]; } else place(x[1], k);
+      });
+      secs[x[0]].el.className += ' ll-off';
+      delete secs[x[0]];
+    });
+    secs.rows = { title: 'Rows' };
+
+    // World clocks: a row of your own can be edited there too
+    ['WROW2', 'WROW3'].forEach(function (k) { widget(after(box[k], el('')), function () { var r = N(k); return r > 10 && r < 15 ? ownEditor(r - 10) : ''; }); });
 
     // Swipes and taps: laid out like the watch
     widget(after(secs.swipes.el.firstElementChild, el('w')), function () {
@@ -614,20 +789,7 @@ module.exports = function () {
     });
     range(1, 9).forEach(function (i) { hideItem('APP' + i); });
 
-    // Reset: a button under the watch and one at the very end of the page. Either asks what to reset.
-    var resetAsk = '';   // which of the two is asking
-    function resetButton(where, e) {
-      widget(e, function () {
-        var me = esc(presetName(V('PRESET_ACTIVE')));
-        return resetAsk !== where ? btn('reset', 'ask-' + where, 'plain', 'Reset to defaults') :
-          '<h5>Reset what?</h5>' + btn('reset', 'preset', 'plain', 'Only the ' + me + ' preset') + btn('reset', 'all', 'plain', 'Everything: all four presets, their names and the schedule') + btn('reset', 'no', 'plain', 'Cancel') +
-          '<p>' + (live ? 'You can undo resetting one preset.' : 'Resetting one preset changes it on this page; press Save to keep it.') + ' Resetting everything happens straight away, closes this page and can\'t be undone. Make a backup code first if you may want it back.</p>';
-      });
-      return e;
-    }
-    top.appendChild(resetButton('top', el('ll-reset')));
-    form.appendChild(resetButton('end', el('ll-reset')));
-    if (codec) form.insertBefore(el('ll-reset ll-backup', btn('backup', '', 'plain', 'Back up or restore')), form.lastChild);
+    form.appendChild(el('ll-end', '<button type="button" class="reset" data-a="menu" data-v="reset">Reset to defaults</button>'));
 
     // Every other select: buttons when there are few short choices, a sheet for longer ones (with pictures for views and pieces)
     Object.keys(conf).forEach(function (k) {
@@ -661,12 +823,9 @@ module.exports = function () {
 
     // ------------------------------------------------------------ section headings
     var SUM = {
-      layout: function () { var s = rowState(); return stack().filter(function (x) { return typeof x === 'number' && !s[x].off; }).map(function (x) { return rowName(s[x].r); }).join(', '); },
-      custom: function () { var a = range(1, 4).filter(function (n) { return used(10 + n); }); return a.length ? 'Showing: custom row ' + a.join(', ') : 'Build a row from your own items'; },
-      map: function () { return [short(labelIn('MAP_STYLE', V('MAP_STYLE'))), N('MAP_PROJ') ? 'Robinson' : 'flat', V('CLOUDS') ? 'clouds on' : 'no clouds'].join(', '); },
-      pops: function () { return popItems().map(function (i) { return short(labelIn('MAP_ITEM1', i)); }).join(', ') || 'None'; },
-      time: function () { return (V('CLOCK24') ? '24-hour' : '12-hour') + ', ' + (N('UNITS') ? 'US units' : 'metric') + ', second time ' + short(labelIn('SECOND_TZ', V('SECOND_TZ'))); },
-      health: function () { return V('STEP_GOAL') + ' steps, ' + V('SLEEP_GOAL') + ' hours'; },
+      colours: function () { return [short(labelIn('BOX_COL', V('BOX_COL'))) + ' box', N('ICON_STYLE') ? 'flat icons' : '3D icons'].join(', '); },
+      units: function () { return [V('CLOCK24') ? '24-hour' : '12-hour', N('UNITS') ? 'US units' : 'metric'].join(', '); },
+      goals: function () { return V('STEP_GOAL') + ' steps, ' + V('SLEEP_GOAL') + ' hours'; },
       flick: function () { return short(labelIn('FLICK1', V('FLICK1'))); },
       swipes: function () { return ['G_UP', 'G_DOWN', 'G_LEFT', 'G_RIGHT'].map(function (k) { return short(labelIn(k, V(k))); }).join(', '); },
       world: function () { return range(1, 6).map(function (i) { return V('WORLD' + i); }).filter(Boolean).map(function (c, i) { return short(labelIn('WORLD1', c)).split(',')[0]; }).join(', '); },
@@ -675,91 +834,155 @@ module.exports = function () {
       location: function () { return labelIn('LOC_MODE', V('LOC_MODE')); },
       vibes: function () { return [V('VIBE_BT') ? 'Phone connection' : '', !U.isApp && (N('HOUR_BUZZ') || N('CHIME_TUNE')) ? 'chime' : ''].filter(Boolean).join(', ') || 'Off'; }
     };
+    secs.M.title = 'Map'; secs.T.title = 'Time and date';
     Object.keys(secs).forEach(function (id) {
+      if (secs[id].card || !secs[id].el) return;
       var h = secs[id].el.firstElementChild, title = h.textContent.trim();
       secs[id].title = title;
       widget(h, function () {
         return '<button type="button" class="ll-head" data-a="fold" data-v="' + id + '" data-f="h" aria-expanded="' + (openId === id) + '">' + esc(title) + (SUM[id] ? '<small>' + esc(SUM[id]()) + '</small>' : '') + '</button>';
       });
     });
-    function openSection(id, key) {
+    function markOpen(id) {
       if (openId) secs[openId].el.className = secs[openId].el.className.replace(' ll-open', '');
       openId = id;
       if (id) secs[id].el.className += ' ll-open';
-      draw(); onScroll();
+    }
+    function openSection(id, key) {   // key: a setting, or the id of a part of the page, to bring into view
+      markOpen(id);
+      if (subOf[key]) subs[subOf[key]].className = 'sub on';
+      draw();
       if (!id) return;
-      var room = 6 + miniHeight(), t = key && box[key] && box[key].offsetHeight ? box[key] : secs[id].el;
-      window.scrollTo(0, t.getBoundingClientRect().top + window.pageYOffset - room);
+      var t = key && (box[key] && box[key].offsetHeight ? box[key] : document.getElementById(key)) || secs[id].el, at = t.getBoundingClientRect();
+      var above = getComputedStyle(watch).position === 'static' ? 0 : watch.offsetHeight, below = window.innerHeight - (live ? 0 : bar.offsetHeight);
+      if (at.top < above || at.bottom > below) window.scrollTo(0, at.top + window.pageYOffset - above - 3);   // only as far as needed: the list shouldn't jump under the finger
     }
 
     // ------------------------------------------------------------ the sheet
     var shade = null, onPick = null, back = null;
-    function openSheet(title, k, cur, cb) {
-      var kind = /^ROW|^WROW/.test(k) ? 'row' : /^(CR|MAP_ITEM)/.test(k) ? 'item' : /^(G_|FLICK|APP_START)/.test(k) ? 'view' : '';
-      var VIEW = { 3: 'vworld-clocks', 8: 'vcalendar', 4: 'vsun-moon', 6: 'vhealth', 7: 'vtides', 2: 'vcompass', 10: 'vcompass-full', 5: 'vweather', 12: 'vsky', 16: 'vskymap', 14: 'vstopwatch', 15: 'vtimer', 9: 'vgrid', 1: 'vweeks' };
-      back = document.activeElement; onPick = cb;
-      shade = el('shade', '<div class="sheet" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><header><span>' + esc(title) + '</span>' + btn('close', '', 'plain', 'Cancel') + '</header><div class="ls">' + options(k).filter(function (o) { return U.isApp || kind !== 'view' || !/app only/.test(o.label) || o.value === String(cur); }).map(function (o) {   // the face can't open the app's own screens
-        var p = '';
-        if (kind === 'row' && +o.value > 0 && +o.value < 15) p = '<span class="strip">' + rowPic(o.value) + '</span>';
-        if (kind === 'item') p = '<span class="ic">' + itemPic(o.value) + '</span>';
-        if (kind === 'view') p = '<span class="vw"' + (VIEW[o.value] ? '' : ' style="background:none"') + '>' + (VIEW[o.value] && P[VIEW[o.value]] ? '<img alt="" src="data:image/png;base64,' + P[VIEW[o.value]] + '">' : '') + '</span>';
-        return '<button type="button" class="o' + (kind === 'row' ? ' col' : '') + '" data-a="choose" data-v="' + esc(o.value) + '" aria-pressed="' + (o.value === String(cur)) + '">' + (kind === 'row' ? esc(o.label) + p : p + '<span>' + esc(U.isApp ? o.label.replace(' (Last Light app only)', '') : o.label) + '</span>') + '</button>';
-      }).join('') + '</div></div>');
-      document.body.appendChild(shade);
-      var sel = shade.querySelector('[aria-pressed=true]') || shade.querySelector('button');
-      sel.focus(); if (sel.scrollIntoView) sel.scrollIntoView({ block: 'center' });
+    // Items by kind, the most used first; the rest of a kind opens with "more". Anything new goes in the last group.
+    var ITEM_GROUPS = [
+      ['Weather', [9, 12, 11, 10, 41, 43, 44, 42, 45]],
+      ['Sun, moon and tides', [15, 18, 16, 13, 14, 19, 20, 38, 27, 28, 29, 30, 31, 22, 23, 24, 25, 26, 32, 39, 40]],
+      ['Health', [7, 6, 8, 34, 33, 35, 36, 37]],
+      ['Battery and phone', [1, 2, 3, 4, 5]],
+      ['Time, dates and place', [17, 46, 47, 21]]];
+    function itemList(k, cur) {
+      var opts = options(k), dates = /^DATE_/.test(k), left = {}, groups = [], h = '';
+      opts.forEach(function (o) { left[o.value] = o; });
+      if (dates) groups.push(['Date', opts.filter(function (o) { return +o.value < 100; })]);
+      else delete left['0'];   // taking an item away is what its cross is for
+      ITEM_GROUPS.forEach(function (g) { groups.push([g[0], g[1].map(function (i) { return left[dates ? 100 + i : i]; }).filter(Boolean)]); });
+      groups.forEach(function (g) { g[1].forEach(function (o) { delete left[o.value]; }); });
+      groups[groups.length - 1][1] = groups[groups.length - 1][1].concat(opts.filter(function (o) { return left[o.value]; }));
+      groups.forEach(function (g, i) {
+        if (!g[1].length) return;
+        var few = g[0] === 'Date' || g[1].length < 5 ? g[1].length : 3;
+        if (g[1].slice(few).some(function (o) { return o.value === String(cur); })) few = g[1].length;
+        function one(o) {
+          var id = dates ? +o.value - 100 : +o.value;
+          return '<button type="button" class="o" data-a="choose" data-v="' + esc(o.value) + '" aria-pressed="' + (o.value === String(cur)) + '">' + (id >= 0 && (id || !dates) ? '<span class="ic">' + itemPic(id) + '</span>' : '') + '<span>' + esc(o.label) + '</span></button>';
+        }
+        h += '<h6>' + g[0] + '</h6>' + g[1].slice(0, few).map(one).join('');
+        if (few < g[1].length) h += btn('rest', i, 'o fewer', '<span class="ar">' + (g[1].length - few) + ' more</span>') + '<div class="rest" data-g="' + i + '">' + g[1].slice(few).map(one).join('') + '</div>';
+      });
+      return h;
     }
-    function openBackup() {
-      back = document.activeElement;
-      shade = el('shade', '<div class="sheet" role="dialog" aria-modal="true" aria-label="Back up or restore"><header><span>Back up or restore</span>' + btn('close', '', 'plain', 'Close') + '</header><div class="ls bk">' +
-        '<h5>Your code</h5><textarea readonly rows="4" aria-label="Your backup code">' + esc(backupCode()) + '</textarea>' + btn('copycode', '', 'plain', 'Copy') +
-        '<p>It holds everything on this page: all four presets, their names, the schedule and the countdown. Saved places and typed coordinates are left out. Keep it somewhere safe, such as a note.</p>' +
-        '<h5>Restore from a code</h5><textarea rows="4" placeholder="Paste a code that starts with LL1-" aria-label="Paste a backup code"></textarea>' + btn('restore', '', 'plain', 'Restore') +
-        '<p role="status">It replaces everything on this page. You can undo it while the page is open.</p></div></div>');
+    // The rows to choose from. Your own rows live in four numbered slots, but nobody needs to know: offer the ones
+    // with something of yours in them, and one that's free.
+    function rowList(k, cur) {
+      var using = {}, own = [], free = 0;
+      ['ROW1', 'ROW2', 'ROW3', 'ROW4', 'WROW2', 'WROW3'].forEach(function (q) { if (q !== k) using[V(q)] = using[V(q)] || (q.charAt(0) === 'W' ? 'also on the world clocks' : 'also on the face'); });
+      range(11, 14).forEach(function (v) {
+        var edited = range(1, 4).some(function (j) { var q = 'CR' + (v - 10) + j; return String(V(q)) !== String(conf[q].defaultValue); });
+        if (String(v) === String(cur) || edited || using[v]) own.push(v); else if (!free) free = v;
+      });
+      if (free) own.push(free);
+      function one(value, label) {
+        return '<button type="button" class="o col" data-a="choose" data-v="' + esc(value) + '" aria-pressed="' + (String(value) === String(cur)) + '">' + esc(label) + (+value > 0 && +value < 15 ? '<span class="strip">' + rowPic(value) + '</span>' : '') + '</button>';
+      }
+      return options(k).filter(function (o) { return (+o.value < 11 || +o.value > 14) && (o.value !== '0' || k.charAt(0) === 'W'); }).map(function (o) { return one(o.value, o.label); }).join('') +
+        '<h6>Your own row, made of up to four items</h6>' + own.map(function (v) { return one(v, v === free ? 'New row' : 'My row' + (using[v] ? ', ' + using[v] : '')); }).join('');
+    }
+    var VIEW = { 3: 'vworld-clocks', 8: 'vcalendar', 4: 'vsun-moon', 6: 'vhealth', 7: 'vtides', 2: 'vcompass', 10: 'vcompass-full', 5: 'vweather', 12: 'vsky', 16: 'vskymap', 14: 'vstopwatch', 15: 'vtimer', 9: 'vgrid', 1: 'vweeks' };
+    function openSheet(title, k, cur, cb, only) {
+      var views = /^(G_|FLICK|APP_START)/.test(k), h;
+      back = document.activeElement; onPick = cb;
+      if (/^W?ROW/.test(k)) h = rowList(k, cur);
+      else if (/^(CR|MAP_ITEM|DATE_)/.test(k)) h = itemList(k, cur);
+      else h = options(k).filter(function (o) { return only ? only(o) : U.isApp || !views || !/app only/.test(o.label) || o.value === String(cur); }).map(function (o) {   // the face can't open the app's own screens
+        var p = views ? '<span class="vw"' + (VIEW[o.value] ? '' : ' style="background:none"') + '>' + (VIEW[o.value] && P[VIEW[o.value]] ? '<img alt="" src="data:image/png;base64,' + P[VIEW[o.value]] + '">' : '') + '</span>' : '';
+        return '<button type="button" class="o" data-a="choose" data-v="' + esc(o.value) + '" aria-pressed="' + (o.value === String(cur)) + '">' + p + '<span>' + esc(U.isApp ? o.label.replace(' (Last Light app only)', '') : o.label) + '</span></button>';
+      }).join('');
+      showSheet(title, '<div class="ls">' + h + '</div>', 'Cancel');
+      var sel = shade.querySelector('[aria-pressed=true]') || shade.querySelector('button');
+      sel.focus(); if (sel.scrollIntoView && sel !== shade.querySelector('button')) sel.scrollIntoView({ block: 'center' });
+    }
+    function showSheet(title, html, leave) {
+      hideToast();
+      shade = el('shade', '<div class="sheet" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><header><span>' + esc(title) + '</span>' + btn('close', '', 'plain', leave) + '</header>' + html + '</div>');
       document.body.appendChild(shade);
+    }
+    var sure = false;   // "Everything" was pressed once
+    function resetButtons() {
+      return btn('reset', 'preset', 'reset', 'Only ' + esc(presetName(V('PRESET_ACTIVE')))) + btn('reset', 'all', 'reset', sure ? 'Press again to reset' : 'Everything');
+    }
+    function openMenu(part) {
+      back = document.activeElement; sure = false;
+      showSheet('Backup and reset', '<div class="ls bk">' + (codec ? '<h5>Backup code</h5><p style="margin:0 0 6px">All four presets, their names, the schedule and the countdown. Saved places and typed coordinates are left out.</p><textarea readonly rows="4" aria-label="Your backup code">' + esc(backupCode()) + '</textarea>' + btn('copycode', '', 'plain', 'Copy code') +
+        '<h5 style="margin-top:18px">Restore from a code</h5><textarea rows="3" placeholder="Paste a code that starts with LL1-" aria-label="Paste a backup code"></textarea>' + btn('restore', '', 'plain', 'Restore') + '<p role="status">Replaces everything on this page. Undo puts it back.</p>' : '') +
+        '<h5>Reset to defaults</h5><div class="two">' + resetButtons() + '</div><p style="margin-bottom:0">Undo puts one preset back. Everything means all four presets, their names and the schedule. It closes this page and can\'t be undone, so copy a backup code first if you may want it back.</p></div>', 'Close');
+      if (part) shade.querySelector('.ls').scrollTop = 9999;
       shade.querySelector('button').focus();
     }
     function closeSheet() { if (!shade) return; document.body.removeChild(shade); shade = null; if (back && document.contains(back)) back.focus(); }
 
     var ACT = {
       preset: usePreset,
-      go: function (v) { var a = v.split(':'); openSection(a[0], a[1]); },
+      go: function (v) {
+        var a = v.split(':');
+        if (cards[a[0]] && cards[a[0]].className.indexOf(' none') > 0) ACT.row(+a[0] + 1); else openSection(a[0], a[1]);
+      },
       fold: function (id) { openSection(openId === id ? '' : id); },
-      top: function () { window.scrollTo(0, 0); },
+      sub: function (id) { subs[id].className = subs[id].className === 'sub' ? 'sub on' : 'sub'; draw(); },
       set: function (v) {
         var i = v.indexOf(':'), k = v.slice(0, i), x = v.slice(i + 1);
-        S(k, x);
+        S(k, conf[k].type === 'toggle' ? !!x : x);
         if (k === 'BIG_MAP' && +x >= 2) S('MAP_PROJ', '1');                      // the true-shape sizes are Robinson only
         if (k === 'MAP_PROJ' && x === '0' && N('BIG_MAP') >= 2) S('BIG_MAP', '1');
       },
-      row: function (n) { openSheet('Row ' + n, 'ROW' + n, V('ROW' + n), function (v) { S('ROW' + n, v); }); },
+      row: function (n) { openSheet('Row on the face', 'ROW' + n, V('ROW' + n), function (v) { S('ROW' + n, v); openSection(String(n - 1)); }); },
+      rowdel: function (n) { var was = rowTitle(N('ROW' + n)); openSection(''); S('ROW' + n, 0); toast(was + (was === 'My row' ? ' removed' : ' row removed'), true); },
+      cardmove: function (v) { var a = v.split(':'); moveCard(a[0], +a[1]); },
+      own: function (v) { var a = v.split(':'), items = ownItems(a[0]); openSheet(items[a[1]] ? 'Change an item' : 'Add an item', 'CR11', items[a[1]] || '', function (x) { items[a[1]] = +x; setOwn(a[0], items); }); },
+      owndel: function (v) { var a = v.split(':'), items = ownItems(a[0]), was = items.splice(a[1], 1)[0]; setOwn(a[0], items); toast(itemName(was) + ' removed', true); },
       step: function (v) {
         var a = v.split(':'), c = conf[a[0]], x = Math.round(parseFloat(V(a[0])) / c.step + +a[1]) * c.step;
         S(a[0], Math.min(c.max, Math.max(c.min, x)));
       },
-      move: function (v) { var a = v.split(':'); move(+a[0], +a[1]); },
       pick: function (k) { openSheet(conf[k].label, k, V(k), function (v) { S(k, v); }); },
       pop: function (i) { var a = popItems(); openSheet('Map pop-up', 'MAP_ITEM1', a[i] || '', function (v) { a[i] = +v; setPops(a.filter(Boolean)); }); },
-      popdel: function (i) { var a = popItems(); a.splice(i, 1); setPops(a); },
-      popmove: function (v) { var i = parseInt(v, 10), a = popItems(), t = a[i]; a[i] = a[i - 1]; a[i - 1] = t; setPops(a); },
+      popdel: function (i) { var a = popItems(), was = a.splice(i, 1)[0]; setPops(a); toast(short(labelIn('MAP_ITEM1', was)) + ' removed', true); },
+      arrange: function (v) { if ((N('POP_ORDER') < 4) !== (+v < 4)) S('POP_ORDER', v); },
+      fill: function () { var mine = N('POP_ORDER') < 4; openSheet('Fill the map', 'POP_ORDER', V('POP_ORDER'), function (v) { S('POP_ORDER', v); }, function (o) { return (+o.value < 4) === mine; }); },
+      rest: function (i) { shade.querySelector('.rest[data-g="' + i + '"]').className = 'rest on'; shade.querySelector('.fewer[data-v="' + i + '"]').className = 'll-hide'; },
       close: closeSheet,
       choose: function (v) { var f = onPick; closeSheet(); f(v); },
       reset: function (v) {
-        resetAsk = v.indexOf('ask-') ? '' : v.slice(4);
-        if (v === 'all') { S('RESET', true); submit(); }
-        if (v === 'preset') {
-          var st = (U.starts || {})[V('PRESET_ACTIVE')] || {};
-          Object.keys(collect()).forEach(function (k) { clay.getItemByMessageKey(k).set(st[k] !== undefined ? st[k] : conf[k].defaultValue); });
-          window.scrollTo(0, 0);
+        if (v === 'all') {
+          if (sure) { S('RESET', true); submit(); return; }
+          sure = true; shade.querySelector('.two').innerHTML = resetButtons();
+          shade.querySelector('[data-v=all]').focus();
+          return;
         }
-        refresh();
-        if (resetAsk === 'end') setTimeout(function () {   // the choices open below the button: bring them into view above the Save bar
-          window.scrollBy(0, form.lastChild.getBoundingClientRect().bottom - bar.getBoundingClientRect().top + 12);
-        }, 60);
+        var st = (U.starts || {})[V('PRESET_ACTIVE')] || {};
+        Object.keys(collect()).forEach(function (k) { set(k, st[k] !== undefined ? st[k] : conf[k].defaultValue); });
+        closeSheet(); refresh();
+        toast(presetName(V('PRESET_ACTIVE')) + ' is back to its defaults', true);
       },
-      undo: function () { travel(-1); },
-      redo: function () { travel(1); },
-      backup: openBackup,
+      undo: function () { hideToast(); travel(-1); },
+      redo: function () { hideToast(); travel(1); },
+      menu: openMenu,
       copycode: function () {
         var t = shade.querySelector('textarea'), b = shade.querySelector('[data-a=copycode]'), done = false;
         t.focus(); t.select(); t.setSelectionRange(0, t.value.length);
@@ -768,7 +991,7 @@ module.exports = function () {
       },
       restore: function () {
         var t = shade.querySelectorAll('textarea')[1], p = shade.querySelector('[role=status]');
-        if (restore(t.value)) { closeSheet(); say('Restored. You can undo it'); return; }
+        if (restore(t.value)) { closeSheet(); toast('Restored', true); return; }
         p.className = 'bad';
         p.textContent = t.value.trim() ? 'That isn\'t a complete code, so nothing was changed. Copy all of it, from LL1- to the end.' : 'Paste a code first.';
       },
@@ -776,6 +999,7 @@ module.exports = function () {
     };
     function submit() { live = false; keep(); form.querySelector('button[type=submit]').click(); }
     document.addEventListener('click', function (e) {
+      if (Date.now() - dropped < 80) return;   // the end of a drag, not a tap
       if (e.target === shade) { closeSheet(); return; }
       var t = e.target;
       while (t && t.getAttribute && !t.getAttribute('data-a')) t = t.parentNode;
@@ -788,29 +1012,91 @@ module.exports = function () {
     base0 = shared();
     function refresh() { clearTimeout(timer); timer = setTimeout(draw, 0); }
     function draw() {
+      if (drag) return;   // drawn when it's dropped
       var cur = V('PRESET_ACTIVE'), f = face(), n = differs(shared(), base0).length;
       changedPresets().forEach(function (k) { n += differs(presetValues(k), base[k]).length; });
-      put(top.querySelector('.f'), f); put(mini.querySelector('.f'), f);
+      put(watch.querySelector('.f'), f);
       var tabs = [1, 2, 3, 4].map(function (i) { return btn('preset', i, '', esc(presetName(i))).replace('<button', '<button aria-pressed="' + (String(i) === cur) + '"'); }).join('');
-      put(top.querySelector('.ll-tabs'), tabs);
-      put(top.querySelector('.ll-cap'), 'Tap any part of the watch to change it. The time, weather and health shown are samples.');
+      put(watch.querySelector('.ll-tabs'), tabs);
+      put(watch.querySelector('.ll-state'), stateText());
       Object.keys(SHOW).forEach(function (k) { if (box[k]) { var c = box[k].className.replace(/ ll-hide/g, ''); box[k].className = SHOW[k]() ? c : c + ' ll-hide'; } });
       ['swipes', 'grid'].forEach(function (id) { var e = secs[id].el; e.className = e.className.replace(/ ll-hide/g, '') + (U.isApp ? '' : ' ll-hide'); });   // touch and the app grid exist only in the app
+      drawList();
       widgets.forEach(function (w) { w(); });
-      onScroll();
-      put(mini.querySelector('.t'), '<div class="h"><span>' + (openId ? esc(secs[openId].title) + '</span>' + btn('fold', openId, 'plain', 'Close') : 'Last Light</span>') + '</div><div class="ll-tabs" role="group" aria-label="Preset">' + tabs + '</div>');
-      put(bar.querySelector('span'), live ? liveText() : note ? esc(note) : (n ? n + (n === 1 ? ' change' : ' changes') + ' to save' : 'No changes') + (cur !== savedPreset ? '. The watch will switch to ' + esc(presetName(cur)) : ''));
+      put(bar.querySelector('span'), (n ? n + (n === 1 ? ' change' : ' changes') + ' to save' : 'No changes') + (cur !== savedPreset ? '. The watch will switch to ' + esc(presetName(cur)) : ''));
       record();
-      bar.querySelector('[data-a=undo]').disabled = at < 1;
-      bar.querySelector('[data-a=redo]').disabled = at >= steps.length - 1;
-      bar.querySelector('.go').textContent = live ? 'Done' : 'Save';
+      watch.querySelector('[data-a=undo]').disabled = at < 1;
+      watch.querySelector('[data-a=redo]').disabled = at >= steps.length - 1;
+      bar.className = live ? 'll-bar ll-hide' : 'll-bar';
       sendSoon();
     }
-    // The small watch takes over once the big one has mostly scrolled away.
-    function onScroll() { mini.className = 'll-mini' + (V('PAGE_MINI') && top.getBoundingClientRect().bottom < 150 ? ' on' : ''); }
-    function miniHeight() { if (!V('PAGE_MINI')) return 0; mini.className = 'll-mini on'; var h = mini.offsetHeight; onScroll(); return h; }
-    window.addEventListener('scroll', onScroll);
-    window.addEventListener('resize', onScroll);
+
+    // ------------------------------------------------------------ dragging
+    // One finger moves a card, a pop-up or an item of a custom row; the others make room. The arrows in each card do
+    // the same without dragging. While something is being dragged nothing is redrawn, or it would slip from the finger.
+    var drag = null, dropped = 0;
+    function up(e, name) { while (e && e.nodeType === 1 && (' ' + e.className + ' ').indexOf(' ' + name + ' ') < 0) e = e.parentNode; return e && e.nodeType === 1 ? e : null; }
+    function dragMove(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y, best = 1e9;
+      if (!drag.on) {
+        if (Math.abs(dx) + Math.abs(dy) < 6) return;
+        drag.on = true; drag.item.className += ' lift'; drag.box.className += ' sorting';
+      }
+      e.preventDefault();
+      if (!drag.across) {   // near the header or the foot of the screen: bring more of the list into view
+        if (e.clientY < watch.getBoundingClientRect().bottom + 24) window.scrollBy(0, -8);
+        if (e.clientY > window.innerHeight - 70) window.scrollBy(0, 8);
+        dx = 0; dy += window.pageYOffset - drag.scroll;
+      } else dy = 0;
+      drag.item.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+      drag.at.forEach(function (r, i) {
+        var d = Math.abs(r.left + r.width / 2 - drag.at[drag.from].left - drag.at[drag.from].width / 2 - dx) + Math.abs(r.top + r.height / 2 - drag.at[drag.from].top - drag.at[drag.from].height / 2 - dy);
+        if (d < best) { best = d; drag.to = i; }
+      });
+      drag.items.forEach(function (it, i) {
+        if (i === drag.from) return;
+        var j = i > drag.from && i <= drag.to ? i - 1 : i < drag.from && i >= drag.to ? i + 1 : i;
+        it.style.transform = 'translate(' + (drag.at[j].left - drag.at[i].left) + 'px,' + (drag.at[j].top - drag.at[i].top) + 'px)';
+      });
+    }
+    function dragEnd(e) {
+      var d = drag, a, x, kind;
+      if (!d || e.pointerId !== d.id) return;
+      drag = null;
+      d.items.forEach(function (it) { it.style.transform = ''; it.className = it.className.replace(' lift', ''); });
+      d.box.className = d.box.className.replace(' sorting', '');
+      if (d.on) dropped = Date.now();
+      if (d.on && e.type === 'pointerup' && d.to !== d.from) {
+        kind = d.box.getAttribute('data-list');
+        if (!kind) moveCard(d.item.getAttribute('data-card'), d.to);
+        else {
+          a = kind === 'own' ? ownItems(d.box.getAttribute('data-n')) : popItems();
+          x = a.splice(d.from, 1)[0]; a.splice(d.to, 0, x);
+          if (kind === 'own') setOwn(d.box.getAttribute('data-n'), a); else setPops(a);
+        }
+      }
+      draw();
+    }
+    document.addEventListener('pointerdown', function (e) {
+      var t = e.target, item, holder;
+      if (drag || (e.button && e.pointerType === 'mouse') || up(t, 'x')) return;
+      while (t && t.nodeType === 1 && !t.getAttribute('data-drag')) t = t.parentNode;
+      if (!t || t.nodeType !== 1) return;
+      item = up(t, 'sort'); holder = item.parentNode;
+      if (item.getAttribute('data-card') && openId) openSection('');   // open cards are too tall to drag past each other
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, scroll: window.pageYOffset, item: item, box: holder, across: holder.getAttribute('data-list') === 'own' };
+      drag.items = [].filter.call(holder.children, function (c) { return up(c, 'sort') === c && c.offsetHeight; });
+      drag.at = drag.items.map(function (c) { return c.getBoundingClientRect(); });
+      drag.from = drag.to = drag.items.indexOf(item);
+      if (item.getAttribute('data-card')) drag.y = drag.at[drag.from].top + drag.at[drag.from].height / 2;   // closing may have moved it
+      if (t.setPointerCapture) t.setPointerCapture(e.pointerId);
+    });
+    document.addEventListener('pointermove', dragMove);
+    document.addEventListener('pointerup', dragEnd);
+    document.addEventListener('pointercancel', dragEnd);
+    document.addEventListener('contextmenu', function (e) { if (drag) e.preventDefault(); });
+
     form.addEventListener('change', function () { typing = false; refresh(); });
     form.addEventListener('input', function (e) { typing = e.target.tagName === 'INPUT' && !/checkbox|radio|range/.test(e.target.type); refresh(); });
 
