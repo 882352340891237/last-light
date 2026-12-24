@@ -3972,3 +3972,215 @@ saved 19: 4 bytes, ab3d76f3
 saved 20: 168 bytes, 5f6edc86
 saved 30: 144 bytes, b929e2d4
 
+== face taps_on_rows
+shot weeks 1e2ebe73bff5
+light on
+shot week-tap185 d19bbb472daa
+light off
+shot weeks f96ec01b7eb4
+light on
+shot week-tap202 d19bbb472daa
+light off
+shot weeks 0e1e0000a74e
+light on
+shot week-tap219 714805968dcf
+light off
+shot tall-graph 10e21d4ff84e
+light on
+shot graph-top aa31bd8e6fe3
+light off
+light on
+shot graph-bottom aa31bd8e6fe3
+light off
+shot tall-first f0c4c005484a
+shot tall-with-weeks 26bfd58e9f60
+saved 1: 140 bytes, 0d013fc6
+saved 2: 160 bytes, d4b0cb1d
+saved 3: 12 bytes, 06da841b
+saved 4: 4 bytes, fb69b604
+saved 5: 172 bytes, e516082a
+saved 7: 56 bytes, 81b635a5
+saved 8: 4 bytes, 5730e33f
+saved 9: 28 bytes, c98b7086
+saved 11: 108 bytes, 483b05c4
+saved 12: 252 bytes, fea8d06d
+saved 13: 228 bytes, 18d30e72
+saved 19: 4 bytes, ab3d76f3
+saved 20: 168 bytes, 5f6edc86
+saved 30: 144 bytes, b929e2d4
+
+== face saved_state+older_settings
+shot saved_state-saved 6220cf183e5a
+saved 1: 140 bytes, 46033366
+saved 2: 160 bytes, d4b0cb1d
+saved 3: 12 bytes, 06da841b
+saved 4: 4 bytes, fb69b604
+saved 5: 172 bytes, e516082a
+saved 7: 56 bytes, 81b635a5
+saved 8: 4 bytes, 5730e33f
+saved 9: 28 bytes, c98b7086
+saved 11: 108 bytes, 483b05c4
+saved 12: 252 bytes, fea8d06d
+saved 13: 228 bytes, 18d30e72
+saved 19: 4 bytes, ab3d76f3
+saved 20: 168 bytes, 5f6edc86
+saved 30: 144 bytes, b929e2d4
+shot older_settings-face 1700cbebb707
+saved 1: 140 bytes, 710bb915
+saved 2: 160 bytes, d4b0cb1d
+saved 3: 12 bytes, 06da841b
+saved 4: 4 bytes, fb69b604
+saved 5: 172 bytes, e516082a
+saved 7: 56 bytes, 81b635a5
+saved 8: 4 bytes, 5730e33f
+saved 9: 28 bytes, c98b7086
+saved 11: 108 bytes, 483b05c4
+saved 12: 252 bytes, fea8d06d
+saved 13: 228 bytes, 18d30e72
+saved 19: 4 bytes, ab3d76f3
+saved 20: 168 bytes, 5f6edc86
+saved 30: 144 bytes, b929e2d4
+
+== face saved_state+oldest_settings
+shot saved_state-saved 6220cf183e5a
+saved 1: 140 bytes, 46033366
+saved 2: 160 bytes, d4b0cb1d
+saved 3: 12 bytes, 06da841b
+saved 4: 4 bytes, fb69b604
+saved 5: 172 bytes, e516082a
+saved 7: 56 bytes, 81b635a5
+saved 8: 4 bytes, 5730e33f
+saved 9: 28 bytes, c98b7086
+saved 11: 108 bytes, 483b05c4
+saved 12: 252 bytes, fea8d06d
+saved 13: 228 bytes, 18d30e72
+saved 19: 4 bytes, ab3d76f3
+saved 20: 168 bytes, 5f6edc86
+saved 30: 144 bytes, b929e2d4
+shot oldest_settings-face 589f1474c483
+saved 1: 140 bytes, cee85ccf
+saved 2: 160 bytes, d4b0cb1d
+saved 3: 12 bytes, 06da841b
+saved 4: 4 bytes, fb69b604
+saved 5: 172 bytes, e516082a
+saved 7: 56 bytes, 81b635a5
+saved 8: 4 bytes, 5730e33f
+saved 9: 28 bytes, c98b7086
+saved 11: 108 bytes, 483b05c4
+saved 12: 252 bytes, fea8d06d
+saved 13: 228 bytes, 18d30e72
+saved 19: 4 bytes, ab3d76f3
+saved 20: 168 bytes, 5f6edc86
+saved 30: 144 bytes, b929e2d4
+
+== app taps_on_rows
+compass on
+compass off
+shot weeks 1e2ebe73bff5
+light on
+shot week-tap185 e87671a793fa
+light off
+shot weeks f96ec01b7eb4
+light on
+shot week-tap202 e87671a793fa
+light off
+shot weeks 0e1e0000a74e
+light on
+shot week-tap219 1d8f690b0af4
+light off
+shot tall-graph 10e21d4ff84e
+light on
+shot graph-top 5509c9ea4066
+light off
+light on
+shot graph-bottom 5509c9ea4066
+light off
+shot tall-first f0c4c005484a
+shot tall-with-weeks 26bfd58e9f60
+saved 1: 140 bytes, 38402a6f
+saved 2: 160 bytes, d4b0cb1d
+saved 3: 12 bytes, 06da841b
+saved 4: 4 bytes, fb69b604
+saved 5: 172 bytes, e516082a
+saved 7: 56 bytes, 81b635a5
+saved 8: 4 bytes, 5730e33f
+saved 9: 28 bytes, c98b7086
+saved 11: 108 bytes, 483b05c4
+saved 12: 252 bytes, fea8d06d
+saved 13: 228 bytes, 18d30e72
+saved 19: 4 bytes, ab3d76f3
+saved 20: 168 bytes, 5f6edc86
+saved 30: 144 bytes, b929e2d4
+
+== app saved_state+older_settings
+compass on
+compass off
+shot saved_state-saved 6220cf183e5a
+saved 1: 140 bytes, b4ee27e3
+saved 2: 160 bytes, d4b0cb1d
+saved 3: 12 bytes, 06da841b
+saved 4: 4 bytes, fb69b604
+saved 5: 172 bytes, e516082a
+saved 7: 56 bytes, 81b635a5
+saved 8: 4 bytes, 5730e33f
+saved 9: 28 bytes, c98b7086
+saved 11: 108 bytes, 483b05c4
+saved 12: 252 bytes, fea8d06d
+saved 13: 228 bytes, 18d30e72
+saved 19: 4 bytes, ab3d76f3
+saved 20: 168 bytes, 5f6edc86
+saved 30: 144 bytes, b929e2d4
+compass on
+shot older_settings-face f6caf677b0cf
+compass off
+saved 1: 140 bytes, 70163218
+saved 2: 160 bytes, d4b0cb1d
+saved 3: 12 bytes, 06da841b
+saved 4: 4 bytes, fb69b604
+saved 5: 172 bytes, e516082a
+saved 7: 56 bytes, 81b635a5
+saved 8: 4 bytes, 5730e33f
+saved 9: 28 bytes, c98b7086
+saved 11: 108 bytes, 483b05c4
+saved 12: 252 bytes, fea8d06d
+saved 13: 228 bytes, 18d30e72
+saved 19: 4 bytes, ab3d76f3
+saved 20: 168 bytes, 5f6edc86
+saved 30: 144 bytes, b929e2d4
+
+== app saved_state+oldest_settings
+compass on
+compass off
+shot saved_state-saved 6220cf183e5a
+saved 1: 140 bytes, b4ee27e3
+saved 2: 160 bytes, d4b0cb1d
+saved 3: 12 bytes, 06da841b
+saved 4: 4 bytes, fb69b604
+saved 5: 172 bytes, e516082a
+saved 7: 56 bytes, 81b635a5
+saved 8: 4 bytes, 5730e33f
+saved 9: 28 bytes, c98b7086
+saved 11: 108 bytes, 483b05c4
+saved 12: 252 bytes, fea8d06d
+saved 13: 228 bytes, 18d30e72
+saved 19: 4 bytes, ab3d76f3
+saved 20: 168 bytes, 5f6edc86
+saved 30: 144 bytes, b929e2d4
+compass on
+shot oldest_settings-face b4ec81a76412
+compass off
+saved 1: 140 bytes, 93919d22
+saved 2: 160 bytes, d4b0cb1d
+saved 3: 12 bytes, 06da841b
+saved 4: 4 bytes, fb69b604
+saved 5: 172 bytes, e516082a
+saved 7: 56 bytes, 81b635a5
+saved 8: 4 bytes, 5730e33f
+saved 9: 28 bytes, c98b7086
+saved 11: 108 bytes, 483b05c4
+saved 12: 252 bytes, fea8d06d
+saved 13: 228 bytes, 18d30e72
+saved 19: 4 bytes, ab3d76f3
+saved 20: 168 bytes, 5f6edc86
+saved 30: 144 bytes, b929e2d4
+

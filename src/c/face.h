@@ -17,5 +17,4 @@ void apply_map_settings(void);
 void refresh_map(bool force);  // works out day and night again, at most every 5 minutes unless forced
 int big_map_shown(void);       // BIG_MAP_: the setting, as far as the kind of map allows it
 int map_block_height(void);
-int row_kind_shown(int row);  // ROW_
-int row_at(int y);            // 0 to 3, -1 for none
+int row_kind_at(int y);        // the ROW_ drawn there by the last draw_face(), -1 for none

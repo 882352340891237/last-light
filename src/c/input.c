@@ -62,8 +62,8 @@ static void tap_on_row(int y) {
       [ROW_WEATHER_GRAPH] = VIEW_WEATHER,
       [ROW_WEATHER_GRAPH_TALL] = VIEW_WEATHER,
   };
-  int row = row_at(y);
-  if (row >= 0) open_view(VIEW_OF_ROW[row_kind_shown(row)]);
+  int kind = row_kind_at(y);
+  if (kind >= 0) open_view(VIEW_OF_ROW[kind]);
 }
 
 static void tap_on_face(int x, int y) {

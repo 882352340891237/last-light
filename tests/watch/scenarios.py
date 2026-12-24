@@ -335,6 +335,15 @@ def touch_and_views(is_app):
     return script + [message(TAP_ROWS=0, G_TAPMAP=0, G_TAPTIME=0, G_UP=0, G_DOWN=0, G_LEFT=0, G_RIGHT=0, FLICK1=0), 'tap 100 185', 'shot nothing']
 
 
+def taps_on_rows(is_app):
+    """A tap opens the screen of what's drawn there, which isn't always the row that was picked for the place."""
+    script = start() + everything() + [message(VIEW_SECS=5, ROW1=3, ROW2=2, ROW3=4, ROW4=8, FLICK1=WEEKS)]
+    for y in (185, 202, 219):
+        script += ['flick', 'shot weeks', 'tap 100 %d' % y, 'shot week-tap%d' % y, 'advance 40']
+    script += [message(ROW2=10, ROW3=3), 'shot tall-graph', 'tap 100 185', 'shot graph-top', 'advance 16', 'tap 100 202', 'shot graph-bottom', 'advance 16']
+    return script + [message(ROW1=10, POS_TIME=5), 'shot tall-first', 'flick', 'shot tall-with-weeks']
+
+
 def compass(is_app):
     script = start() + everything() + [message(FLICK1=SMALL_COMPASS, COMPASS_SECS=10), 'flick', 'shot no-reading']
     for heading in range(0, 360, 30):
@@ -435,6 +444,15 @@ def reopened(is_app):
     return script
 
 
+def older_settings(is_app):
+    """Settings saved by an older version are shorter: what it didn't have gets its default, and the rest stays."""
+    return ['cut_settings 100 1'] + launch('time %d' % (NOW + 60)) + ['shot face']
+
+
+def oldest_settings(is_app):
+    return ['cut_settings 56 0'] + launch('time %d' % (NOW + 60)) + ['shot face']
+
+
 def reopened_timer_running(is_app):
     return launch('time %d' % (NOW + 100)) + ['press back', 'flick', 'shot running', 'advance 400', 'shot done']
 
@@ -444,7 +462,7 @@ def reopened_after_timer(is_app):
 
 
 SCENARIOS = [empty_start, all_views, views_around_the_world, rows, items, map_items, map_settings_one_by_one, places_past_the_map, map_looks, colours, wide_values, health_states, old_data, weather_kinds, battery,
-             world_time, touch_and_views, compass, sky_map, chimes, clocks, timer_wakeup, app_grid, odd_messages]
+             world_time, touch_and_views, taps_on_rows, compass, sky_map, chimes, clocks, timer_wakeup, app_grid, odd_messages]
 # pairs that share the watch's storage: the first leaves something behind for the second
-RESTARTS = [(saved_state, reopened), (timer_after_restart, reopened),
+RESTARTS = [(saved_state, reopened), (saved_state, older_settings), (saved_state, oldest_settings), (timer_after_restart, reopened),
             (timer_after_restart, reopened_timer_running), (timer_after_restart, reopened_after_timer)]

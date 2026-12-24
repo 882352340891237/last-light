@@ -180,8 +180,9 @@ static void keep_in_range(void) {
   }
 }
 
-// Bytes of Settings up to the last field's end, without the padding after it. Name the newest field here.
-#define SETTINGS_LENGTH ((int)(offsetof(Settings, move_reminder_choice) + 1))
+// Bytes of Settings up to the last field's end, without the padding after it.
+#define NEWEST_FIELD move_reminder_choice
+#define SETTINGS_LENGTH ((int)(offsetof(Settings, NEWEST_FIELD) + sizeof g_settings.NEWEST_FIELD))
 
 static void save(void) {
   persist_write_data(SAVED_SETTINGS, &g_settings, sizeof g_settings);

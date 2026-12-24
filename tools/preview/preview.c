@@ -275,6 +275,9 @@ EXPORT("draw_face") void draw_whole_face(void) {
   draw_face();
 }
 
+// For a test: page_face.js has its own copy of the rules for this.
+EXPORT("row_kind_at") int drawn_row_kind_at(int y) { return row_kind_at(y); }
+
 EXPORT("draw_one_row") void draw_one_row(int kind) {  // at the top of the screen
   prepare();
   draw_row_kind(2, kind, kind == ROW_WEATHER_GRAPH_TALL, false);

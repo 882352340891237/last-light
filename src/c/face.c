@@ -91,7 +91,7 @@ static void compute_layout(void) {
 
 // A big map leaves no room for the items at its top left. If no row shows them either, the lowest one becomes the
 // battery row (a setting, on to begin with). So does it when the battery row was picked for a row the map has taken.
-int row_kind_shown(int row) {
+static int row_kind_shown(int row) {
   int lowest = -1;
   bool is_lost = false;
   for (int i = 0; i < ROWS; i++) {
@@ -103,12 +103,6 @@ int row_kind_shown(int row) {
   bool top_left_is_covered = big_map_shown() == BIG_MAP_BIG || big_map_shown() == BIG_MAP_HUGE;
   bool is_needed = is_lost || (top_left_is_covered && g_settings.big_status);
   return is_needed && row == lowest ? ROW_STATUS : g_settings.rows[row];
-}
-
-int row_at(int y) {
-  for (int row = 0; row < ROWS; row++)
-    if (y >= s_row_y[row] - 3 && y < s_row_y[row] + 14) return row;
-  return -1;
 }
 
 static GRect map_frame(void) {
@@ -152,7 +146,15 @@ static int kind_of_row(int row) {  // with the three weeks, when a swipe has ope
 // Whether the row right under this one can be covered by a tall graph.
 static bool has_room_below(int row) {
   return row + 1 < ROWS && s_row_y[row + 1] - s_row_y[row] > 0 && s_row_y[row + 1] - s_row_y[row] <= ROW_H + 1 &&
-         row_kind_shown(row + 1) != ROW_STATUS;
+         !g_weeks_shown && row_kind_shown(row + 1) != ROW_STATUS;
+}
+
+static int8_t s_drawn_kinds[ROWS];  // ROW_, the tall graph's for the row it covers too
+
+int row_kind_at(int y) {
+  for (int row = 0; row < ROWS; row++)
+    if (y >= s_row_y[row] - 3 && y < s_row_y[row] + 14) return s_drawn_kinds[row];
+  return -1;
 }
 
 static void draw_rows(void) {
@@ -164,7 +166,8 @@ static void draw_rows(void) {
     if (s_row_y[row] == HIDDEN_ROW_Y) continue;
     bool is_tall = kind_of_row(row) == ROW_WEATHER_GRAPH_TALL && has_room_below(row);
     draw_row_kind(s_row_y[row], kind_of_row(row), is_tall, weather_row_shown);
-    if (is_tall) row++;
+    s_drawn_kinds[row] = kind_of_row(row);
+    if (is_tall) s_drawn_kinds[++row] = ROW_WEATHER_GRAPH_TALL;
   }
 }
 

@@ -142,7 +142,7 @@ enum { BUZZ_NORMAL, BUZZ_STRONG, BUZZ_GENTLE };
 enum { BUZZ_SPEED_NORMAL, BUZZ_SPEED_SLOW, BUZZ_SPEED_FAST };
 
 // Saved as it stands in memory, so fields are never moved, resized or removed, and new ones go at the end: a copy
-// saved by an older version is then the start of this one. update_test in tests/watch/run.py checks this.
+// saved by an older version is then the start of this one. The scenario older_settings in tests/watch checks this.
 typedef struct {
   uint8_t compass;       // not used since flick_views
   uint8_t compass_secs;  // how long the small compass stays
