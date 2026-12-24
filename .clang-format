@@ -1,0 +1,17 @@
+BasedOnStyle: LLVM
+ColumnLimit: 120
+IndentWidth: 2
+AlignAfterOpenBracket: AlwaysBreak
+AlignEscapedNewlines: Left
+AlignTrailingComments: false
+AllowShortBlocksOnASingleLine: Empty
+AllowShortCaseLabelsOnASingleLine: true
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: true
+BinPackArguments: true
+ContinuationIndentWidth: 4
+PenaltyReturnTypeOnItsOwnLine: 1000
+SortIncludes: Never
+SpacesBeforeTrailingComments: 2
+# Tables made by the scripts in tools/ keep their own layout.

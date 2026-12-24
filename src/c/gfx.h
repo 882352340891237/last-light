@@ -20,31 +20,31 @@ int gfx_text_ink_left(int font, const char *s);
 int gfx_glyph_h(int font, char c);
 
 void gfx_icon(int id, int x, int y);
-void gfx_icon_tinted(int id, int x, int y, uint8_t tint);   // every visible pixel drawn in tint
+void gfx_icon_tinted(int id, int x, int y, uint8_t tuple_int);  // every visible pixel drawn in tint
 // Optional: swaps an icon for another (the 3D style). tint 0 = untinted; returns -1 to keep the icon.
-extern int (*g_icon_hook)(int id, int x, int y, uint8_t tint);
+extern int (*g_icon_hook)(int id, int x, int y, uint8_t tuple_int);
 int gfx_icon_w(int id);
 int gfx_icon_h(int id);
 
-extern int g_gfx_force;   // >= 0: every pixel drawn takes this colour (for outlines)
+extern int g_gfx_force;  // >= 0: every pixel drawn takes this colour (for outlines)
 void gfx_pixel(int x, int y, uint8_t c);
 uint8_t gfx_get(int x, int y);
 void gfx_hline(int x0, int x1, int y, uint8_t c);
 void gfx_vline(int x, int y0, int y1, uint8_t c);
 void gfx_fill(int x0, int y0, int x1, int y1, uint8_t c);
 void gfx_line(int x0, int y0, int x1, int y1, uint8_t c);
-uint8_t gfx_blend(uint8_t bg, uint8_t fg, int a);   // a = 0..3
+uint8_t gfx_blend(uint8_t bg, uint8_t fg, int a);  // a = 0..3
 
 // Clip rectangle for all drawing (inclusive).
 void gfx_clip(int x0, int y0, int x1, int y1);
 void gfx_noclip(void);
 
-#define C_BLACK 0xC0
-#define C_WHITE 0xFF
-#define C_LGREY 0xEA
-#define C_DGREY 0xD5
-#define C_RED   0xF5   // (255,85,85)
-#define C_GREEN 0xDD   // (85,255,85)
-#define C_YELLOW 0xFC
-#define C_ORANGE 0xF8
-#define C_LYELLOW 0xFE   // (255,255,170)
+#define BLACK 0xC0
+#define WHITE 0xFF
+#define LIGHT_GREY 0xEA
+#define DARK_GREY 0xD5
+#define RED 0xF5  // (255,85,85)
+#define GREEN 0xDD  // (85,255,85)
+#define YELLOW 0xFC
+#define ORANGE 0xF8
+#define PALE_YELLOW 0xFE  // (255,255,170)
