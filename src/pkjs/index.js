@@ -237,13 +237,29 @@ function sendTides(cache) {
 // The closest point of the coastline, worked out on the phone from coastline data in the app, so no
 // location is sent anywhere for it. Kept for the last spot asked, since the arrow, the station choice and
 // the preset schedule all ask for the same one. Null where there's no coast in range or no data.
-var shoreMemo = { lat: NaN, lon: NaN, at: null };
-function closestShore(lat, lon) {
-  if (lat === shoreMemo.lat && lon === shoreMemo.lon) return shoreMemo.at;
+var shoreMemo = { lat: NaN, lon: NaN, info: null };
+function shoreInfo(lat, lon) {
+  if (lat === shoreMemo.lat && lon === shoreMemo.lon) return shoreMemo.info;
   var p = null;
   try { p = shore.nearest(lat, lon); } catch (e) { log('shore lookup ' + e); }
-  shoreMemo = { lat: lat, lon: lon, at: p ? [p.lat, p.lon] : null };
-  return shoreMemo.at;
+  shoreMemo = { lat: lat, lon: lon, info: p };
+  return p;
+}
+function closestShore(lat, lon) {
+  var p = shoreInfo(lat, lon);
+  return p ? [p.lat, p.lon] : null;
+}
+
+// The official station the coastline data ties to this shore: the nearest one by water, not across a neck
+// of land. As nearestOf gives it, or null.
+function stationByWater(p) {
+  if (!p || !p.station) return null;
+  var list = stations[p.station.service], i = p.station.index, id, la, lo;
+  if (!list) return null;
+  if (Array.isArray(list[0])) { var row = list[i]; if (!row) return null; id = row[0]; la = row[1]; lo = row[2]; }
+  else { id = list[i * 3]; la = list[i * 3 + 1]; lo = list[i * 3 + 2]; }
+  if (la === undefined) return null;
+  return { id: id, lat: la / 1000, lon: lo / 1000, km: distKm(p.lat, p.lon, la / 1000, lo / 1000) };
 }
 
 function snapToGrid(lat, lon) {
@@ -438,15 +454,17 @@ var OFFICIAL = {
 // Which official service covers this spot, if any: the nearest station within STATION_KM of the ones
 // that could apply here, or Norway's coast service inside its area.
 function officialFor(lat, lon) {
+  // First choice: the station on the same water as your closest shore. Otherwise a station in a straight
+  // line, but only if it's nearer to you than the shore is (river towns, small islands the coastline leaves out).
+  var sh = shoreInfo(lat, lon), byWater = stationByWater(sh);
+  if (byWater) return [sh.station.service, byWater];
   var c = [];
-  var s = closestShore(lat, lon);   // measure from the shore you'd walk to, so the station is on the same water
-  if (s) { lat = s[0]; lon = s[1]; }
   if (lat < -28 && lat > -53 && (lon > 165 || lon < -175)) { var a = nearestRows(stations.linz, lat, lon); if (a) c.push(['linz', a]); }
   if (lat < -70 && lon > 160 && lon < 172) { var sb = nearestRows(stations.linz, lat, lon); if (sb) c.push(['linz', sb]); }   // Scott Base
   if (lon < -50 || lon > 130) { var n = nearestOf(stations.noaa, lat, lon); if (n) c.push(['noaa', n]); }
   if (lat > 40 && lon < -50 && lon > -145) { var ca = nearestOf(stations.chs, lat, lon); if (ca) c.push(['chs', ca]); }
   if (lat > 51 && lat < 55.6 && lon > -11 && lon < -5.3) { var ie = nearestRows(stations.ie, lat, lon); if (ie) c.push(['ie', ie]); }
-  c = c.filter(function (x) { return x[1].km <= STATION_KM; }).sort(function (x, y) { return x[1].km - y[1].km; });
+  c = c.filter(function (x) { return x[1].km <= STATION_KM && (!sh || x[1].km < sh.km); }).sort(function (x, y) { return x[1].km - y[1].km; });
   if (c.length) return c[0];
   if (lat > 57.8 && lat < 71.5 && lon > 4 && lon < 31.5) {   // mainland Norway's coast (the service says if a point is off it)
     var g = snapToGrid(lat, lon);

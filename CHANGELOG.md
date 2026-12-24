@@ -15,6 +15,12 @@ Details in this version:
 - **City lights** come on one by one through dusk and go off through dawn, so places far north show lights on summer nights too.
 - **Public holidays:** the calendar week rows and the full calendar mark public holidays in red, for your country and region (found on the phone from your location), every day of holidays that last several days included. The "Next holiday" item uses the same list. The list comes from a file in this repository, the same for everyone, fetched about once a month. Setting: Public holidays (for where you are, for a country code you type, or none).
 
+## Next version
+
+- Tides: the arrow and distance point to the closest shore, worked out on the phone from coastline data in the app (nothing is sent for it). The arrow hides within 1 km of the shore.
+- Tides: where there's an official station, the one on the same water as your closest shore is used, not one across a neck of land.
+- The Beach preset's "near the coast" rule measures to the real shore.
+
 ## v0.8.17 (24 December 2026)
 
 Store release of everything since 0.8.15 (this entry and 0.8.16), for both the watchface and the app version: the map follows the seasons, the calendars mark public holidays for where you are, a new settings page where changes show on the watch as you make them, readings from other Pebble plugins, and the next alarm.
