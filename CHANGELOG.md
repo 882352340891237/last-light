@@ -2,45 +2,35 @@
 
 Each stage below is a commit in this repository's history. Two earlier snapshots can also be browsed as branches: `stage-1-design` (the drafts, including the Casio-style layout) and `stage-2-v0.1.0-terminator` (the first build). `main` is the latest version.
 
-Versions 0.5.1, 0.5.4, 0.8.9, 0.8.10, 0.8.14, 0.8.15 and 0.8.17 went to the Pebble store. The ones between them were test builds.
-
-## v0.8.16 (24 December 2026)
-
-Test build (not in the store; its changes go out with the next version): the map follows the seasons, and the calendars mark public holidays for where you are.
-
-Details in this version:
-
-- **Seasons on the map:** sea ice freezes and thaws by month (pale blue), grass and fields go brown in the dry season, broadleaf forests turn olive-brown in autumn, and land that is dry all year (inland Australia, the Kalahari, the western US) stays brown. High mountains such as the Alps and the Himalayas keep a little white all year. Everything changes a pixel at a time over weeks, not once a month. From ERA5 and NOAA satellite records, compared month by month with NASA satellite pictures. Setting: Seasons (on).
-- **Snow:** closer to satellite pictures: a ragged snow line that moves a little each day, and snowy forest shows some of its trees.
-- **City lights** come on one by one through dusk and go off through dawn, so places far north show lights on summer nights too.
-- **Public holidays:** the calendar week rows and the full calendar mark public holidays in red, for your country and region (found on the phone from your location), every day of holidays that last several days included. The "Next holiday" item uses the same list. The list comes from a file in this repository, the same for everyone, fetched about once a month. Setting: Public holidays (for where you are, for a country code you type, or none).
+Versions 0.5.1, 0.5.4, 0.8.9, 0.8.10, 0.8.14, 0.8.15 and 0.8.18 went to the Pebble store. The ones between them were test builds.
 
 ## v0.8.18 (24 December 2026)
 
-- Time to move (setting, off by default): a double buzz after 30 min to 2 hours without walking about, then again after each further stretch. Not while you sleep or in Quiet Time. The watchface only.
-- Temperature has its own unit setting (°C or °F, or as Units). Air pressure can also be in kPa.
-- Beach and other presets: "near the coast" rules come in 1, 3 or 5 km. Once one applies, it holds until you're half a kilometre further out, so walking along the edge doesn't flip the preset.
-- Tides: the arrow and distance point to the closest shore, worked out on the phone from coastline data in the app (nothing is sent for it). The arrow hides within 1 km of the shore.
-- Tides: where there's an official station, the one on the same water as your closest shore is used, not one across a neck of land.
-- The Beach preset's "near the coast" rule measures to the real shore.
-- A station in a straight line is still used when it's more than 3 km nearer than the shore, for small keys and reefs the coastline leaves out. One station's longitude had the wrong sign.
-- The pbw no longer carries the script's source map, which halves the download.
+Store release of everything since 0.8.15, for both the watchface and the app version (0.8.16 and 0.8.17 were test builds). The map follows the seasons, the calendars mark public holidays for where you are, and there's a new settings page where changes show on the watch as you make them. Also new: readings from other Pebble plugins, the next alarm, a tide arrow to the closest shore, a "Time to move" buzz, and separate temperature units.
 
-## v0.8.17 (24 December 2026)
+Map:
 
-Store release of everything since 0.8.15 (this entry and 0.8.16), for both the watchface and the app version: the map follows the seasons, the calendars mark public holidays for where you are, a new settings page where changes show on the watch as you make them, readings from other Pebble plugins, and the next alarm.
+- **Seasons:** sea ice freezes and thaws by month (pale blue), grass and fields go brown in the dry season, broadleaf forests turn olive-brown in autumn, and land that is dry all year (inland Australia, the Kalahari, the western US) stays brown. High mountains such as the Alps and the Himalayas keep a little white all year. Everything changes a pixel at a time over weeks, not once a month. From ERA5 and NOAA satellite records, compared month by month with NASA satellite pictures. Setting: Seasons (on).
+- **Snow:** closer to satellite pictures: a ragged snow line that moves a little each day, and snowy forest shows some of its trees.
+- **City lights** come on one by one through dusk and go off through dawn, so places far north show lights on summer nights too.
 
-Details in this version:
+Calendar and row items:
 
-Row items and pop-ups:
-
+- **Public holidays:** the calendar week rows and the full calendar mark public holidays in red, for your country and region (found on the phone from your location), every day of holidays that last several days included. The "Next holiday" item uses the same list. The list comes from a file in this repository, the same for everyone, fetched about once a month. Setting: Public holidays (for where you are, for a country code you type, or none).
 - **Readings from other Pebble plugins** (Pebble app 2.0 and later): any reading an installed plugin offers as text or a number, such as weather from a weather plugin. Also "Favourite 1" to "Favourite 5": the readings picked in the Pebble app under Settings > Plugins > Complications. A plugin that needs a permission shows PERM until it's allowed.
 - **Next alarm:** the next alarm set in the watch's Alarms app, with the day when it's more than a day away, or "off".
+- **Time to move** (off by default): a double buzz after 30 min to 2 hours without walking about, then again after each further stretch. Not while you sleep or in Quiet Time. The watchface only.
 
-Holidays and tides:
+Tides:
 
-- Region fixes for holidays in several countries, including parts of a region that keep a different day.
+- The arrow and distance point to the closest shore, worked out on the phone from coastline data in the app (nothing is sent for it). The arrow hides within 1 km of the shore.
+- Where there's an official station, the one on the same water as your closest shore is used, not one across a neck of land. A station in a straight line is still used when it's more than 3 km nearer than the shore, for small islands the coastline leaves out.
 - Tide times from the Open-Meteo model (used where there's no official station nearby) are 30 minutes later. Checked against official predictions at 14 ports (NOAA: California, Hawaii, Alaska, Florida, South Carolina, Maine, Texas, American Samoa, Guam; Norway's Kartverket: Bergen, Andenes; Canada's DFO: Halifax, Tofino): the model was early at every one, by 24 to 78 minutes (median about 35). Bays and shallow coasts are the furthest out, and stay 15 to 45 minutes early.
+
+Units and presets:
+
+- Temperature has its own unit setting (°C or °F, or as Units). Air pressure can also be in kPa.
+- "Near the coast" preset rules come in 1, 3 or 5 km and measure to the real shore. Once one applies, it holds until you're half a kilometre further out, so walking along the edge doesn't flip the preset.
 
 Settings page:
 
@@ -51,6 +41,11 @@ Settings page:
 - Undo and redo, for everything done since the page was opened.
 - Backup codes, under "...": a short text that holds all four presets and the shared settings. Paste it back on any phone. Saved places and typed coordinates are left out. Reset to defaults is there too.
 - While the page is open and live, the preset schedule waits. It is checked when you leave the page.
+
+Other:
+
+- Region fixes for holidays in several countries, including parts of a region that keep a different day.
+- The download is smaller: the pbw no longer carries the script's source map.
 
 ## v0.8.15 (24 December 2026)
 
