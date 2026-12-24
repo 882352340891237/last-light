@@ -120,7 +120,7 @@ static const Rule RULES[] = {
     {&MESSAGE_KEY_POP_STYLE, FIELD(popup_style), false, 0, POPUP_BLACK_TEXT},
     {&MESSAGE_KEY_POP_JOIN, FIELD(old_popup_join), false, 0, 1},
     {&MESSAGE_KEY_POP_BOX, FIELD(popup_box_size), false, 0, POPUP_JOINED},
-    {&MESSAGE_KEY_POP_CORNER, FIELD(popup_small_corners), false, 0, 1},
+    {&MESSAGE_KEY_POP_CORNER, FIELD(popup_small_corners), true, 0, 1},
     {&MESSAGE_KEY_ICON_STYLE, FIELD(icon_style), false, 0, 1},
     {&MESSAGE_KEY_GREY_LBL, FIELD(grey_labels), false, 0, 1},
     {&MESSAGE_KEY_BOX_COL, FIELD(time_box_colour), false, 0, 7},

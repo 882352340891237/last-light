@@ -9,6 +9,7 @@ Versions 0.5.1, 0.5.4, 0.8.9, 0.8.10, 0.8.14, 0.8.15, 0.8.18 and 0.8.19 went to 
 Fixes:
 
 - The setting "Seasons: sea ice, dry grass, autumn leaves" never reached the watch, so turning it off did nothing.
+- Changing the corner size of the pop-ups left the corners of the map as they were until the map was next drawn.
 
 ## v0.8.19 (24 December 2026)
 
