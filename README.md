@@ -59,7 +59,7 @@ The app version, with each tap, swipe and button press marked:
 
 ### The map
 
-Four colour styles, four sizes, flat or Robinson. It shows twilight, seasonal snow, the sun, the moon's phase, your location and, if turned on, live clouds. Up to eight pop-ups, such as battery or next tide, go over the oceans.
+Four colour styles, four sizes, flat or Robinson. It shows twilight, the seasons (snow, sea ice, dry grass and autumn forest by month), city lights coming on through dusk, the sun, the moon's phase, your location and, if turned on, live clouds. Up to eight pop-ups, such as battery or next tide, go over the oceans.
 
 | <img src="docs/screenshots/face.png" width="150"><br>Atlas, Robinson | <img src="docs/screenshots/map-colour.png" width="150"><br>Colour | <img src="docs/screenshots/map-height.png" width="150"><br>Height colours | <img src="docs/screenshots/map-no-colour.png" width="150"><br>No colour |
 |---|---|---|---|
@@ -99,7 +99,7 @@ The app version demos above show most of them.
 - Hourly chimes, as buzzes or tunes. Off by default.
 - Feel the time: buzzes out the hours, quarters and minutes.
 - Metric or US units. Wind and pressure units can be set separately.
-- Row items include sea temperature, waves, rain timing, air pressure, humidity, air quality, countdowns and holidays.
+- Row items include sea temperature, waves, rain timing, air pressure, humidity, air quality, countdowns and public holidays for where you are (country and region, worked out on the phone), which are also marked on the calendars.
 - 12- or 24-hour clock, and a choice of date formats.
 - Buzz strength and speed.
 - App version: a stopwatch with laps, and a timer up to 23:59:59 that steps from a second to an hour.
@@ -116,6 +116,7 @@ No accounts, analytics or tracking. Your location is rounded to a grid of about 
 | Sea, air pressure, humidity, rain, air quality | Open-Meteo | About once an hour | Yes |
 | Cloud cover (off by default) | Open-Meteo, for a grid of the whole world | Every 6 hours | No |
 | Newer compass model | This repository | About once a month | No |
+| Public holiday list (the same whole file for everyone) | This repository | About once a month | No |
 
 The permission list is long because it includes every country's tide service. Your phone only contacts the nearest.
 
@@ -186,9 +187,11 @@ GNU General Public License v3.0. See [LICENSE](LICENSE).
 ### Data, fonts and libraries
 
 - **Fonts:** *Terminess Nerd Font* (based on Terminus) and *DSEG7 Classic Mini* by keshikan. Both are under the SIL Open Font License 1.1, and their licences are in `resources/fonts/`. They are bundled unchanged as sources for the baked glyph atlases.
-- **Map data:** *Natural Earth* land, geography regions and populated places (public domain), from naturalearthdata.com.
+- **Map data:** *Natural Earth* land, geography regions, populated places, glaciated areas, and country and state borders (public domain), from naturalearthdata.com. The borders become `src/pkjs/holgrid.js`, which the phone uses to find the country for holidays.
 - **Time zone borders:** from *timezone-boundary-builder* by Evan Siroky (Open Database License, ODbL), via the *@photostructure/tz-lookup* package (MIT). Daylight-saving rules from the IANA time zone database (public domain). `tools/gen_tzmap.py` bakes them into `resources/data/tzmap.bin`, which is a derived database under the ODbL.
-- **Snow, elevation, vegetation, lakes and bathymetry:** generated using Copernicus Climate Change Service information, 2021–2025. *Modified from ECMWF ERA5 reanalysis data*, retrieved from the Copernicus Climate Data Store and used under the CC BY 4.0 licence. Neither the European Commission nor ECMWF is responsible for any use of this information.
+- **Snow, sea ice, elevation, vegetation, lakes and bathymetry:** generated using Copernicus Climate Change Service information, 2015–2025. *Modified from ECMWF ERA5 reanalysis data*, retrieved from the Copernicus Climate Data Store and used under the CC BY 4.0 licence. Neither the European Commission nor ECMWF is responsible for any use of this information.
+- **Seasonal greenness (dry grass, autumn forest):** NOAA Climate Data Record (CDR) of VIIRS Normalized Difference Vegetation Index (NDVI), Version 1, NOAA National Centers for Environmental Information, 2019–2021. `tools/gen_seasons.py` bakes it, the sea ice and the glaciers into `resources/data/map_*.bin`.
+- **Public holidays:** *date-holidays* by commenthol (code ISC, holiday data CC BY-SA 4.0). `holidays/holidays.json` is made from it by `tools/gen_holidays.js` and is shared under CC BY-SA 4.0.
 - **Tides and cloud cover:** *Weather data by [Open-Meteo.com](https://open-meteo.com/)*. The data is under CC BY 4.0.
 - **Canadian tides:** *Contains information licensed under the Open Government Licence – Canada*, from Fisheries and Oceans Canada, Canadian Hydrographic Service.
 - **Irish tides:** Marine Institute tide predictions, under CC BY 4.0.

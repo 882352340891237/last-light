@@ -24,12 +24,12 @@ const SHORT = [   // common names first; anything else is shortened by rule
   [/^memorial day$/i, 'MEMORIAL'], [/^king.?s birthday$|^queen.?s birthday$/i, 'KINGS BD'], [/^anzac day$/i, 'ANZAC'],
   [/^waitangi day$/i, 'WAITANGI'], [/^australia day$/i, 'AUS DAY'], [/^canada day$/i, 'CANADA'],
   [/^early may bank holiday$/i, 'MAY BANK'], [/^spring bank holiday$/i, 'SPR BANK'], [/^summer bank holiday$/i, 'SUM BANK'],
-  [/^matariki$/i, 'MATARIKI'], [/^day after new year/i, 'NEW YR 2'], [/^january 2nd$/i, 'NEW YR 2'], [/^day of the dead$/i, 'DEAD'], [/^eid al.?fitr|end of ramadan/i, 'EID FITR'],
+  [/^matariki$/i, 'MATARIKI'], [/^thanksgiving 2/i, 'THANKS 2'], [/^day after new year/i, 'NEW YR 2'], [/^january 2nd$/i, 'NEW YR 2'], [/^day of the dead$/i, 'DEAD'], [/^eid al.?fitr|end of ramadan/i, 'EID FITR'],
   [/^eid al.?adha|feast of the sacrifice/i, 'EID ADHA'], [/^diwali|deepavali/i, 'DIWALI'], [/^chinese new year|lunar new year|spring festival/i, 'LUNAR NY'],
 ];
 const DROP = /\b(day|of|the|holiday|national|feast|festival|and|de|del|la|el)\b|['’.,]/gi;
 function short(name) {
-  name = name.replace(/\s*\((substitute|observed|in lieu)[^)]*\)/i, '').replace(/\s*\(.*?\)/g, '').trim();
+  name = name.replace(/['’]s\b/g, '').replace(/^day after thanksgiving/i, 'Thanksgiving 2').replace(/\s*\((substitute|observed|in lieu)[^)]*\)/i, '').replace(/\s*\(.*?\)/g, '').trim();
   for (const [re, s] of SHORT) if (re.test(name)) return s;
   const words = name.replace(DROP, ' ').trim().split(/\s+/).filter(Boolean);
   let s = (words.join(' ') || name).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9 ]/g, '');

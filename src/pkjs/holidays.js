@@ -59,12 +59,14 @@ function daysFor(d, place) {
   list.sort(function (a, b) { return a[0] - b[0]; });
   return list;
 }
+// No holidays at all, not even the four built-in ones: an empty list that covers every date
+function none() { return [1, 0, 0, 0, 255, 255, 255, 255, 0]; }
 function ymd(t) { return t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate(); }
 // The HOLS message: from, until, n, then n x (year-2000, month, day, 8 letters). from 0 means no list,
 // so the watch keeps its four built-in holidays.
 function message(list, d) {
   var now = new Date(), from = ymd(new Date(now.getFullYear(), now.getMonth() - 1, 1));   // the whole of last month on
-  var b = [], until = d.y1 * 10000 + 1231, n = 0, body = [];
+  var b = [], until = d ? d.y1 * 10000 + 1231 : 0, n = 0, body = [];
   if (list) {
     var ahead = list.filter(function (e) { return e[0] >= from; });
     if (ahead.length > MAX) until = ahead[MAX][0] - 1;   // complete only up to the day before the first one left out
@@ -80,10 +82,13 @@ function message(list, d) {
   return b.concat(body);
 }
 // Works out the place and sends the watch its holidays when they've changed.
-function update(lat, lon, getText, send) {
-  var place = placeOf(lat, lon);
+// mode: '0' for where you are, '1' the country typed in (hand), '2' none at all
+function update(lat, lon, getText, send, mode, hand) {
+  var place = String(mode) === '1' && /^[A-Za-z]{2}(-[A-Za-z0-9]{1,3})?$/.test(String(hand || '').trim())
+    ? String(hand).trim().toUpperCase() : placeOf(lat, lon);
   withList(getText, function (d) {
-    var msg = d ? message(daysFor(d, place), d) : message(null, null);
+    var list = d ? daysFor(d, place) : null;
+    var msg = String(mode) === '2' ? none() : list ? message(list, d) : message(null, null);
     var key = ymd(new Date()) + JSON.stringify(msg);   // at least once a day, in case the watch lost it
     if (localStorage.getItem('hol-sent') === key) return;
     send({ HOLS: msg }, function (ok) { if (ok) localStorage.setItem('hol-sent', key); });

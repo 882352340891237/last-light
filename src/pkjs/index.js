@@ -629,7 +629,7 @@ function refreshAll(force) {
       updateClouds();
       updateTides(lat, lon);
       updateExtras(lat, lon);
-      holidays.update(lat, lon, getText, send);
+      holidays.update(lat, lon, getText, send, settings().HOL_MODE, settings().HOL_PLACE);
       refreshing = false;
     });
   });

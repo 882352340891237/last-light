@@ -171,7 +171,12 @@ var CONFIG = [
       { type: 'select', messageKey: 'PRESS_UNIT', label: 'Air pressure in', defaultValue: '0', options: [{ label: 'As Units above', value: '0' }, { label: 'hPa (millibars)', value: '1' }, { label: 'inHg', value: '2' }, { label: 'mmHg', value: '3' }] },
       { type: 'toggle', messageKey: 'FEELS', label: 'Show feels-like temperature', defaultValue: false },
       { type: 'input', messageKey: 'CD_DATE', label: 'Countdown to a date', defaultValue: '', attributes: { type: 'date' },
-        description: 'Pick "Countdown to a date" as a row item or pop-up to see the days left. The calendar marks the day in orange, and Easter, Good Friday, Christmas and New Year in red.' },
+        description: 'Pick "Countdown to a date" as a row item or pop-up to see the days left. The calendar marks the day in orange, and public holidays in red.' },
+      { type: 'select', messageKey: 'HOL_MODE', label: 'Public holidays', defaultValue: '0',
+        options: [{ label: 'For where you are', value: '0' }, { label: 'For the country below', value: '1' }, { label: 'None', value: '2' }],
+        description: 'Holidays come from a list on GitHub for every country and its regions. The country is worked out on your phone from your location. With no list, Easter, Good Friday, Christmas and New Year are marked.' },
+      { type: 'input', messageKey: 'HOL_PLACE', label: 'Country code for holidays', defaultValue: '', attributes: { maxlength: 6, placeholder: 'e.g. GB-SCT, NZ, US-CA' },
+        description: 'Two-letter country code, and a region after a dash where its holidays differ.' },
       { type: 'input', messageKey: 'CD_NAME', label: 'Countdown name (up to 7 letters)', defaultValue: 'DAYS', attributes: { maxlength: 7 } }
     ]
   },
@@ -318,7 +323,7 @@ var CONFIG = [
     items: [
       { type: 'heading', defaultValue: 'This page, privacy and sources' },
       { type: 'toggle', messageKey: 'PAGE_MINI', label: 'Keep a small watch at the top while scrolling', defaultValue: true },   // used by page.js only, never sent to the watch
-      { type: 'text', defaultValue: 'Privacy: there are no accounts and no analytics. Your location is rounded to a fixed grid about 1 km across before it is sent anywhere. About once an hour the phone asks Open-Meteo for the sea, air pressure, humidity, rain and air quality there. About once a day it gets tide times from the official tide service of the nearest station, or from Open-Meteo where there isn\'t one. If you turn cloud cover on, it asks for a grid of the whole world, and once a month it looks on GitHub for a newer compass model; neither includes your location. The compass correction and your elevation are worked out on your phone.' },
+      { type: 'text', defaultValue: 'Privacy: there are no accounts and no analytics. Your location is rounded to a fixed grid about 1 km across before it is sent anywhere. About once an hour the phone asks Open-Meteo for the sea, air pressure, humidity, rain and air quality there. About once a day it gets tide times from the official tide service of the nearest station, or from Open-Meteo where there isn\'t one. If you turn cloud cover on, it asks for a grid of the whole world. Once a month it gets the public holiday list and looks for a newer compass model on GitHub; both are the same file for everyone and don\'t include your location. The compass correction and your elevation are worked out on your phone.' },
       { type: 'text', defaultValue: 'Weather comes from the Pebble app\'s weather settings; sea, pressure, rain timing and air quality from Open-Meteo. Tides: LINZ, NOAA, Canadian Hydrographic Service, Marine Institute and Kartverket where they cover you, otherwise Open-Meteo. Clouds: Open-Meteo. Compass: World Magnetic Model 2025 (NOAA/BGS). Atlas colours: Copernicus ERA5 land cover; city lights: Natural Earth. Snow and elevation: Copernicus ERA5. Land: Natural Earth.' },
       { type: 'toggle', messageKey: 'RESET', label: 'Reset everything to defaults', description: 'Turn on and press Save. Every setting goes back to its default.', defaultValue: false }
     ]

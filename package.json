@@ -238,7 +238,9 @@
       "FACE_COL",
       "FACE_INK",
       "SEASONS",
-      "HOLS"
+      "HOLS",
+      "HOL_MODE",
+      "HOL_PLACE"
     ],
     "resources": {
       "media": [
