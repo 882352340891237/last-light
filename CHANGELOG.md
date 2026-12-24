@@ -4,6 +4,10 @@ Each stage below is a commit in this repository's history. Two earlier snapshots
 
 Versions 0.5.1, 0.5.4, 0.8.9, 0.8.10, 0.8.14, 0.8.15 and 0.8.18 went to the Pebble store. The ones between them were test builds.
 
+## v0.8.19 (24 December 2026)
+
+Permissions: each website now has its own entry in the permission list, with a short reason that names who runs it and what it's used for. Nothing else changed.
+
 ## v0.8.18 (24 December 2026)
 
 Store release of everything since 0.8.15, for both the watchface and the app version (0.8.16 and 0.8.17 were test builds). The map follows the seasons, the calendars mark public holidays for where you are, and there's a new settings page where changes show on the watch as you make them. Also new: readings from other Pebble plugins, the next alarm, a tide arrow to the closest shore, a "Time to move" buzz, and separate temperature units.

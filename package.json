@@ -1,7 +1,7 @@
 {
   "name": "last-light",
   "author": "Last Light",
-  "version": "0.8.18",
+  "version": "0.8.19",
   "keywords": [
     "pebble-app"
   ],
@@ -24,34 +24,17 @@
       "configurable"
     ],
     "usesPermissions": [
-      {
-        "name": "Location",
-        "reason": "To draw where you are on the map, and for the weather and tides there (or set a manual location)",
-        "required": false
-      },
-      {
-        "name": "Internet",
-        "parameters": {
-          "domains": [
-            "marine-api.open-meteo.com",
-            "api.open-meteo.com",
-            "air-quality-api.open-meteo.com",
-            "static.charts.linz.govt.nz",
-            "api.tidesandcurrents.noaa.gov",
-            "api-iwls.dfo-mpo.gc.ca",
-            "erddap.marine.ie",
-            "vannstand.kartverket.no",
-            "raw.githubusercontent.com"
-          ]
-        },
-        "reason": "To get tide times for the nearest coast (official tide services in New Zealand, the US, Canada, Ireland and Norway, Open-Meteo elsewhere), sea temperature, waves, pressure, humidity, rain timing and air quality, cloud cover if you turn it on, and a monthly check for an updated magnetic model for the compass",
-        "required": false
-      },
-      {
-        "name": "Health",
-        "reason": "To show steps, heart rate and sleep",
-        "required": false
-      }
+      {"name": "Location", "reason": "Shows where you are on the map. Used for tides, weather and holidays there.", "required": false},
+      {"name": "Health", "reason": "Steps, distance, active time, heart rate, sleep and the time-to-move buzz.", "required": false},
+      {"name": "Internet", "parameters": {"domains": ["marine-api.open-meteo.com"]}, "reason": "Open-Meteo: sea temperature, waves, and tides where there's no official station.", "required": false},
+      {"name": "Internet", "parameters": {"domains": ["api.open-meteo.com"]}, "reason": "Open-Meteo: pressure, humidity, rain timing and cloud cover.", "required": false},
+      {"name": "Internet", "parameters": {"domains": ["air-quality-api.open-meteo.com"]}, "reason": "Open-Meteo: air quality.", "required": false},
+      {"name": "Internet", "parameters": {"domains": ["api.tidesandcurrents.noaa.gov"]}, "reason": "NOAA: official tide times for the US.", "required": false},
+      {"name": "Internet", "parameters": {"domains": ["api-iwls.dfo-mpo.gc.ca"]}, "reason": "Canadian Hydrographic Service: official tide times for Canada.", "required": false},
+      {"name": "Internet", "parameters": {"domains": ["erddap.marine.ie"]}, "reason": "Marine Institute: official tide times for Ireland.", "required": false},
+      {"name": "Internet", "parameters": {"domains": ["vannstand.kartverket.no"]}, "reason": "Kartverket: official tide times for Norway.", "required": false},
+      {"name": "Internet", "parameters": {"domains": ["static.charts.linz.govt.nz"]}, "reason": "LINZ: official tide times for New Zealand.", "required": false},
+      {"name": "Internet", "parameters": {"domains": ["raw.githubusercontent.com"]}, "reason": "Last Light on GitHub: public holiday list and compass data.", "required": false}
     ],
     "messageKeys": [
       "HELLO",
