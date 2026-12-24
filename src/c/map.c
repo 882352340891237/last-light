@@ -93,6 +93,41 @@ static uint8_t ice_tint(uint8_t c) {   // the snow's colour for this light, move
   return 0xC0 | (r << 4) | (g << 2) | b;
 }
 #endif
+// A fixed pseudo-random byte per pixel. Each use gets its own salt, so the snow edge, the
+// turning date and the scattered trees don't line up with each other.
+static uint8_t pixel_hash(int idx, int salt) {
+  uint32_t x = (uint32_t)(idx * 2 + salt) * 2654435761u;
+  x ^= x >> 15;
+  x *= 2246822519u;
+  return x >> 24;
+}
+
+// Season pixels with few turned neighbours are dropped by chance, so a turned area fades into
+// its surroundings instead of ending in a hard line. Works row by row on copies of the
+// unchanged rows above and here, so no full-size copy of the bitmap is needed.
+static bool season_bit(int idx) { return s_season[idx >> 3] & (1 << (idx & 7)); }
+static void thin_season_edges(void) {
+  static uint8_t prev[MAP_W], cur[MAP_W];
+  for (int x = 0; x < MAP_W; x++) cur[x] = season_bit(x);
+  for (int y = 0; y < MAP_H; y++) {
+    if (y > 0) memcpy(prev, cur, MAP_W);
+    for (int x = 0; x < MAP_W; x++) cur[x] = season_bit(y * MAP_W + x);
+    for (int x = 0; x < MAP_W; x++) {
+      if (!cur[x]) continue;
+      int count = 0;
+      for (int dx = -1; dx <= 1; dx++) {
+        int xx = x + dx;
+        if (xx < 0 || xx >= MAP_W) continue;
+        if (y > 0 && prev[xx]) count++;
+        if (dx && cur[xx]) count++;
+        if (y + 1 < MAP_H && season_bit((y + 1) * MAP_W + xx)) count++;
+      }
+      int idx = y * MAP_W + x;
+      if ((pixel_hash(idx, 3) & 7) > count) s_season[idx >> 3] &= ~(1 << (idx & 7));   // all 8 neighbours turned: always kept
+    }
+  }
+}
+
 // Snow for a day of the year: blend the two nearest mid-month climatologies.
 static void build_snow(int doy) {
   memset(s_snow, 0, sizeof(s_snow));
@@ -115,7 +150,11 @@ static void build_snow(int doy) {
       uint8_t *e = &buf[j * 14];
       int idx = e[0] | (e[1] << 8);
       int v = e[2 + m0] * (256 - f) + e[2 + m1] * f;   // sub-samples x 256, out of 16 x 256
-      if (v * 100 >= 50 * 16 * 256) s_snow[idx >> 3] |= 1 << (idx & 7);   // half the pixel: 35% showed far more white than satellite pictures
+      // About half the pixel must be snowy (35% showed far more white than satellite pictures).
+      // Each pixel has its own threshold between 35% and 65%, so the snow line is ragged like the
+      // real one and moves a little each day instead of jumping when one month gives way to the next.
+      int threshold = 35 + pixel_hash(idx, 1) * 31 / 256;
+      if (v * 100 >= threshold * 16 * 256) s_snow[idx >> 3] |= 1 << (idx & 7);
     }
   }
   // the seasons list after the snow: u16 n, then n x (u16 pixel, u16 months), month bits from January
@@ -124,17 +163,21 @@ static void build_snow(int doy) {
   uint8_t nb[2];
   if (resource_size(h) >= sb + 2) {
     resource_load_byte_range(h, sb, nb, 2);
-    int ns = nb[0] | (nb[1] << 8), mm = f < 128 ? m0 : m1;   // the nearer month
+    int ns = nb[0] | (nb[1] << 8);
     for (int i = 0; i < ns; i += 32) {
       int k = ns - i < 32 ? ns - i : 32;
       resource_load_byte_range(h, sb + 2 + i * 4, buf, k * 4);
       for (int j = 0; j < k; j++) {
         uint8_t *e = &buf[j * 4];
         int idx = e[0] | (e[1] << 8), bits = e[2] | (e[3] << 8);
-        if (bits & (1 << mm)) s_season[idx >> 3] |= 1 << (idx & 7);
+        // Each pixel turns on its own day: the share of the two nearest months that are off season,
+        // compared with the pixel's fixed random level. Leaves, dry grass and sea ice change over weeks.
+        int weight = ((bits >> m0) & 1) * (256 - f) + ((bits >> m1) & 1) * f;
+        if (weight > pixel_hash(idx, 2)) s_season[idx >> 3] |= 1 << (idx & 7);
       }
     }
   }
+  thin_season_edges();
   s_snow_doy = doy;
 }
 
@@ -232,7 +275,7 @@ void map_update(time_t now, const AstroState *a) {
       int surf = 0, tint = 0, shade = 0;
       if (f & F_LAND) {
         surf = (s_opt.snow && (s_snow[i >> 3] & (1 << (i & 7)))) ? 2 : 1;
-        if (surf == 2 && (f >> 5) == 1 && ((x + y) & 1)) surf = 1;   // snowy forest: trees show through, as seen from space
+        if (surf == 2 && (f >> 5) == 1 && pixel_hash(i, 4) < 72) surf = 1;   // snowy forest: about 1 in 4 trees show through, as seen from space
         if (s_opt.relief) tint = (f & F_TINT) >> 1;
         if (s_opt.relief == 2 && (f & F_HS) && up > 0) {
           // sun direction: east = -cos(dec) sin(H), north = cos(lat) sin(dec) - sin(lat) cos(dec) cos(H)
