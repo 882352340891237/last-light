@@ -251,6 +251,7 @@ static void prepare(void) {
   set_sample_data();
   memset(s_frame_buffer, BLACK, sizeof s_frame_buffer);
   gfx_begin((GBitmap *)s_frame_buffer);
+  g_sun_x = SUN_NOT_SHOWN;  // or a row on its own would be lit by the sun of whichever map was drawn last
 }
 
 // ---- What the page asks for

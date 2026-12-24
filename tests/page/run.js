@@ -29,6 +29,24 @@ async function inParallel(jobs, workers) {
   return results;
 }
 
+// Whether two PNGs show the same. The browser may draw a rounded corner a shade differently from one run to the next.
+async function looksSame(page, before, after) {
+  if (before.equals(after)) return true;
+  if (!before.length || !after.length) return false;
+  return page.evaluate(async (pictures) => {
+    const NOISE = 24;   // of 255; the watch's own colours are further apart than that
+    const [one, other] = await Promise.all(pictures.map(async (picture) => {
+      const image = new Image();
+      image.src = 'data:image/png;base64,' + picture;
+      await image.decode();
+      const canvas = new OffscreenCanvas(image.width, image.height), context = canvas.getContext('2d');
+      context.drawImage(image, 0, 0);
+      return context.getImageData(0, 0, image.width, image.height);
+    }));
+    return one.width === other.width && one.height === other.height && one.data.every((value, i) => Math.abs(value - other.data[i]) <= NOISE);
+  }, [before.toString('base64'), after.toString('base64')]);
+}
+
 async function takeTour(browser, tour, root) {   // [{title, picture, stored}]
   const options = Object.assign({ root }, tour.open);
   if (options.plugins) options.pebble = plugin(HOME_PLUGIN).pebble;
@@ -44,17 +62,20 @@ async function takeTour(browser, tour, root) {   // [{title, picture, stored}]
 
 async function compare(browser, folder) {
   fs.mkdirSync(PICTURES, { recursive: true });
+  const viewer = await browser.newPage();
   let count = 0, changed = 0;
   const pairs = await inParallel(tours.map((tour) => async () => [await takeTour(browser, tour, folder), await takeTour(browser, tour)]), 4);
-  pairs.forEach(([before, after]) => after.forEach((stop, i) => {
-    count++;
-    const isSamePicture = stop.picture.equals(before[i].picture);
-    if (isSamePicture && stop.stored === before[i].stored) return;
-    changed++;
-    console.log('CHANGED ' + stop.title + (isSamePicture ? ': ' + stop.stored + '\n was ' + before[i].stored : ''));
-    fs.writeFileSync(path.join(PICTURES, stop.title + '.png'), stop.picture);
-    fs.writeFileSync(path.join(PICTURES, stop.title + ' before.png'), before[i].picture);
-  }));
+  for (const [before, after] of pairs) {
+    for (const [i, stop] of after.entries()) {
+      count++;
+      const isSamePicture = await looksSame(viewer, before[i].picture, stop.picture);
+      if (isSamePicture && stop.stored === before[i].stored) continue;
+      changed++;
+      console.log('CHANGED ' + stop.title + (isSamePicture ? ': ' + stop.stored + '\n was ' + before[i].stored : ''));
+      fs.writeFileSync(path.join(PICTURES, stop.title + '.png'), stop.picture);
+      fs.writeFileSync(path.join(PICTURES, stop.title + ' before.png'), before[i].picture);
+    }
+  }
   console.log('page tour: ' + count + ' stops, ' + changed + ' changed');
   return changed;
 }

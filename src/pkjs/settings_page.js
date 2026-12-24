@@ -30,6 +30,10 @@ if (IS_APP) {   // tapping the time opens the app grid there, unless you pick so
   });
 }
 
+// The page's own code, in the order that it runs. page.js says why it's sent along like this.
+var PARTS = [require('./page_header'), require('./page_presets'), require('./page_live'), require('./page_controls'), require('./page_pictures'),
+  require('./page_face'), require('./page_cards'), require('./page_sections'), require('./page_sheets'), require('./page_backup'), require('./page_drag')];
+
 var clay = new Clay(config, require('./page'), { autoHandleEvents: false });
 var optionLists = packOptions(clay.config);
 
@@ -65,6 +69,8 @@ function show() {
   fillOptions(store.settings());
   if (IS_APP) appGrid.fillSettings();
   clay.meta.userData = {
+    parts: PARTS,
+    style: require('./page_style'),
     lists: optionLists,
     watch: require('./preview'),
     pics: require('./pics'),

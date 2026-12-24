@@ -71,14 +71,14 @@ module.exports = {
     assert.ok(!presets.snaps[4], 'a preset that was only looked at is not stored');
   } },
   'backup codes: made, refused when damaged, restored, undone': { open: { store: saved() }, async run(test) {
-    const mine = '.bk textarea >> nth=0', paste = '.bk textarea >> nth=1';
+    const mine = '.backup textarea >> nth=0', paste = '.backup textarea >> nth=1';
     await test.press('menu');
     const code = await test.page.inputValue(mine);
     assert.ok(!/51\.69|57\.85/.test(Buffer.from(code.slice(4).replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString()), 'coordinates stay out of it');
     for (const bad of ['', code.slice(0, -3), code.replace(/.$/, '!'), code.slice(0, 40) + 'x' + code.slice(41), 'LL1-abcdefgh']) {
       await test.page.fill(paste, bad);
       await test.press('restore');
-      assert.ok(await test.page.$('.bk .bad'), 'refuses ' + bad.slice(-12));
+      assert.ok(await test.page.$('.backup .bad'), 'refuses ' + bad.slice(-12));
     }
     await test.press('close');
     await test.press('fold', 'M');
@@ -160,7 +160,7 @@ module.exports = {
     assert.ok(test.said.some((message) => message.type === 'closed'));
   } },
   'dragging the parts of the face': { open: {}, async run(test) {
-    const handle = '.card .hdl', start = 'Map, Sun, Time and date, Tides, Weather, Health';
+    const handle = '.card .handle', start = 'Map, Sun, Time and date, Tides, Weather, Health';
     assert.strictEqual(await cards(test), start);
     await test.drag(await test.middle(handle, 3), await test.middle(handle, 1));
     await test.settle(SENT);
@@ -190,7 +190,7 @@ module.exports = {
     assert.strictEqual(rows(test), '1,11,2,4');
     const [a, b, c, d] = items().split(',');
     await test.page.evaluate(() => window.scrollTo(0, 0));
-    await test.drag(await test.middle('.chip .k', 3), await test.middle('.chip .k', 0));
+    await test.drag(await test.middle('.chip .chip-button', 3), await test.middle('.chip .chip-button', 0));
     await test.settle(SENT);
     assert.strictEqual(items(), [d, a, b, c].join());
     await test.press('owndel', '1:1');
@@ -209,7 +209,7 @@ module.exports = {
     await test.settle(SENT);
     assert.strictEqual(rows(test), '1,0,2,4');
     await test.press('row', '2');
-    const own = await test.page.evaluate(() => [...document.querySelectorAll('.sheet h6 ~ .o')].map((button) => button.firstChild.textContent));
+    const own = await test.page.evaluate(() => [...document.querySelectorAll('.sheet h6 ~ .option')].map((button) => button.firstChild.textContent));
     assert.deepStrictEqual(own, ['My row', 'New row'], 'a removed row is still offered');
   } },
   'pop-ups and map sizes': { open: {}, async run(test) {
@@ -221,9 +221,9 @@ module.exports = {
     }
     await test.settle(SENT);
     assert.strictEqual(popups(), '9,6,1,0');
-    assert.strictEqual(await test.page.$('#ll-pops .hdl'), null, 'nothing to drag while they arrange themselves');
+    assert.strictEqual(await test.page.$('#ll-pops .handle'), null, 'nothing to drag while they arrange themselves');
     await test.press('arrange', '0');
-    await test.drag(await test.middle('#ll-pops .hdl', 2), await test.middle('#ll-pops .hdl', 0));
+    await test.drag(await test.middle('#ll-pops .handle', 2), await test.middle('#ll-pops .handle', 0));
     await test.settle(SENT);
     assert.strictEqual(popups(), '1,9,6,0');
     await test.press('popdel', '0');
