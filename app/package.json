@@ -250,7 +250,8 @@
       "SEASONS",
       "HOLS",
       "HOL_MODE",
-      "HOL_PLACE"
+      "HOL_PLACE",
+      "PLUGS"
     ],
     "resources": {
       "media": [

@@ -8,6 +8,7 @@ var wmm = require('./wmm');
 var stations = require('./tide_stations');
 var presets = require('./presets');
 var holidays = require('./holidays');
+var plugins = require('./plugins');
 var IS_APP = require('./app_mode');   // true in the companion app build
 var Clay = require('@rebble/clay');
 var clayConfig = require('./config');
@@ -253,6 +254,7 @@ function tideCandidates(lat, lon) {
   return pts;
 }
 
+var MODEL_LAG_SECONDS = 30 * 60;
 function fetchTidesModel(lat, lon, onDone) {
   var pts = tideCandidates(lat, lon);
   pts = pts.map(function (p) { return snapToGrid(p[0], p[1]); });
@@ -269,6 +271,10 @@ function fetchTidesModel(lat, lon, onDone) {
         list = extremes(m.time, m.sea_level_height_msl);
       if (list.length < 4 && h && h.sea_level_height_msl) list = extremes(h.time, h.sea_level_height_msl);
       if (list.length < 2) return;
+      // Open-Meteo's sea level runs about 30 minutes early: official predictions at 190 NZ, US and Irish ports
+      // are 28-35 minutes later on open coasts (checked by the Tides plugin), as if hourly averages were
+      // stamped at the start of the hour.
+      list.forEach(function (e) { e.t += MODEL_LAG_SECONDS; });
       var km = distKm(lat, lon, d.latitude, d.longitude);
       if (i === 0) km = 0;                      // the phone's own cell always wins
       if (!best || km < best.km) best = { km: km, list: list, d: d };
@@ -389,7 +395,9 @@ var OFFICIAL = {
     // yearly CSV in NZ local time (Chatham Islands: Chatham time); fetch this year, and next year near the end
     var years = [from.getUTCFullYear()];
     if (to.getUTCFullYear() !== years[0]) years.push(to.getUTCFullYear());
-    var zone = st.lon < 0 && st.lat < -40 ? 'CHT' : 'AKL', list = [], left = years.length, bad = false;
+    var zone = st.lon < 0 && st.lat < -40 ? 'CHT' : 'AKL', list = [], left = years.length, err = null;
+    // One year's file is enough to carry on with (next year's may not be published yet)
+    function done() { if (--left === 0) { if (list.length < 2) fail(err || 'no predictions'); else ok(markExtremes(list)); } }
     years.forEach(function (y) {
       getText('https://static.charts.linz.govt.nz/tide-tables/maj-ports/csv/' + encodeURIComponent(st.id + ' ' + y + '.csv'), function (txt) {
         txt.replace(/^\uFEFF/, '').split(/\r?\n/).forEach(function (line) {
@@ -405,8 +413,8 @@ var OFFICIAL = {
             if (t >= from / 1000 && t <= to / 1000) list.push({ t: t, level: parseFloat(f[k + 1]) });
           }
         });
-        if (--left === 0) { if (list.length < 2) fail('no predictions'); else ok(markExtremes(list)); }
-      }, function (e) { if (!bad) { bad = true; fail(e); } });
+        done();
+      }, function (e) { err = e; done(); });
     });
   }
 };
@@ -831,6 +839,7 @@ function sendSettings() {
   var s = settings();
   sendValues(settingsForWatch(s));
   sendWorld(s);
+  plugins.update(s, send);   // readings of other plugins chosen in the rows and pop-ups
   watchPhoneBattery();
   updateClouds();
 }
@@ -976,7 +985,7 @@ Pebble.addEventListener('showConfiguration', function () {
   });
   clay.meta.userData = { lists: clayLists, watch: require('./preview'), pics: require('./pics'),
     offs: tz.options.map(function (o) { return tz.zoneInfo(o.value, 1797944280000).off; }),   // at the preview's sample moment (T0 in tools/preview/preview.c)
-    backup: require('./backup'), snaps: presets.load().snaps, starts: presets.starts, names: presets.names, isApp: IS_APP };
+    backup: require('./backup'), plugins: plugins.forPage(), snaps: presets.load().snaps, starts: presets.starts, names: presets.names, isApp: IS_APP };
   if (IS_APP) send({ CFG_OPEN: 1 });   // keeps the watch app open: its auto-quit would close this page too
   Pebble.openURL(clay.generateUrl());
 });
@@ -1047,6 +1056,7 @@ function saveLive(response) {
   if (changed(/^CLOUDS$/)) updateClouds();
   if (showsPhoneBattery(after) && !showsPhoneBattery(before)) watchPhoneBattery();
   if (changed(/^(LOC|HOL)_/)) refreshAll(true);
+  if (changed(/^(CR\d\d|MAP_ITEM\d)$/)) plugins.update(after, send);   // a plugin reading picked or dropped
 }
 
 try {
