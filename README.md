@@ -5,7 +5,7 @@ A world map watchface for the Pebble Time 2, with day and night, the sun and moo
 The author likes the Casio world time watch. After getting a Pebble, they wanted a day and night map with more complications than the existing watchfaces had. The tides came from reading about a watch with a tide complication. This one uses the closest sea automatically. The look is heavily inspired by [Last Time](https://github.com/mgerb/last_time) by mgerb.
 
 <p>
-<img src="docs/demos/day.gif" width="200" alt="A whole day passing on the map: the night shadow, sun and moon move, the clock runs and the tides change">
+<img src="docs/demos/year.gif" width="200" alt="A year in one loop, one frame a day: the sun, night shadow and moon move, snow, sea ice and autumn colours come and go, and the face follows trips abroad, time zone changes and work hours">
 <img src="docs/demos/looks.gif" width="200" alt="Box colours, map looks and map sizes, and the pop-up compass">
 <img src="docs/screenshots/view-compass.png" width="200" alt="The full-screen compass">
 </p>
