@@ -124,26 +124,22 @@ The permission list is long because it includes every country's tide service. Yo
 
 ## How it's built
 
-[AGENTS.md](AGENTS.md) maps the code, [docs/design](docs/design/) has early drafts, and [CHANGELOG.md](CHANGELOG.md) has the history.
+The watch works out the sun's height for each pixel of the map (NOAA solar equations), sorts it into day, three bands of twilight and night, and draws text and icons straight into the frame buffer. The phone gets the weather, tides and the rest. The settings page draws its preview with the watch's own code.
 
-- `src/c/map.c` works out the sun's altitude for each pixel (NOAA solar equations) and sorts it into day, three twilight bands and night. It also draws your location, the sun and the moon.
-- `src/c/astro.c` works out the positions and phases of the sun and moon, plus sunrise and sunset.
-- `src/c/gfx.c` draws text and icons straight into the frame buffer. Text uses 4-level anti-aliased glyph atlases, because Pebble's custom fonts render in 1 bit.
-- `src/c/main.c` handles the layout, settings, views, battery estimate, compass and phone messages.
-- `src/pkjs/index.js` handles the weather plugin, location, tides, cloud cover and the Clay settings page.
-- `src/pkjs/tide_stations.js` lists the official tide stations (LINZ, NOAA, CHS, Marine Institute). `tools/gen_tide_stations.py` rebuilds it from those services.
-- `src/pkjs/tz.js` holds the world clock cities and their daylight saving rules.
-- `src/pkjs/wmm.js` holds the World Magnetic Model 2025, so the compass points to true north. See [Magnetic model updates](#magnetic-model-updates).
-- `tools/gen_assets.py` bakes `resources/data/*.bin` from Natural Earth, ERA5, the fonts and the icon PNGs. The baked files are in the repository, so it's only needed to change the map.
+- [docs/code-map.md](docs/code-map.md): what is in which file.
+- [docs/decisions.md](docs/decisions.md): why it's built this way.
+- [AGENTS.md](AGENTS.md): how to change it, for people and AI coding tools.
+- [CHANGELOG.md](CHANGELOG.md): the history. [docs/design](docs/design/) has early drafts.
 
 ### Build
 
-You need the Pebble SDK (`pip install pebble-tool` or `uv tool install pebble-tool`, then `pebble sdk install latest`).
+You need Node and the Pebble SDK (`pip install pebble-tool` or `uv tool install pebble-tool`, then `pebble sdk install latest`).
 
 ```
-pebble build                                   # the watchface: build/*.pbw
-sh app/build.sh                                # the companion app: build-app/build/build-app.pbw
-pebble install --emulator emery                # try it in the emulator (add --vnc with no display)
+npm install
+npm run build                      # the watchface: build/*.pbw, the app: build-app/build/build-app.pbw
+npm test                           # what the tests need is in AGENTS.md
+pebble install --emulator emery    # try it in the emulator (add --vnc with no display)
 ```
 
 ### Tide sources
@@ -168,8 +164,6 @@ The compass uses the World Magnetic Model 2025, which is valid until the end of 
 ## Made with Claude
 
 Vibe coded with Claude, Anthropic's AI model. Claude wrote the code and docs. The author said what they wanted, tested it on their watch and gave feedback.
-
-[AGENTS.md](AGENTS.md) explains the code to AI coding tools.
 
 ## Licence
 

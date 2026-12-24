@@ -1,94 +1,75 @@
 # Guide for developers and AI coding tools
 
-This file explains how Last Light is put together, so that a person or an AI coding assistant can make changes safely. Read it before you edit the code.
+Read this before you change anything. [docs/code-map.md](docs/code-map.md) says what is in which file, and [docs/decisions.md](docs/decisions.md) why it's like that.
 
-## What it is
+## Where it stands
 
-- A Pebble watchface for the **Pebble Time 2** only (platform `emery`: 200×228 pixels, 64 colours, touch screen).
-- The same C code also builds a **watch app** (Last Light App). The compile-time switch is `LL_APP` in `src/c/main.c`: 0 for the face, 1 for the app. `app/build.sh` sets it by adding `app/app_mode.h`, and swaps in `app/app_mode.js` so the phone code knows it's the app (it then also handles the app grid).
-- Pebble apps have two halves. The **C half** runs on the watch, and the **JavaScript half** (`src/pkjs/`) runs inside the Pebble app on the phone. They talk through AppMessage, using the keys listed in `package.json` under `pebble.messageKeys`.
-
-## Files
-
-| File | Runs on | What it does |
-|---|---|---|
-| `src/c/main.c` | watch | Settings, phone data, face layout, rows, full-screen views, compass, battery estimate, AppMessage inbox, button and touch handling |
-| `src/c/map.c`, `map.h` | watch | Day, night and twilight per pixel; map colours, snow, relief, clouds, city lights, sun, moon and location marker; flat and Robinson projections; the scaled big map |
-| `src/c/astro.c`, `astro.h` | watch | Sun and moon positions, sunrise and sunset, golden hour, and degree-based trig on Pebble's integer tables |
-| `src/c/gfx.c`, `gfx.h` | watch | Direct frame-buffer drawing: anti-aliased text from our own glyph atlases, icons, lines, fills, clipping |
-| `src/c/gen_layout.h` | watch | **Generated** by `tools/gen_assets.py`: map size and position, row and box geometry, table sizes. Don't edit by hand |
-| `src/pkjs/index.js` | phone | Location (snapped to a ~1 km grid), the weather plugin, tides (official services via `tide_stations.js`, else Open-Meteo Marine), hourly extras (sea, air pressure, rain, air quality), cloud cover, monthly WMM.COF check, settings handling, sending queue |
-| `src/pkjs/config.js` | phone | The settings themselves (Clay items, grouped in sections with ids) |
-| `src/pkjs/page.js` | phone (inside the settings page) | How the settings page looks and works: the list in screen order, dragging, watch preview, preset tabs, pictures, pickers, undo, hiding settings that don't apply. Reads and sets Clay's items, never stores anything itself |
-| `src/pkjs/backup.js` | phone (inside the settings page) | Makes and reads backup codes. Its table is what old codes mean, so it never changes: new settings travel by name |
-| `src/pkjs/pics.js` | phone (inside the settings page) | Small pictures of the full screens for the settings page's lists |
-| `src/pkjs/preview.js` | phone (inside the settings page) | Generated: `src/c` as WebAssembly, which draws the settings page's watch preview and pictures. Rebuild with `tools/preview/build.py` after changing `src/c` or `resources/data` |
-| `src/pkjs/presets.js` | phone | Four setting presets and the schedule that switches them (time of day, at work or home, near the coast). Presets live on the phone; the page always edits the active one |
-| `src/pkjs/app_mode.js` | phone | `false` here; the app build swaps in `true` |
-| `src/pkjs/tz.js` | phone | World clock cities and daylight-saving rules |
-| `src/pkjs/wmm.js` | phone | World Magnetic Model 2025, so the compass can show true north |
-| `tests/phone.js`, `tests/units.py`, `tests/heading.py` | your computer | Quick tests: the phone side with a made-up phone, live settings and backup codes (`node tests/phone.js`), and the watch's unit conversions against exact arithmetic (`python3 tests/units.py`), and the steadied compass heading (`python3 tests/heading.py`). Run them after changing `src/pkjs`, or a conversion or the compass in `main.c` |
-| `tools/gen_assets.py` | your computer | Bakes `resources/data/*.bin` and `gen_layout.h` from map data, fonts and icon PNGs |
-| `tools/gen_icons3d.py` | your computer | Bakes the 3D icon style (`resources/data/icons3d.bin`, `src/c/gen_icons3d.h`): each shaded icon lit from 16 directions. The watch reads them from flash as it draws |
-| `tools/gen_sky.py`, `tools/gen_tzmap.py`, `tools/gen_tide_stations.py` | your computer | Bake the sky map's stars, the time zone borders and the list of tide stations |
-| `resources/data/*.bin` | watch | Baked fonts, icons, maps (flat `_eq`, Robinson `_rb`), colour table and cities |
-| `app/` | build | Companion app manifest (own UUID, plus ReadApps and LaunchApps for the app grid), `app_mode.h`, `app_mode.js`, menu icon and `build.sh` |
-| `docs/design/` | none | Design drafts and the original spec, kept for history |
-
-## How data flows
-
-1. The watch starts and sends `HELLO`. The phone replies with location, settings, weather, tides, world clocks and declination.
-2. The phone sends messages one at a time through a queue in `index.js` (`queue`, `sending`). Keep that, because Pebble drops overlapping sends.
-3. `main.c` handles everything in its inbox handler. The `SET(KEY, field)` and `SETM(KEY, field)` macros copy a setting into `s_set` (`SETM` also redraws the map).
-4. Settings and the latest data are saved on the watch with `persist_write_data`, so the face works without the phone.
-
-## Recipes
-
-**Add a setting**
-
-1. Add the key to the **end** of `pebble.messageKeys` in **both** `package.json` and `app/package.json`. Keys are numbered by their place in the list, so a key added in the middle renumbers the ones after it.
-2. Add the control to `src/pkjs/config.js`. Select values are strings.
-3. Add a field to the **end** of `Settings` in `main.c`, below the "append new settings here" comment. Then update `SETTINGS_LEN` to end at the new last field. Older saved settings are a prefix of the struct, so they still load.
-4. Give it a default in `DEFAULT_SETTINGS`, clamp it in `sanitise_settings()`, and read it in the inbox handler with `SET` or `SETM`.
-5. If an old setting is replaced, migrate it in both `migrateSettings()` in `index.js` and the load code in `main.c`. See `tl1`/`tl2` becoming `tla`/`tlb` for an example.
-
-**Settings page.** `page.js` lays the page out as one list in screen order (`drawList`): cards for the map, the time and rows 1 to 4, then groups for what affects the whole face. The list is what sets `POS_MAP`, `POS_TIME` and the row keys, and the watch leaves out empty rows, so there is no separate order to choose. A row's own items live in the `CR` keys. A new item in `config.js` shows up by itself, in the card or group its section maps to; new row items appear in the item picker, under a heading if they are added to `ITEM_GROUPS`. Selects with a few short choices become buttons, the rest stay Clay controls. Sliders become less/more buttons, because Clay's slider changed when a finger scrolled past it. `PAGE_MINI` is an old switch that is no longer shown; the key stays so that old settings and backup codes still read. In the real Pebble app Clay's style sheet comes after `page.js`'s, so test new styles both ways. In `page.js`, add it to `SHOW` if it only matters with another setting, or to `PICTURES` for picture choices. The preview runs the watch's C code (`preview.js`): run `python3 tools/preview/build.py` after any change to `src/c` or `resources/data`, and `--check` before a release. `stack` and `rowState` in `page.js` still copy the row rules of `compute_layout()` and `row_shown()` for the list and the places to tap. Plugin readings (ids 200-244) come from `plugins.js` in `clay.meta.userData.plugins`; their ids differ between phones, so backup codes also carry their names. All settings must survive a save untouched: never rename a `messageKey` or an option `value`.
-
-**Live settings.** In newer Pebble apps `window.Pebble.sendMessage` exists in the settings page and `configmessage` in `index.js`, so `page.js` sends every change as it's made and `index.js` passes on only the values the watch hasn't confirmed (`watchHas`). Everything must also work without them: then Save hands the page over through `webviewclosed`. Don't set `configPage` in `package.json`: it would replace this page for everyone. Undo keeps whole setups (`steps` in `page.js`), so a new setting needs nothing extra.
-
-**Watchface memory.** The face has only a few KB of heap to spare (check with `pebble logs`, then install another app: the exit line shows "Heap Usage"). When it runs out, AppMessage can't allocate its inbox and every message from the phone is dropped, so settings stop reaching the watch with no other sign. Put big app-only features behind `#if LL_APP` and test an update from the store version, which shows this at once.
-
-**Add a row type**: add a `ROW_*` value in `main.c`, draw it in the row drawing switch, and add it to `ROWS` in `config.js`.
-
-**Add a full-screen view**: add an `A_*` value in `main.c` (before `A_N`), draw it in the view code, add it to `ACTIONS` in `config.js`. The app reaches views the same way as the face (flick, taps, swipes). Back closes a view; Up, Down and Select only do something on the world time and timer screens.
-
-**Change the map, fonts or icons**: edit `tools/gen_assets.py` or the PNGs in `resources/icons/`, then run the tool. It needs Natural Earth 50 m land, Natural Earth 10 m geography regions, and ERA5 climatology and elevation arrays. See the docstring at the top of the tool. Commit the new `.bin` files and `gen_layout.h`. If you change an icon PNG that has a 3D version, also run `python3 tools/gen_icons3d.py`.
-
-## Rules and traps
-
-- **No FPU.** Doubles are emulated in software. The map does its per-pixel work in fixed point (Q16 and degrees ×10⁴) and only every few minutes. Keep per-frame work to integer maths.
-- **Memory is tight.** Large buffers are static, and nothing should `malloc` per frame. Each persisted struct must fit in `PERSIST_DATA_MAX_LENGTH` (256 bytes). `_Static_assert`s check this.
-- **Colours** are Pebble 8-bit `0b11RRGGBB`. The frame buffer is one byte per pixel. Use `gfx_*`, and draw only between `gfx_begin()` and `gfx_end()`.
-- **Text** uses our own 2-bit glyph atlases, because Pebble renders custom fonts in 1 bit. Pen x positions are in quarter pixels.
-- **Keep the UUIDs.** The face is `6a1f3c2e-…` and the app is `9416b341-…`. Changing either makes the store and watches treat it as a different program.
-- **Raise the version** in `package.json` and `app/package.json` for every release. The appstore refuses a version it already has.
-- **Privacy.** Always pass location through `snapToGrid()` before a web request. Don't add analytics.
-- **Time** is 32-bit `time_t` on the watch, so it has the 2038 limit.
-- **Touch.** Watchfaces get no touch events on current firmware. `apply_inputs()` asks for touch whenever `touch_service_is_enabled()` is true, so the face's tap and swipe settings will work if firmware ever allows it. Until then the face uses `accel_tap_service` (a wrist flick).
-- **Test builds.** Put forced settings in `src/c/test_override.h` (git ignores it). Delete it and run `rm -rf build` before a release build, because waf caches.
+- Last Light is a watchface for the **Pebble Time 2** (platform `emery`: 200×228 pixels, 64 colours, touch), and an app from the same source. Both are in the Pebble store, at version 0.8.19.
+- After 0.8.19 the code was reorganised, with the same features and a few fixes. That's on `main` but in no release yet: see "Not released yet" in [CHANGELOG.md](CHANGELOG.md).
+- Next: try that version on a real watch, then release it. The tests can't check the compass, touch, buzzes, sound, light, or the settings page inside the real Pebble app.
+- Waiting for others: touch for watchfaces in PebbleOS. The face's taps and swipes are ready for it.
 
 ## Build and test
 
 ```
 uv tool install pebble-tool        # or: pip install pebble-tool
 pebble sdk install latest
-pebble build                       # watchface: build/*.pbw
-sh app/build.sh                    # app: build-app/build/build-app.pbw
-pebble install --emulator emery    # add --vnc on a machine with no display
-pebble screenshot shot.png
+npm install
+
+npm run build                      # both: build/*.pbw and build-app/build/build-app.pbw
+npm test                           # all the tests, about a minute
+npm run preview                    # after any change in src/c or resources/data
+pebble install --emulator emery    # add --vnc on a machine without a display
 ```
 
-The emery emulator has no compass, so the compass view shows "--" there.
+`npm run preview` needs `pip install ziglang`, and the tests of the settings page need `npm install --no-save playwright`. GitHub runs the tests and both builds on every push.
+
+| Tests | What they check |
+|---|---|
+| `python3 tests/watch/run.py` | The watch program: about 1,900 screens against `expected.txt`, and calculations. Changed screens are saved in `build/watch-tests`. `--accept` once they're right, `--against FOLDER` to see them beside another copy of the source |
+| `node tests/phone/run.js` | The phone script with a made-up phone, watch and internet: what it sends, asks for and stores. `--accept` too |
+| `node tests/page/run.js` | The settings page in a browser. With `--against FOLDER` it also compares pictures of the whole page with another copy |
+
+Look at a changed picture before you accept it. A bug fix needs a test that failed before it.
+
+## Rules
+
+- **Never break an update.** People have settings and data saved by every version since 0.5.1. Don't rename a message key, a resource, a `localStorage` name or an option's value, don't reorder `messageKeys`, don't give a storage number another use, and don't change the table in `backup.js`. New ones go at the end.
+- **Keep the UUIDs** in `package.json` and `app/app.json`. With another one, the store and the watches see another program.
+- **Privacy.** Only the rounded place goes into a web request, and a request with several points starts from the middle of the cell. No analytics. Every website is in the README's table and in `usesPermissions`.
+- **Memory on the watch.** Keep at least 6 KB free after the build ("Free RAM available"). When it runs out, settings stop reaching the watch and nothing says so. Put what only the app needs behind `#if LL_APP`. A saved struct has room for 256 bytes at most.
+- **Speed on the watch.** Decimals are slow: whole numbers for anything done per pixel.
+- **Names.** Whole words. C has `snake_case`, `UPPER_CASE` for constants, `g_` for what files share and `s_` for what one keeps. JavaScript has `camelCase` and Python follows PEP 8. A name says its unit when it isn't the obvious one: `_x10` is ten times the value, `_e4` ten thousand times, `_q` quarter pixels.
+- **Comments** say why. What the code does should show from the code.
+- **JavaScript in `src/pkjs` is ES5** (`var`, no arrow functions), because older phones run it. The files that go into the settings page have more limits: see the top of `page.js`.
+- **Generated files** aren't edited by hand. The code map says what makes them.
+- **What people see** is also in the README: its text and pictures change together with the feature.
+
+## Recipes
+
+**Add a setting**
+
+1. Add its key at the **end** of `pebble.messageKeys` in `package.json`.
+2. Add the control to `src/pkjs/config.js`. A select's values are strings.
+3. Add a field at the **end** of `Settings` in `src/c/settings.h`, name it in `SETTINGS_LENGTH`, and give it a default and a line in `RULES` in `settings.c`. Older saved settings are shorter, so the new field keeps its default.
+4. The page shows it by itself, at the end of the part of the page that its section in `config.js` belongs to. To place it, add it to a list in `page_sections.js` or `page_cards.js`; if it only matters with another setting, add a line to `IS_USED`.
+5. Presets, undo, backup codes and sending need nothing.
+
+**Add an item** (a single reading for your own rows, the date row and the pop-ups): a number in `settings.h`, its content in `items.c`, and a line in `ITEM_OPTIONS` in `config.js` and in `GROUPS` in `page_sheets.js`.
+
+**Add a row**: a `ROW_` number in `settings.h`, its drawing in `rows.c`, and lines in `ROW_OPTIONS` in `config.js` and `ROW_NAMES` in `page_controls.js`.
+
+**Add a full screen**: a `VIEW_` number in `settings.h`, a `view_*.c` file, a line where `views.c` draws them and in its `ROTATION`, one in `VIEW_OPTIONS` in `config.js`, and a picture in `pics.js` with its name in `page_sheets.js`.
+
+**Change the order of rows on the face**: `face.c` decides it, and `page_face.js` follows the same rules for the list and the places to tap.
+
+**Release a version**
+
+1. Raise the version in `package.json`. The store refuses one it already has.
+2. Give the notes in CHANGELOG.md their version and date.
+3. `npm test`, `rm -rf build build-app`, `npm run build`.
+4. In the emulator, install the store's version from `download/`, change some settings, install the new one over it, and check that they're still there.
+5. After the upload to the store, copy the new files over the ones in `download/` and press Run workflow on "Make a release".
 
 ## Test touch without a person
 
@@ -111,6 +92,4 @@ pebble screenshot --emulator emery --vnc --no-open shot.png
 - `touch_service_subscribe` with an `APP_LOG` of `type`, `x` and `y` is the quickest check that touches arrive (`pebble logs --emulator emery --vnc`).
 - Use the app build, because the face doesn't get touch. On default settings a swipe up opens the calendar, a tap on the time opens the app grid and a swipe right opens health.
 
-## Custom rows and map items
-
-Custom rows, the date row, map pop-ups and the battery row draw from one item catalogue (`IT_*` in `main.c`, `ITEMS` in `config.js`; keep the numbers in step). `item_get` fills an item, `draw_items` lays out up to four in a row and drops what doesn't fit. To add an item: add an `IT_*` value before `IT_N`, a case in `item_get`, and an entry in `ITEMS`.
+The emulator has no compass, so the heading shows as "--".

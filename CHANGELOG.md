@@ -13,6 +13,9 @@ Fixes:
 - Privacy: where the tides come from Open-Meteo (places with no official tide station near), the request held 17 points around you, each rounded by itself. Together they could narrow your position down to far less than the 1 km promised. The points now go around the centre of your 1 km cell, so everyone in the cell sends the same request.
 - The phone battery stayed empty when the date row was the only place that showed it.
 - For a place south of the flat map, such as a station deep in Antarctica, the arrow stood at the top edge and pointed north.
+- Settings page: the small pictures of the rows were lit by the sun of whichever map was drawn last.
+
+The code is reorganised: many small files with one job each, full names, and tests that compare every screen. The watchface has 12 KB more free memory. Nothing else should look or work differently.
 
 ## v0.8.19 (24 December 2026)
 
