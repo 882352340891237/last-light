@@ -9,7 +9,7 @@ watch {"CASIO":[25,49,67,65,73,0,67,97,105,114,111,0,0,0,0,0,0,0,188,11,52,... 6
 watch {"PHONE_BAT":-1,"PHONE_LEFT":-1}
 watch {"ELEV":35,"ELEV_GAIN":0}
 watch {"LAT":515074,"LON":-1278,"DECL":13}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505,51.645,51.605,51.505,51.405,51.365,51.405,51.505,51.605,51.785,51.705,51.505,51.305,51.225,51.305,51.505,51.705&longitude=-0.120,-0.129,0.032,0.104,0.032,-0.128,-0.289,-0.345,-0.290,-0.121,0.186,0.329,0.184,-0.128,-0.440,-0.570,-0.444&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505,51.645,51.604,51.505,51.406,51.365,51.406,51.505,51.604,51.785,51.703,51.505,51.307,51.225,51.307,51.505,51.703&longitude=-0.120,-0.120,0.039,0.104,0.039,-0.120,-0.280,-0.345,-0.280,-0.120,0.198,0.329,0.198,-0.120,-0.439,-0.570,-0.439&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=51.505&longitude=-0.120&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505&longitude=-0.120&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=51.505&longitude=-0.120&current=us_aqi
@@ -23,7 +23,7 @@ watch {"ELEV":35,"ELEV_GAIN":0} (6 times)
 watch {"LAT":515074,"LON":-1278,"DECL":13}
 watch {"TIDE_TIMES":[90,244,69,107,18,75,70,107,202,161,70,107,130,248,70,107,58... 112 numbers, b233fcc870],"TIDE_KINDS":178956970,"TIDE_CM":[86,255,170,0,87,255,168,0,89,255,165,0,93,255,162,0,97,255,... 56 numbers, 4fdabaaf47],"TIDE_BRG":100,"TIDE_KM10":269}
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 0aa531
-GET https://marine-api.open-meteo.com/v1/marine?latitude=51.385&longitude=-0.128&current=sea_surface_temperature,wave_height&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=51.385&longitude=-0.112&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 6acda5
 watch {"ELEV":35,"ELEV_GAIN":0}
 watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,... same as before, 98f045
@@ -31,7 +31,7 @@ watch {"ELEV":75,"ELEV_GAIN":40} (6 times)
 watch {"LAT":515174,"LON":-1078,"DECL":13}
 watch {"TIDE_TIMES":[90,244,69,107,18,75,70,107,202,161,70,107,130,248,70,107,58... 112 numbers, b233fcc870],"TIDE_KINDS":178956970,"TIDE_CM":[86,255,170,0,87,255,168,0,89,255,165,0,93,255,162,0,97,255,... 56 numbers, 4fdabaaf47],"TIDE_BRG":103,"TIDE_KM10":258}
 GET https://api.open-meteo.com/v1/forecast?latitude=51.515&longitude=-0.112&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 224eaa
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3a9de0
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=51.515&longitude=-0.112&current=us_aqi
 watch {"ELEV":75,"ELEV_GAIN":40}
 watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,"PTREND10":-18,"HUM":81,"DEW10":34,"AQI":37,"RAIN_AT":1799753400,"RAIN_END":1799754300}
@@ -39,7 +39,7 @@ watch {"ELEV":75,"ELEV_GAIN":40} (6 times)
 watch {"LAT":515174,"LON":-1078,"DECL":13}
 watch {"TIDE_TIMES":[90,244,69,107,18,75,70,107,20... same as before, 6940dc
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 55feec
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 224eaa
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3a9de0
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 1e1846
 watch {"ELEV":75,"ELEV_GAIN":40}
 watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,"PTREND10":-18,"HUM":81,"DEW10":34,"AQI":37,"RAIN_AT":0,"RAIN_END":0}
@@ -47,7 +47,7 @@ watch {"ELEV":75,"ELEV_GAIN":40} (6 times)
 watch {"LAT":515174,"LON":-1078,"DECL":13}
 watch {"TIDE_TIMES":[90,244,69,107,18,75,70,107,20... same as before, 6940dc
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 55feec
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 224eaa
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3a9de0
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 1e1846
 watch {"ELEV":75,"ELEV_GAIN":40}
 watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,... same as before, 87dd89
@@ -55,7 +55,7 @@ watch {"ELEV":75,"ELEV_GAIN":40} (6 times)
 watch {"LAT":515174,"LON":-1078,"DECL":13}
 watch {"TIDE_TIMES":[90,244,69,107,18,75,70,107,20... same as before, 6940dc
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 55feec
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 224eaa
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3a9de0
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 1e1846
 watch {"ELEV":75,"ELEV_GAIN":40}
 watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,... same as before, 87dd89
@@ -63,7 +63,7 @@ watch {"ELEV":75,"ELEV_GAIN":40} (6 times)
 watch {"LAT":515174,"LON":-1078,"DECL":13}
 watch {"TIDE_TIMES":[90,244,69,107,18,75,70,107,20... same as before, 6940dc
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 55feec
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 224eaa
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3a9de0
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 1e1846
 watch {"ELEV":75,"ELEV_GAIN":40}
 watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,... same as before, 87dd89
@@ -81,7 +81,7 @@ watch {"ELEV":75,"ELEV_GAIN":40} (6 times)
 watch {"LAT":515174,"LON":-1078,"DECL":13}
 watch {"TIDE_TIMES":[18,75,70,107,202,161,70,107,130,248,70,107,58,79,71,107,136... 112 numbers, 491061e48a],"TIDE_KINDS":89478485,"TIDE_CM":[170,0,87,255,168,0,89,255,165,0,93,255,162,0,97,255,157,0,1... 56 numbers, ca4dd4f947],"TIDE_BRG":103,"TIDE_KM10":258}
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 55feec
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 224eaa
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3a9de0
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 1e1846
 watch {"ELEV":75,"ELEV_GAIN":40}
 says [last-light] extras, air: network
@@ -92,7 +92,7 @@ watch {"ELEV":75,"ELEV_GAIN":40} (6 times)
 watch {"LAT":515174,"LON":-1078,"DECL":13}
 watch {"TIDE_TIMES":[18,75,70,107,202,161,70,107,1... same as before, 5e5dcd
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 55feec
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 224eaa
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3a9de0
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 1e1846
 watch {"ELEV":75,"ELEV_GAIN":40}
 says [last-light] extras, air: network
@@ -103,7 +103,7 @@ watch {"ELEV":75,"ELEV_GAIN":40} (6 times)
 watch {"LAT":515174,"LON":-1078,"DECL":13}
 watch {"TIDE_TIMES":[18,75,70,107,202,161,70,107,1... same as before, 5e5dcd
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 55feec
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 224eaa
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3a9de0
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 1e1846
 watch {"ELEV":75,"ELEV_GAIN":40}
 says [last-light] extras, air: network
@@ -113,7 +113,7 @@ watch {"ELEV":75,"ELEV_GAIN":40} (6 times)
 watch {"LAT":515174,"LON":-1078,"DECL":13}
 watch {"TIDE_TIMES":[18,75,70,107,202,161,70,107,1... same as before, 5e5dcd
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 55feec
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 224eaa
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3a9de0
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 1e1846
 watch {"ELEV":75,"ELEV_GAIN":40}
 says [last-light] extras, air: network
@@ -123,7 +123,7 @@ watch {"ELEV":75,"ELEV_GAIN":40} (6 times)
 watch {"LAT":515174,"LON":-1078,"DECL":13}
 watch {"TIDE_TIMES":[18,75,70,107,202,161,70,107,1... same as before, 5e5dcd
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 55feec
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 224eaa
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3a9de0
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 1e1846
 watch {"ELEV":75,"ELEV_GAIN":40}
 says [last-light] extras, air: network
@@ -133,7 +133,7 @@ watch {"ELEV":75,"ELEV_GAIN":40} (6 times)
 watch {"LAT":515174,"LON":-1078,"DECL":13}
 watch {"TIDE_TIMES":[18,75,70,107,202,161,70,107,1... same as before, 5e5dcd
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 55feec
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 224eaa
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3a9de0
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 1e1846
 watch {"ELEV":75,"ELEV_GAIN":40}
 says [last-light] extras, air: network
@@ -143,7 +143,7 @@ watch {"ELEV":75,"ELEV_GAIN":40} (6 times)
 watch {"LAT":515174,"LON":-1078,"DECL":13}
 watch {"TIDE_TIMES":[202,161,70,107,130,248,70,107,58,79,71,107,136,166,71,107,1... 112 numbers, 349d7568b5],"TIDE_KINDS":178956970,"TIDE_CM":[87,255,168,0,89,255,165,0,93,255,162,0,97,255,157,0,102,255... 56 numbers, d175ef8c79],"TIDE_BRG":103,"TIDE_KM10":258}
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 55feec
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 224eaa
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3a9de0
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 1e1846
 watch {"ELEV":75,"ELEV_GAIN":40}
 says [last-light] extras, air: network
@@ -153,7 +153,7 @@ watch {"ELEV":75,"ELEV_GAIN":40} (6 times)
 watch {"LAT":515174,"LON":-1078,"DECL":13}
 watch {"TIDE_TIMES":[202,161,70,107,130,248,70,107... same as before, 4ad7e2
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 55feec
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 224eaa
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3a9de0
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 1e1846
 watch {"ELEV":75,"ELEV_GAIN":40}
 says [last-light] extras, air: network
@@ -164,7 +164,7 @@ watch {"ELEV":75,"ELEV_GAIN":0} (4 times)
 watch {"LAT":515174,"LON":-1078,"DECL":13}
 watch {"TIDE_TIMES":[202,161,70,107,130,248,70,107... same as before, 4ad7e2
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 55feec
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 224eaa
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3a9de0
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 1e1846
 watch {"HOLS":[81,41,53,1,143,119,53,1,3,27,1,1,78... same as before, 0904af
 watch {"ELEV":75,"ELEV_GAIN":0}
@@ -175,7 +175,7 @@ watch {"ELEV":75,"ELEV_GAIN":0} (6 times)
 watch {"LAT":515174,"LON":-1078,"DECL":13}
 watch {"TIDE_TIMES":[202,161,70,107,130,248,70,107... same as before, 4ad7e2
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 55feec
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 224eaa
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3a9de0
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 1e1846
 watch {"ELEV":75,"ELEV_GAIN":0}
 says [last-light] extras, air: network
@@ -185,7 +185,7 @@ watch {"ELEV":75,"ELEV_GAIN":0} (6 times)
 watch {"LAT":515174,"LON":-1078,"DECL":13}
 watch {"TIDE_TIMES":[202,161,70,107,130,248,70,107... same as before, 4ad7e2
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 55feec
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 224eaa
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3a9de0
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 1e1846
 watch {"ELEV":75,"ELEV_GAIN":0}
 says [last-light] extras, air: network
@@ -195,7 +195,7 @@ watch {"ELEV":75,"ELEV_GAIN":0} (6 times)
 watch {"LAT":515174,"LON":-1078,"DECL":13}
 watch {"TIDE_TIMES":[202,161,70,107,130,248,70,107... same as before, 4ad7e2
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 55feec
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 224eaa
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3a9de0
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 1e1846
 watch {"ELEV":75,"ELEV_GAIN":0}
 says [last-light] extras, air: network
@@ -205,7 +205,7 @@ watch {"ELEV":75,"ELEV_GAIN":0} (6 times)
 watch {"LAT":515174,"LON":-1078,"DECL":13}
 watch {"TIDE_TIMES":[130,248,70,107,58,79,71,107,136,166,71,107,170,252,71,107,1... 112 numbers, 63f9954669],"TIDE_KINDS":89478485,"TIDE_CM":[168,0,89,255,165,0,93,255,162,0,97,255,157,0,102,255,152,0,... 56 numbers, 0c80ef7d3c],"TIDE_BRG":103,"TIDE_KM10":258}
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 55feec
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 224eaa
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3a9de0
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 1e1846
 watch {"ELEV":75,"ELEV_GAIN":0}
 says [last-light] extras, air: network
@@ -215,7 +215,7 @@ watch {"ELEV":75,"ELEV_GAIN":0} (6 times)
 watch {"LAT":515174,"LON":-1078,"DECL":13}
 watch {"TIDE_TIMES":[130,248,70,107,58,79,71,107,1... same as before, acbe7b
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 55feec
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 224eaa
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3a9de0
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 1e1846
 watch {"ELEV":75,"ELEV_GAIN":0}
 says [last-light] extras, air: network
@@ -225,7 +225,7 @@ watch {"ELEV":75,"ELEV_GAIN":0} (6 times)
 watch {"LAT":515174,"LON":-1078,"DECL":13}
 watch {"TIDE_TIMES":[130,248,70,107,58,79,71,107,1... same as before, acbe7b
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 55feec
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 224eaa
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3a9de0
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 1e1846
 watch {"ELEV":75,"ELEV_GAIN":0}
 says [last-light] extras, air: network
@@ -235,7 +235,7 @@ watch {"ELEV":75,"ELEV_GAIN":0} (6 times)
 watch {"LAT":515174,"LON":-1078,"DECL":13}
 watch {"TIDE_TIMES":[130,248,70,107,58,79,71,107,1... same as before, acbe7b
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 55feec
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 224eaa
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3a9de0
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 1e1846
 watch {"ELEV":75,"ELEV_GAIN":0}
 says [last-light] extras, air: network
@@ -245,7 +245,7 @@ watch {"ELEV":75,"ELEV_GAIN":0} (6 times)
 watch {"LAT":515174,"LON":-1078,"DECL":13}
 watch {"TIDE_TIMES":[130,248,70,107,58,79,71,107,1... same as before, acbe7b
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 55feec
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 224eaa
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3a9de0
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 1e1846
 watch {"ELEV":75,"ELEV_GAIN":0}
 says [last-light] extras, air: network
@@ -255,7 +255,7 @@ watch {"ELEV":75,"ELEV_GAIN":0} (6 times)
 watch {"LAT":515174,"LON":-1078,"DECL":13}
 watch {"TIDE_TIMES":[130,248,70,107,58,79,71,107,1... same as before, acbe7b
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 55feec
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 224eaa
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3a9de0
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 1e1846
 watch {"ELEV":75,"ELEV_GAIN":0}
 watch {"CUSTOM":[1,5,7,6,9,10,11,12,13,17,14,0,18,... same as before, ff0486
@@ -269,9 +269,9 @@ says [last-light] extras, aqi: network
 watch {"PLUGS":[0]}
 watch {"ELEV":75,"ELEV_GAIN":0} (6 times)
 watch {"LAT":515174,"LON":-1078,"DECL":13}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=51.515,51.655,51.615,51.515,51.415,51.375,51.415,51.515,51.615,51.795,51.715,51.515,51.315,51.235,51.315,51.515,51.715&longitude=-0.112,-0.105,0.056,0.112,0.056,-0.104,-0.265,-0.337,-0.266,-0.113,0.210,0.337,0.208,-0.112,-0.432,-0.562,-0.420&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=51.515,51.655,51.614,51.515,51.416,51.375,51.416,51.515,51.614,51.795,51.713,51.515,51.317,51.235,51.317,51.515,51.713&longitude=-0.112,-0.112,0.047,0.112,0.047,-0.112,-0.272,-0.337,-0.272,-0.112,0.206,0.337,0.206,-0.112,-0.431,-0.562,-0.431&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 55feec
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 224eaa
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3a9de0
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 1e1846
 watch {"ELEV":75,"ELEV_GAIN":0}
 says [last-light] Open-Meteo tides: network
@@ -281,9 +281,9 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"ELEV":75,"ELEV_GAIN":0} (6 times)
 watch {"LAT":515174,"LON":-1078,"DECL":13}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 0ae9ab
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 8b46af
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 55feec
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 224eaa
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3a9de0
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 1e1846
 watch {"ELEV":75,"ELEV_GAIN":0}
 says [last-light] Open-Meteo tides: network
@@ -292,7 +292,7 @@ says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"LAT":520074,"LON":3722,"DECL":14}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=52.005,52.145,52.105,52.005,51.905,51.865,51.905,52.005,52.105,52.285,52.205,52.005,51.805,51.725,51.805,52.005,52.205&longitude=0.374,0.367,0.529,0.601,0.535,0.372,0.211,0.146,0.204,0.368,0.694,0.828,0.687,0.379,0.057,-0.081,0.057&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=52.005,52.145,52.104,52.005,51.906,51.865,51.906,52.005,52.104,52.285,52.203,52.005,51.807,51.725,51.807,52.005,52.203&longitude=0.374,0.374,0.534,0.601,0.534,0.374,0.213,0.146,0.213,0.374,0.695,0.828,0.695,0.374,0.052,-0.081,0.052&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=52.005&longitude=0.374&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=52.005&longitude=0.374&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=52.005&longitude=0.374&current=us_aqi
@@ -303,7 +303,7 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"SEA_T10":-32768,"WAVE_CM":-32768,"PRESS10":-32768,"PTREND10":-32768,"HUM":-1,"DEW10":-32768,"AQI":-1,"RAIN_AT":-1,"RAIN_END":0}
 watch {"LAT":520074,"LON":3722,"DECL":14}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, e4c5f6
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 85874e
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 777c6a
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 24ba3c
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, e93018
@@ -313,7 +313,7 @@ says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"LAT":520074,"LON":3722,"DECL":14}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, e4c5f6
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 85874e
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 777c6a
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 24ba3c
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, e93018
@@ -596,7 +596,7 @@ GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 9cef1e
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 8e5d4f
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] tides: no failed (network), using Open-Meteo
-GET https://marine-api.open-meteo.com/v1/marine?latitude=59.915,60.055,60.015,59.915,59.825,59.775,59.825,59.915,60.015,60.195,60.115,59.915,59.725,59.635,59.725,59.915,60.115&longitude=10.762,10.768,10.975,11.042,10.962,10.777,10.564,10.483,10.575,10.773,11.159,11.321,11.168,10.772,10.374,10.204,10.376&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=59.915,60.055,60.014,59.915,59.816,59.775,59.816,59.915,60.014,60.195,60.113,59.915,59.717,59.635,59.717,59.915,60.113&longitude=10.762,10.762,10.960,11.042,10.960,10.762,10.565,10.483,10.565,10.762,11.157,11.321,11.157,10.762,10.368,10.204,10.368&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
@@ -610,7 +610,7 @@ GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 9cef1e
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 8e5d4f
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] tides: no failed (network), using Open-Meteo
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 340449
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2eca70
 says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
@@ -622,7 +622,7 @@ GET https://api.open-meteo.com/v1/forecast?latitude=60.405&longitude=11.258&curr
 GET https://marine-api.open-meteo.com/v1/marine?latitude=60.405&longitude=11.258&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=60.405&longitude=11.258&current=us_aqi
 says [last-light] tides: no failed (network), using Open-Meteo
-GET https://marine-api.open-meteo.com/v1/marine?latitude=60.405,60.555,60.505,60.405,60.315,60.265,60.315,60.405,60.505,60.695,60.605,60.405,60.215,60.125,60.215,60.405,60.605&longitude=11.258,11.249,11.455,11.542,11.460,11.260,11.056,10.975,11.049,11.257,11.643,11.825,11.656,11.253,10.851,10.691,10.849&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=60.405,60.545,60.504,60.405,60.306,60.265,60.306,60.405,60.504,60.685,60.603,60.405,60.207,60.125,60.207,60.405,60.603&longitude=11.258,11.258,11.459,11.542,11.459,11.258,11.058,10.975,11.058,11.258,11.659,11.825,11.659,11.258,10.857,10.691,10.857&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
@@ -635,7 +635,7 @@ GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 9250fb
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7d975e
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, e0ea83
 says [last-light] tides: no failed (network), using Open-Meteo
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, f31630
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 4ff4b1
 says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
@@ -647,7 +647,7 @@ GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 9250fb
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7d975e
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, e0ea83
 says [last-light] tides: no failed (network), using Open-Meteo
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, f31630
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 4ff4b1
 says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
@@ -927,7 +927,7 @@ GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 830a1c
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 086872
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] tides: noaa failed (network), using Open-Meteo
-GET https://marine-api.open-meteo.com/v1/marine?latitude=42.365,42.505,42.465,42.365,42.265,42.225,42.265,42.365,42.465,42.645,42.565,42.365,42.165,42.085,42.165,42.365,42.565&longitude=-71.028,-71.030,-70.897,-70.839,-70.893,-71.026,-71.164,-71.218,-71.168,-71.028,-70.760,-70.649,-70.768,-71.024,-71.294,-71.407,-71.303&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=42.365,42.505,42.464,42.365,42.266,42.225,42.266,42.365,42.464,42.645,42.563,42.365,42.167,42.085,42.167,42.365,42.563&longitude=-71.028,-71.028,-70.894,-70.839,-70.894,-71.028,-71.162,-71.218,-71.162,-71.028,-70.760,-70.649,-70.760,-71.028,-71.296,-71.407,-71.296&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
@@ -941,7 +941,7 @@ GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 830a1c
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 086872
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] tides: noaa failed (network), using Open-Meteo
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, b44533
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, d3ce0b
 says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
@@ -953,7 +953,7 @@ GET https://api.open-meteo.com/v1/forecast?latitude=42.855&longitude=-70.551&cur
 GET https://marine-api.open-meteo.com/v1/marine?latitude=42.855&longitude=-70.551&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=42.855&longitude=-70.551&current=us_aqi
 says [last-light] tides: noaa failed (network), using Open-Meteo
-GET https://marine-api.open-meteo.com/v1/marine?latitude=42.855,42.995,42.955,42.855,42.755,42.715,42.755,42.855,42.955,43.135,43.055,42.855,42.655,42.575,42.655,42.855,43.055&longitude=-70.551,-70.548,-70.414,-70.360,-70.412,-70.555,-70.684,-70.742,-70.687,-70.545,-70.276,-70.169,-70.277,-70.554,-70.821,-70.933,-70.823&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=42.855,42.995,42.954,42.855,42.756,42.715,42.756,42.855,42.954,43.135,43.053,42.855,42.657,42.575,42.657,42.855,43.053&longitude=-70.551,-70.551,-70.416,-70.360,-70.416,-70.551,-70.686,-70.742,-70.686,-70.551,-70.281,-70.169,-70.281,-70.551,-70.821,-70.933,-70.821&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
@@ -966,7 +966,7 @@ GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 5f5a19
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 613361
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 179455
 says [last-light] tides: noaa failed (network), using Open-Meteo
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, c944fe
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, b840aa
 says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
@@ -978,7 +978,7 @@ GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 5f5a19
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 613361
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 179455
 says [last-light] tides: noaa failed (network), using Open-Meteo
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, c944fe
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, b840aa
 says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
@@ -1258,7 +1258,7 @@ GET https://marine-api.open-meteo.com/v1/marine?la... same as before, a9fb22
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, dcce5a
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] tides: chs failed (network), using Open-Meteo
-GET https://marine-api.open-meteo.com/v1/marine?latitude=44.665,44.805,44.755,44.665,44.565,44.515,44.565,44.665,44.755,44.945,44.855,44.665,44.465,44.375,44.465,44.665,44.855&longitude=-63.546,-63.545,-63.406,-63.349,-63.408,-63.550,-63.689,-63.742,-63.687,-63.544,-63.275,-63.152,-63.272,-63.551,-63.832,-63.939,-63.825&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=44.665,44.805,44.764,44.665,44.566,44.525,44.566,44.665,44.764,44.945,44.863,44.665,44.467,44.385,44.467,44.665,44.863&longitude=-63.546,-63.546,-63.406,-63.349,-63.406,-63.546,-63.685,-63.742,-63.685,-63.546,-63.267,-63.152,-63.267,-63.546,-63.824,-63.939,-63.824&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
@@ -1272,14 +1272,14 @@ GET https://marine-api.open-meteo.com/v1/marine?la... same as before, a9fb22
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, dcce5a
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] tides: chs failed (network), using Open-Meteo
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3120de
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, e0be8b
 says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 says [last-light] Open-Meteo tides: network
 watch {"TIDE_TIMES":[200,72,71,107,128,159,71,107,... same as before, 829542
 watch {"LAT":451500,"LON":-630700,"DECL":-162}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=45.155,45.295,45.245,45.155,45.055,45.015,45.055,45.155,45.245,45.435,45.345,45.155,44.955,44.875,44.955,45.155,45.345&longitude=-63.075,-63.068,-62.933,-62.876,-62.923,-63.077,-63.206,-63.273,-63.217,-63.066,-62.796,-62.678,-62.791,-63.065,-63.356,-63.472,-63.351&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=45.155,45.295,45.254,45.155,45.056,45.015,45.056,45.155,45.254,45.435,45.353,45.155,44.957,44.875,44.957,45.155,45.353&longitude=-63.075,-63.075,-62.934,-62.876,-62.934,-63.075,-63.215,-63.273,-63.215,-63.075,-62.794,-62.678,-62.794,-63.075,-63.356,-63.472,-63.356&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=45.155&longitude=-63.075&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=45.155&longitude=-63.075&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=45.155&longitude=-63.075&current=us_aqi
@@ -1290,7 +1290,7 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"SEA_T10":-32768,"WAVE_CM":-32768,"PRESS10":-32768,"PTREND10":-32768,"HUM":-1,"DEW10":-32768,"AQI":-1,"RAIN_AT":-1,"RAIN_END":0}
 watch {"LAT":451500,"LON":-630700,"DECL":-162}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3ea936
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 4975b7
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 46bb7a
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 011c67
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 7b8271
@@ -1300,7 +1300,7 @@ says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"LAT":451500,"LON":-630700,"DECL":-162}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3ea936
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 4975b7
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 46bb7a
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 011c67
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 7b8271
@@ -1583,7 +1583,7 @@ GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 78a37a
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 19b943
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] tides: ie failed (network), using Open-Meteo
-GET https://marine-api.open-meteo.com/v1/marine?latitude=53.355,53.495,53.455,53.355,53.255,53.215,53.255,53.355,53.455,53.635,53.555,53.355,53.155,53.075,53.155,53.355,53.555&longitude=-6.182,-6.194,-6.021,-5.948,-6.018,-6.196,-6.352,-6.417,-6.357,-6.190,-5.866,-5.713,-5.854,-6.184,-6.521,-6.651,-6.523&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=53.355,53.495,53.454,53.355,53.256,53.215,53.256,53.355,53.454,53.635,53.553,53.355,53.157,53.075,53.157,53.355,53.553&longitude=-6.182,-6.182,-6.016,-5.948,-6.016,-6.182,-6.348,-6.417,-6.348,-6.182,-5.851,-5.713,-5.851,-6.182,-6.514,-6.651,-6.514&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
@@ -1597,14 +1597,14 @@ GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 78a37a
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 19b943
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] tides: ie failed (network), using Open-Meteo
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 1fbc16
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, d7b6dc
 says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 says [last-light] Open-Meteo tides: network
 watch {"TIDE_TIMES":[200,72,71,107,128,159,71,107,... same as before, 2d422b
 watch {"LAT":538450,"LON":-57100,"DECL":-10}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=53.845,53.985,53.945,53.845,53.745,53.705,53.745,53.845,53.945,54.125,54.045,53.845,53.645,53.565,53.645,53.845,54.045&longitude=-5.712,-5.706,-5.547,-5.475,-5.538,-5.718,-5.876,-5.949,-5.870,-5.716,-5.382,-5.238,-5.373,-5.708,-6.048,-6.187,-6.046&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=53.845,53.985,53.944,53.845,53.746,53.705,53.746,53.845,53.944,54.125,54.043,53.845,53.647,53.565,53.647,53.845,54.043&longitude=-5.712,-5.712,-5.544,-5.475,-5.544,-5.712,-5.880,-5.949,-5.880,-5.712,-5.377,-5.238,-5.377,-5.712,-6.048,-6.187,-6.048&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=53.845&longitude=-5.712&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=53.845&longitude=-5.712&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=53.845&longitude=-5.712&current=us_aqi
@@ -1616,7 +1616,7 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"SEA_T10":-32768,"WAVE_CM":-32768,"PRESS10":-32768,"PTREND10":-32768,"HUM":-1,"DEW10":-32768,"AQI":-1,"RAIN_AT":-1,"RAIN_END":0}
 watch {"LAT":538450,"LON":-57100,"DECL":-10}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2f0150
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7d4c05
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 9d9039
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 8c7a60
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 2ff95a
@@ -1626,7 +1626,7 @@ says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"LAT":538450,"LON":-57100,"DECL":-10}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2f0150
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7d4c05
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 9d9039
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 8c7a60
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 2ff95a
@@ -1909,7 +1909,7 @@ GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 52cb7d
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 8b48de
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] tides: linz failed (network), using Open-Meteo
-GET https://marine-api.open-meteo.com/v1/marine?latitude=-77.835,-77.695,-77.745,-77.835,-77.935,-77.975,-77.935,-77.835,-77.745,-77.555,-77.645,-77.835,-78.035,-78.115,-78.035,-77.835,-77.645&longitude=166.784,166.791,167.256,167.448,167.250,166.776,166.294,166.119,166.313,166.752,167.732,168.112,167.723,166.768,165.842,165.455,165.816&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=-77.835,-77.695,-77.736,-77.835,-77.934,-77.975,-77.934,-77.835,-77.736,-77.555,-77.637,-77.835,-78.033,-78.115,-78.033,-77.835,-77.637&longitude=166.784,166.784,167.253,167.448,167.253,166.784,166.314,166.119,166.314,166.784,167.723,168.112,167.723,166.784,165.844,165.455,165.844&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
@@ -1923,14 +1923,14 @@ GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 52cb7d
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 8b48de
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] tides: linz failed (network), using Open-Meteo
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 319654
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 32a2ea
 says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 says [last-light] Open-Meteo tides: network
 watch {"TIDE_TIMES":[104,63,71,107,32,150,71,107,2... same as before, 7f6e75
 watch {"LAT":-773500,"LON":1672500,"DECL":1375}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=-77.345,-77.205,-77.255,-77.345,-77.445,-77.485,-77.445,-77.345,-77.255,-77.065,-77.155,-77.345,-77.545,-77.625,-77.545,-77.345,-77.155&longitude=167.242,167.244,167.693,167.881,167.695,167.240,166.821,166.603,166.787,167.245,168.147,168.520,168.153,167.238,166.345,165.964,166.348&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=-77.345,-77.205,-77.246,-77.345,-77.444,-77.485,-77.444,-77.345,-77.246,-77.065,-77.147,-77.345,-77.543,-77.625,-77.543,-77.345,-77.147&longitude=167.242,167.242,167.694,167.881,167.694,167.242,166.790,166.603,166.790,167.242,168.146,168.520,168.146,167.242,166.339,165.964,166.339&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=-77.345&longitude=167.242&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=-77.345&longitude=167.242&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=-77.345&longitude=167.242&current=us_aqi
@@ -1941,7 +1941,7 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"SEA_T10":-32768,"WAVE_CM":-32768,"PRESS10":-32768,"PTREND10":-32768,"HUM":-1,"DEW10":-32768,"AQI":-1,"RAIN_AT":-1,"RAIN_END":0}
 watch {"LAT":-773500,"LON":1672500,"DECL":1375}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, a7331d
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, c3599b
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 1ebde7
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, c0df23
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 9af740
@@ -1951,7 +1951,7 @@ says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"LAT":-773500,"LON":1672500,"DECL":1375}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, a7331d
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, c3599b
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 1ebde7
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, c0df23
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 9af740
@@ -1971,7 +1971,7 @@ watch {"CASIO":[0,49,80,80,71,0,80,97,103,111,32,80,97,103,111,0,0,0,108,25... 7
 watch {"CASIO":[25,49,67,65,73,0,67,97,105,114,111,0,0,0,0,0,0,0,188,11,52,... 674 numbers, 81c5842ea1]}
 watch {"PHONE_BAT":-1,"PHONE_LEFT":-1}
 watch {"LAT":-516938,"LON":-578536,"DECL":22}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=-51.695,-51.555,-51.595,-51.695,-51.795,-51.835,-51.795,-51.695,-51.595,-51.415,-51.495,-51.695,-51.895,-51.975,-51.895,-51.695,-51.495&longitude=-57.852,-57.853,-57.701,-57.626,-57.691,-57.856,-58.014,-58.078,-58.007,-57.859,-57.534,-57.400,-57.534,-57.849,-58.166,-58.303,-58.177&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=-51.695,-51.555,-51.596,-51.695,-51.794,-51.835,-51.794,-51.695,-51.596,-51.415,-51.497,-51.695,-51.893,-51.975,-51.893,-51.695,-51.497&longitude=-57.852,-57.852,-57.692,-57.626,-57.692,-57.852,-58.011,-58.078,-58.011,-57.852,-57.532,-57.400,-57.532,-57.852,-58.171,-58.303,-58.171&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=-51.695&longitude=-57.852&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=-51.695&longitude=-57.852&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=-51.695&longitude=-57.852&current=us_aqi
@@ -1984,14 +1984,14 @@ watch {"PLUGS":[0]}
 watch {"LAT":-516938,"LON":-578536,"DECL":22}
 watch {"TIDE_TIMES":[90,244,69,107,18,75,70,107,202,161,70,107,130,248,70,107,58... 112 numbers, b233fcc870],"TIDE_KINDS":178956970,"TIDE_CM":[86,255,170,0,87,255,168,0,89,255,165,0,93,255,162,0,97,255,... 56 numbers, 4fdabaaf47],"TIDE_BRG":-1,"TIDE_KM10":0}
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 7a5d59
-GET https://marine-api.open-meteo.com/v1/marine?latitude=-51.815&longitude=-57.862&current=sea_surface_temperature,wave_height&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=-51.815&longitude=-57.846&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 3e33e7
 watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,... same as before, 98f045
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-516838,"LON":-578336,"DECL":21}
 watch {"TIDE_TIMES":[90,244,69,107,18,75,70,107,202,161,70,107,130,248,70,107,58... 112 numbers, b233fcc870],"TIDE_KINDS":178956970,"TIDE_CM":[86,255,170,0,87,255,168,0,89,255,165,0,93,255,162,0,97,255,... 56 numbers, 4fdabaaf47],"TIDE_BRG":-1,"TIDE_KM10":1}
 GET https://api.open-meteo.com/v1/forecast?latitude=-51.685&longitude=-57.841&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 47ff26
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7ea3c7
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=-51.685&longitude=-57.841&current=us_aqi
 watch {"ELEV":40,"ELEV_GAIN":0}
 watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,"PTREND10":-18,"HUM":81,"DEW10":34,"AQI":37,"RAIN_AT":1799753400,"RAIN_END":1799754300}
@@ -1999,7 +1999,7 @@ watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-516838,"LON":-578336,"DECL":21}
 watch {"TIDE_TIMES":[90,244,69,107,18,75,70,107,20... same as before, 1cf9b1
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 47efc9
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 47ff26
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7ea3c7
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 237f0d
 watch {"ELEV":40,"ELEV_GAIN":0}
 watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,"PTREND10":-18,"HUM":81,"DEW10":34,"AQI":37,"RAIN_AT":0,"RAIN_END":0}
@@ -2007,7 +2007,7 @@ watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-516838,"LON":-578336,"DECL":21}
 watch {"TIDE_TIMES":[90,244,69,107,18,75,70,107,20... same as before, 1cf9b1
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 47efc9
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 47ff26
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7ea3c7
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 237f0d
 watch {"ELEV":40,"ELEV_GAIN":0}
 watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,... same as before, 87dd89
@@ -2015,7 +2015,7 @@ watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-516838,"LON":-578336,"DECL":21}
 watch {"TIDE_TIMES":[90,244,69,107,18,75,70,107,20... same as before, 1cf9b1
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 47efc9
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 47ff26
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7ea3c7
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 237f0d
 watch {"ELEV":40,"ELEV_GAIN":0}
 watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,... same as before, 87dd89
@@ -2023,7 +2023,7 @@ watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-516838,"LON":-578336,"DECL":21}
 watch {"TIDE_TIMES":[90,244,69,107,18,75,70,107,20... same as before, 1cf9b1
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 47efc9
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 47ff26
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7ea3c7
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 237f0d
 watch {"ELEV":40,"ELEV_GAIN":0}
 watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,... same as before, 87dd89
@@ -2041,7 +2041,7 @@ watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-516838,"LON":-578336,"DECL":21}
 watch {"TIDE_TIMES":[18,75,70,107,202,161,70,107,130,248,70,107,58,79,71,107,136... 112 numbers, 491061e48a],"TIDE_KINDS":89478485,"TIDE_CM":[170,0,87,255,168,0,89,255,165,0,93,255,162,0,97,255,157,0,1... 56 numbers, ca4dd4f947],"TIDE_BRG":-1,"TIDE_KM10":1}
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 47efc9
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 47ff26
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7ea3c7
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 237f0d
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] extras, air: network
@@ -2052,7 +2052,7 @@ watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-516838,"LON":-578336,"DECL":21}
 watch {"TIDE_TIMES":[18,75,70,107,202,161,70,107,1... same as before, 6b7937
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 47efc9
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 47ff26
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7ea3c7
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 237f0d
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] extras, air: network
@@ -2063,7 +2063,7 @@ watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-516838,"LON":-578336,"DECL":21}
 watch {"TIDE_TIMES":[18,75,70,107,202,161,70,107,1... same as before, 6b7937
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 47efc9
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 47ff26
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7ea3c7
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 237f0d
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] extras, air: network
@@ -2073,7 +2073,7 @@ watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-516838,"LON":-578336,"DECL":21}
 watch {"TIDE_TIMES":[18,75,70,107,202,161,70,107,1... same as before, 6b7937
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 47efc9
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 47ff26
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7ea3c7
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 237f0d
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] extras, air: network
@@ -2083,7 +2083,7 @@ watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-516838,"LON":-578336,"DECL":21}
 watch {"TIDE_TIMES":[18,75,70,107,202,161,70,107,1... same as before, 6b7937
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 47efc9
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 47ff26
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7ea3c7
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 237f0d
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] extras, air: network
@@ -2093,7 +2093,7 @@ watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-516838,"LON":-578336,"DECL":21}
 watch {"TIDE_TIMES":[18,75,70,107,202,161,70,107,1... same as before, 6b7937
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 47efc9
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 47ff26
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7ea3c7
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 237f0d
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] extras, air: network
@@ -2103,7 +2103,7 @@ watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-516838,"LON":-578336,"DECL":21}
 watch {"TIDE_TIMES":[202,161,70,107,130,248,70,107,58,79,71,107,136,166,71,107,1... 112 numbers, 349d7568b5],"TIDE_KINDS":178956970,"TIDE_CM":[87,255,168,0,89,255,165,0,93,255,162,0,97,255,157,0,102,255... 56 numbers, d175ef8c79],"TIDE_BRG":-1,"TIDE_KM10":1}
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 47efc9
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 47ff26
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7ea3c7
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 237f0d
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] extras, air: network
@@ -2113,7 +2113,7 @@ watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-516838,"LON":-578336,"DECL":21}
 watch {"TIDE_TIMES":[202,161,70,107,130,248,70,107... same as before, dd258c
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 47efc9
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 47ff26
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7ea3c7
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 237f0d
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] extras, air: network
@@ -2123,7 +2123,7 @@ watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-516838,"LON":-578336,"DECL":21}
 watch {"TIDE_TIMES":[202,161,70,107,130,248,70,107... same as before, dd258c
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 47efc9
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 47ff26
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7ea3c7
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 237f0d
 watch {"HOLS":[0,0,0,0,0,0,0,0,0]}
 watch {"ELEV":40,"ELEV_GAIN":0}
@@ -2134,7 +2134,7 @@ watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-516838,"LON":-578336,"DECL":21}
 watch {"TIDE_TIMES":[202,161,70,107,130,248,70,107... same as before, dd258c
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 47efc9
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 47ff26
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7ea3c7
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 237f0d
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] extras, air: network
@@ -2144,7 +2144,7 @@ watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-516838,"LON":-578336,"DECL":21}
 watch {"TIDE_TIMES":[202,161,70,107,130,248,70,107... same as before, dd258c
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 47efc9
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 47ff26
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7ea3c7
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 237f0d
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] extras, air: network
@@ -2154,7 +2154,7 @@ watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-516838,"LON":-578336,"DECL":21}
 watch {"TIDE_TIMES":[202,161,70,107,130,248,70,107... same as before, dd258c
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 47efc9
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 47ff26
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7ea3c7
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 237f0d
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] extras, air: network
@@ -2164,7 +2164,7 @@ watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-516838,"LON":-578336,"DECL":21}
 watch {"TIDE_TIMES":[130,248,70,107,58,79,71,107,136,166,71,107,170,252,71,107,1... 112 numbers, 63f9954669],"TIDE_KINDS":89478485,"TIDE_CM":[168,0,89,255,165,0,93,255,162,0,97,255,157,0,102,255,152,0,... 56 numbers, 0c80ef7d3c],"TIDE_BRG":-1,"TIDE_KM10":1}
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 47efc9
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 47ff26
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7ea3c7
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 237f0d
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] extras, air: network
@@ -2174,7 +2174,7 @@ watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-516838,"LON":-578336,"DECL":21}
 watch {"TIDE_TIMES":[130,248,70,107,58,79,71,107,1... same as before, 4fa341
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 47efc9
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 47ff26
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7ea3c7
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 237f0d
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] extras, air: network
@@ -2184,7 +2184,7 @@ watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-516838,"LON":-578336,"DECL":21}
 watch {"TIDE_TIMES":[130,248,70,107,58,79,71,107,1... same as before, 4fa341
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 47efc9
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 47ff26
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7ea3c7
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 237f0d
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] extras, air: network
@@ -2194,7 +2194,7 @@ watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-516838,"LON":-578336,"DECL":21}
 watch {"TIDE_TIMES":[130,248,70,107,58,79,71,107,1... same as before, 4fa341
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 47efc9
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 47ff26
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7ea3c7
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 237f0d
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] extras, air: network
@@ -2204,7 +2204,7 @@ watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-516838,"LON":-578336,"DECL":21}
 watch {"TIDE_TIMES":[130,248,70,107,58,79,71,107,1... same as before, 4fa341
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 47efc9
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 47ff26
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7ea3c7
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 237f0d
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] extras, air: network
@@ -2214,7 +2214,7 @@ watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-516838,"LON":-578336,"DECL":21}
 watch {"TIDE_TIMES":[130,248,70,107,58,79,71,107,1... same as before, 4fa341
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 47efc9
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 47ff26
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7ea3c7
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 237f0d
 watch {"ELEV":40,"ELEV_GAIN":0}
 watch {"CUSTOM":[1,5,7,6,9,10,11,12,13,17,14,0,18,... same as before, ff0486
@@ -2228,9 +2228,9 @@ says [last-light] extras, aqi: network
 watch {"PLUGS":[0]}
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-516838,"LON":-578336,"DECL":21}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=-51.685,-51.545,-51.585,-51.685,-51.785,-51.825,-51.785,-51.685,-51.585,-51.405,-51.485,-51.685,-51.885,-51.965,-51.885,-51.685,-51.485&longitude=-57.841,-57.832,-57.680,-57.615,-57.670,-57.835,-57.993,-58.067,-57.986,-57.839,-57.514,-57.390,-57.513,-57.828,-58.145,-58.293,-58.156&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=-51.685,-51.545,-51.586,-51.685,-51.784,-51.825,-51.784,-51.685,-51.586,-51.405,-51.487,-51.685,-51.883,-51.965,-51.883,-51.685,-51.487&longitude=-57.841,-57.841,-57.682,-57.615,-57.682,-57.841,-58.001,-58.067,-58.001,-57.841,-57.522,-57.390,-57.522,-57.841,-58.161,-58.293,-58.161&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 47efc9
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 47ff26
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7ea3c7
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 237f0d
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] Open-Meteo tides: network
@@ -2240,9 +2240,9 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-516838,"LON":-578336,"DECL":21}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 893664
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 09e527
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 47efc9
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 47ff26
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 7ea3c7
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 237f0d
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] Open-Meteo tides: network
@@ -2251,7 +2251,7 @@ says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"LAT":-511938,"LON":-573536,"DECL":14}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=-51.195,-51.055,-51.095,-51.195,-51.295,-51.335,-51.295,-51.195,-51.095,-50.915,-50.995,-51.195,-51.395,-51.475,-51.395,-51.195,-50.995&longitude=-57.359,-57.351,-57.195,-57.136,-57.188,-57.356,-57.508,-57.582,-57.513,-57.354,-57.032,-56.912,-57.032,-57.348,-57.673,-57.806,-57.667&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=-51.195,-51.055,-51.096,-51.195,-51.294,-51.335,-51.294,-51.195,-51.096,-50.915,-50.997,-51.195,-51.393,-51.475,-51.393,-51.195,-50.997&longitude=-57.359,-57.359,-57.201,-57.136,-57.201,-57.359,-57.517,-57.582,-57.517,-57.359,-57.043,-56.912,-57.043,-57.359,-57.675,-57.806,-57.675&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=-51.195&longitude=-57.359&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=-51.195&longitude=-57.359&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=-51.195&longitude=-57.359&current=us_aqi
@@ -2262,7 +2262,7 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"SEA_T10":-32768,"WAVE_CM":-32768,"PRESS10":-32768,"PTREND10":-32768,"HUM":-1,"DEW10":-32768,"AQI":-1,"RAIN_AT":-1,"RAIN_END":0}
 watch {"LAT":-511938,"LON":-573536,"DECL":14}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, ba7830
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 328b52
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, e71fce
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, ecc662
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 7d45cd
@@ -2272,7 +2272,7 @@ says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"LAT":-511938,"LON":-573536,"DECL":14}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, ba7830
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 328b52
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, e71fce
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, ecc662
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 7d45cd
@@ -2292,7 +2292,7 @@ watch {"CASIO":[0,49,80,80,71,0,80,97,103,111,32,80,97,103,111,0,0,0,108,25... 7
 watch {"CASIO":[25,49,67,65,73,0,67,97,105,114,111,0,0,0,0,0,0,0,188,11,52,... 674 numbers, 81c5842ea1]}
 watch {"PHONE_BAT":-1,"PHONE_LEFT":-1}
 watch {"LAT":404168,"LON":-37038,"DECL":7}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=40.415,40.555,40.515,40.415,40.315,40.275,40.315,40.415,40.515,40.695,40.615,40.415,40.215,40.135,40.215,40.415,40.615&longitude=-3.704,-3.705,-3.571,-3.520,-3.574,-3.703,-3.836,-3.888,-3.834,-3.706,-3.445,-3.336,-3.444,-3.702,-3.968,-4.072,-3.959&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=40.415,40.555,40.514,40.415,40.316,40.275,40.316,40.415,40.514,40.695,40.613,40.415,40.217,40.135,40.217,40.415,40.613&longitude=-3.704,-3.704,-3.574,-3.520,-3.574,-3.704,-3.834,-3.888,-3.834,-3.704,-3.444,-3.336,-3.444,-3.704,-3.964,-4.072,-3.964&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=40.415&longitude=-3.704&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=40.415&longitude=-3.704&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=40.415&longitude=-3.704&current=us_aqi
@@ -2310,7 +2310,7 @@ GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 6cbdad
 watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,... same as before, 98f045
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":404268,"LON":-36838,"DECL":7}
-watch {"TIDE_TIMES":[90,244,69,107,18,75,70,107,202,161,70,107,130,248,70,107,58... 112 numbers, b233fcc870],"TIDE_KINDS":178956970,"TIDE_CM":[86,255,170,0,87,255,168,0,89,255,165,0,93,255,162,0,97,255,... 56 numbers, 4fdabaaf47],"TIDE_BRG":186,"TIDE_KM10":147}
+watch {"TIDE_TIMES":[90,244,69,107,18,75,70,107,202,161,70,107,130,248,70,107,58... 112 numbers, b233fcc870],"TIDE_KINDS":178956970,"TIDE_CM":[86,255,170,0,87,255,168,0,89,255,165,0,93,255,162,0,97,255,... 56 numbers, 4fdabaaf47],"TIDE_BRG":187,"TIDE_KM10":148}
 GET https://api.open-meteo.com/v1/forecast?latitude=40.425&longitude=-3.678&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2af99d
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=40.425&longitude=-3.678&current=us_aqi
@@ -2318,7 +2318,7 @@ watch {"ELEV":40,"ELEV_GAIN":0}
 watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,"PTREND10":-18,"HUM":81,"DEW10":34,"AQI":37,"RAIN_AT":1799753400,"RAIN_END":1799754300}
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":404268,"LON":-36838,"DECL":7}
-watch {"TIDE_TIMES":[90,244,69,107,18,75,70,107,20... same as before, e159ae
+watch {"TIDE_TIMES":[90,244,69,107,18,75,70,107,20... same as before, 1cf93e
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 6d6201
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2af99d
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 914611
@@ -2326,7 +2326,7 @@ watch {"ELEV":40,"ELEV_GAIN":0}
 watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,"PTREND10":-18,"HUM":81,"DEW10":34,"AQI":37,"RAIN_AT":0,"RAIN_END":0}
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":404268,"LON":-36838,"DECL":7}
-watch {"TIDE_TIMES":[90,244,69,107,18,75,70,107,20... same as before, e159ae
+watch {"TIDE_TIMES":[90,244,69,107,18,75,70,107,20... same as before, 1cf93e
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 6d6201
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2af99d
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 914611
@@ -2334,7 +2334,7 @@ watch {"ELEV":40,"ELEV_GAIN":0}
 watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,... same as before, 87dd89
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":404268,"LON":-36838,"DECL":7}
-watch {"TIDE_TIMES":[90,244,69,107,18,75,70,107,20... same as before, e159ae
+watch {"TIDE_TIMES":[90,244,69,107,18,75,70,107,20... same as before, 1cf93e
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 6d6201
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2af99d
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 914611
@@ -2342,7 +2342,7 @@ watch {"ELEV":40,"ELEV_GAIN":0}
 watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,... same as before, 87dd89
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":404268,"LON":-36838,"DECL":7}
-watch {"TIDE_TIMES":[90,244,69,107,18,75,70,107,20... same as before, e159ae
+watch {"TIDE_TIMES":[90,244,69,107,18,75,70,107,20... same as before, 1cf93e
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 6d6201
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2af99d
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 914611
@@ -2355,12 +2355,12 @@ watch {"CASIO":[25,49,67,65,73,0,67,97,105,114,111... same as before, 665636
 watch {"PHONE_BAT":-1,"PHONE_LEFT":-1}
 watch {"ELEV":40,"ELEV_GAIN":0}
 watch {"LAT":404268,"LON":-36838,"DECL":7}
-watch {"TIDE_TIMES":[90,244,69,107,18,75,70,107,20... same as before, e159ae
+watch {"TIDE_TIMES":[90,244,69,107,18,75,70,107,20... same as before, 1cf93e
 watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,... same as before, 87dd89
 watch {"PLUGS":[0]}
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":404268,"LON":-36838,"DECL":7}
-watch {"TIDE_TIMES":[18,75,70,107,202,161,70,107,130,248,70,107,58,79,71,107,136... 112 numbers, 491061e48a],"TIDE_KINDS":89478485,"TIDE_CM":[170,0,87,255,168,0,89,255,165,0,93,255,162,0,97,255,157,0,1... 56 numbers, ca4dd4f947],"TIDE_BRG":186,"TIDE_KM10":147}
+watch {"TIDE_TIMES":[18,75,70,107,202,161,70,107,130,248,70,107,58,79,71,107,136... 112 numbers, 491061e48a],"TIDE_KINDS":89478485,"TIDE_CM":[170,0,87,255,168,0,89,255,165,0,93,255,162,0,97,255,157,0,1... 56 numbers, ca4dd4f947],"TIDE_BRG":187,"TIDE_KM10":148}
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 6d6201
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2af99d
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 914611
@@ -2371,7 +2371,7 @@ says [last-light] extras, aqi: network
 watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,... same as before, 87dd89
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":404268,"LON":-36838,"DECL":7}
-watch {"TIDE_TIMES":[18,75,70,107,202,161,70,107,1... same as before, 060dfb
+watch {"TIDE_TIMES":[18,75,70,107,202,161,70,107,1... same as before, e85d0d
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 6d6201
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2af99d
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 914611
@@ -2382,7 +2382,7 @@ says [last-light] extras, aqi: network
 watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,... same as before, 87dd89
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":404268,"LON":-36838,"DECL":7}
-watch {"TIDE_TIMES":[18,75,70,107,202,161,70,107,1... same as before, 060dfb
+watch {"TIDE_TIMES":[18,75,70,107,202,161,70,107,1... same as before, e85d0d
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 6d6201
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2af99d
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 914611
@@ -2392,7 +2392,7 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":404268,"LON":-36838,"DECL":7}
-watch {"TIDE_TIMES":[18,75,70,107,202,161,70,107,1... same as before, 060dfb
+watch {"TIDE_TIMES":[18,75,70,107,202,161,70,107,1... same as before, e85d0d
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 6d6201
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2af99d
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 914611
@@ -2402,7 +2402,7 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":404268,"LON":-36838,"DECL":7}
-watch {"TIDE_TIMES":[18,75,70,107,202,161,70,107,1... same as before, 060dfb
+watch {"TIDE_TIMES":[18,75,70,107,202,161,70,107,1... same as before, e85d0d
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 6d6201
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2af99d
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 914611
@@ -2412,7 +2412,7 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":404268,"LON":-36838,"DECL":7}
-watch {"TIDE_TIMES":[18,75,70,107,202,161,70,107,1... same as before, 060dfb
+watch {"TIDE_TIMES":[18,75,70,107,202,161,70,107,1... same as before, e85d0d
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 6d6201
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2af99d
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 914611
@@ -2422,7 +2422,7 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":404268,"LON":-36838,"DECL":7}
-watch {"TIDE_TIMES":[202,161,70,107,130,248,70,107,58,79,71,107,136,166,71,107,1... 112 numbers, 349d7568b5],"TIDE_KINDS":178956970,"TIDE_CM":[87,255,168,0,89,255,165,0,93,255,162,0,97,255,157,0,102,255... 56 numbers, d175ef8c79],"TIDE_BRG":186,"TIDE_KM10":147}
+watch {"TIDE_TIMES":[202,161,70,107,130,248,70,107,58,79,71,107,136,166,71,107,1... 112 numbers, 349d7568b5],"TIDE_KINDS":178956970,"TIDE_CM":[87,255,168,0,89,255,165,0,93,255,162,0,97,255,157,0,102,255... 56 numbers, d175ef8c79],"TIDE_BRG":187,"TIDE_KM10":148}
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 6d6201
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2af99d
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 914611
@@ -2432,7 +2432,7 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":404268,"LON":-36838,"DECL":7}
-watch {"TIDE_TIMES":[202,161,70,107,130,248,70,107... same as before, 6b1fd4
+watch {"TIDE_TIMES":[202,161,70,107,130,248,70,107... same as before, c830ce
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 6d6201
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2af99d
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 914611
@@ -2442,7 +2442,7 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":404268,"LON":-36838,"DECL":7}
-watch {"TIDE_TIMES":[202,161,70,107,130,248,70,107... same as before, 6b1fd4
+watch {"TIDE_TIMES":[202,161,70,107,130,248,70,107... same as before, c830ce
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 6d6201
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2af99d
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 914611
@@ -2453,7 +2453,7 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":404268,"LON":-36838,"DECL":7}
-watch {"TIDE_TIMES":[202,161,70,107,130,248,70,107... same as before, 6b1fd4
+watch {"TIDE_TIMES":[202,161,70,107,130,248,70,107... same as before, c830ce
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 6d6201
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2af99d
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 914611
@@ -2463,7 +2463,7 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":404268,"LON":-36838,"DECL":7}
-watch {"TIDE_TIMES":[202,161,70,107,130,248,70,107... same as before, 6b1fd4
+watch {"TIDE_TIMES":[202,161,70,107,130,248,70,107... same as before, c830ce
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 6d6201
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2af99d
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 914611
@@ -2473,7 +2473,7 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":404268,"LON":-36838,"DECL":7}
-watch {"TIDE_TIMES":[202,161,70,107,130,248,70,107... same as before, 6b1fd4
+watch {"TIDE_TIMES":[202,161,70,107,130,248,70,107... same as before, c830ce
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 6d6201
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2af99d
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 914611
@@ -2483,7 +2483,7 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":404268,"LON":-36838,"DECL":7}
-watch {"TIDE_TIMES":[130,248,70,107,58,79,71,107,136,166,71,107,170,252,71,107,1... 112 numbers, 63f9954669],"TIDE_KINDS":89478485,"TIDE_CM":[168,0,89,255,165,0,93,255,162,0,97,255,157,0,102,255,152,0,... 56 numbers, 0c80ef7d3c],"TIDE_BRG":186,"TIDE_KM10":147}
+watch {"TIDE_TIMES":[130,248,70,107,58,79,71,107,136,166,71,107,170,252,71,107,1... 112 numbers, 63f9954669],"TIDE_KINDS":89478485,"TIDE_CM":[168,0,89,255,165,0,93,255,162,0,97,255,157,0,102,255,152,0,... 56 numbers, 0c80ef7d3c],"TIDE_BRG":187,"TIDE_KM10":148}
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 6d6201
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2af99d
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 914611
@@ -2493,7 +2493,7 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":404268,"LON":-36838,"DECL":7}
-watch {"TIDE_TIMES":[130,248,70,107,58,79,71,107,1... same as before, 62dbf2
+watch {"TIDE_TIMES":[130,248,70,107,58,79,71,107,1... same as before, ecbadd
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 6d6201
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2af99d
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 914611
@@ -2503,7 +2503,7 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":404268,"LON":-36838,"DECL":7}
-watch {"TIDE_TIMES":[130,248,70,107,58,79,71,107,1... same as before, 62dbf2
+watch {"TIDE_TIMES":[130,248,70,107,58,79,71,107,1... same as before, ecbadd
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 6d6201
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2af99d
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 914611
@@ -2513,7 +2513,7 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":404268,"LON":-36838,"DECL":7}
-watch {"TIDE_TIMES":[130,248,70,107,58,79,71,107,1... same as before, 62dbf2
+watch {"TIDE_TIMES":[130,248,70,107,58,79,71,107,1... same as before, ecbadd
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 6d6201
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2af99d
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 914611
@@ -2523,7 +2523,7 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":404268,"LON":-36838,"DECL":7}
-watch {"TIDE_TIMES":[130,248,70,107,58,79,71,107,1... same as before, 62dbf2
+watch {"TIDE_TIMES":[130,248,70,107,58,79,71,107,1... same as before, ecbadd
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 6d6201
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2af99d
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 914611
@@ -2533,7 +2533,7 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":404268,"LON":-36838,"DECL":7}
-watch {"TIDE_TIMES":[130,248,70,107,58,79,71,107,1... same as before, 62dbf2
+watch {"TIDE_TIMES":[130,248,70,107,58,79,71,107,1... same as before, ecbadd
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 6d6201
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2af99d
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 914611
@@ -2549,30 +2549,30 @@ says [last-light] extras, aqi: network
 watch {"PLUGS":[0]}
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":404268,"LON":-36838,"DECL":7}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=40.425,40.565,40.525,40.425,40.325,40.285,40.325,40.425,40.525,40.705,40.625,40.425,40.225,40.145,40.225,40.425,40.625&longitude=-3.678,-3.679,-3.559,-3.494,-3.548,-3.690,-3.810,-3.862,-3.809,-3.680,-3.419,-3.310,-3.418,-3.689,-3.942,-4.046,-3.946&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=40.425,40.565,40.524,40.425,40.326,40.285,40.326,40.425,40.524,40.705,40.623,40.425,40.227,40.145,40.227,40.425,40.623&longitude=-3.678,-3.678,-3.548,-3.494,-3.548,-3.678,-3.808,-3.862,-3.808,-3.678,-3.418,-3.310,-3.418,-3.678,-3.938,-4.046,-3.938&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 6d6201
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2af99d
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 914611
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] Open-Meteo tides: network
-watch {"TIDE_TIMES":[58,79,71,107,136,166,71,107,170,252,71,107,173,83,72,107,17... 108 numbers, 4119643fcd],"TIDE_KINDS":44739242,"TIDE_CM":[89,255,165,0,93,255,162,0,97,255,157,0,102,255,152,0,107,25... 54 numbers, 29e6af2268],"TIDE_BRG":186,"TIDE_KM10":147}
+watch {"TIDE_TIMES":[58,79,71,107,136,166,71,107,170,252,71,107,173,83,72,107,17... 108 numbers, 4119643fcd],"TIDE_KINDS":44739242,"TIDE_CM":[89,255,165,0,93,255,162,0,97,255,157,0,102,255,152,0,107,25... 54 numbers, 29e6af2268],"TIDE_BRG":187,"TIDE_KM10":148}
 says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":404268,"LON":-36838,"DECL":7}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, e1fb27
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, a00c16
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 6d6201
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2af99d
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 914611
 watch {"ELEV":40,"ELEV_GAIN":0}
 says [last-light] Open-Meteo tides: network
-watch {"TIDE_TIMES":[58,79,71,107,136,166,71,107,1... same as before, cf2d19
+watch {"TIDE_TIMES":[58,79,71,107,136,166,71,107,1... same as before, 1ade8b
 says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"LAT":409168,"LON":-32038,"DECL":8}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=40.915,41.055,41.015,40.915,40.815,40.775,40.815,40.915,41.015,41.195,41.115,40.915,40.715,40.635,40.715,40.915,41.115&longitude=-3.202,-3.209,-3.075,-3.017,-3.072,-3.202,-3.336,-3.388,-3.340,-3.203,-2.940,-2.832,-2.942,-3.202,-3.470,-3.573,-3.471&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=40.915,41.055,41.014,40.915,40.816,40.775,40.816,40.915,41.014,41.195,41.113,40.915,40.717,40.635,40.717,40.915,41.113&longitude=-3.202,-3.202,-3.071,-3.017,-3.071,-3.202,-3.333,-3.388,-3.333,-3.202,-2.940,-2.832,-2.940,-3.202,-3.464,-3.573,-3.464&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=40.915&longitude=-3.202&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=40.915&longitude=-3.202&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=40.915&longitude=-3.202&current=us_aqi
@@ -2583,7 +2583,7 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"SEA_T10":-32768,"WAVE_CM":-32768,"PRESS10":-32768,"PTREND10":-32768,"HUM":-1,"DEW10":-32768,"AQI":-1,"RAIN_AT":-1,"RAIN_END":0}
 watch {"LAT":409168,"LON":-32038,"DECL":8}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 393ad9
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, d32789
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 12aaf3
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 97e191
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 66851b
@@ -2593,7 +2593,7 @@ says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"LAT":409168,"LON":-32038,"DECL":8}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 393ad9
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, d32789
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 12aaf3
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 97e191
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 66851b
@@ -2613,7 +2613,7 @@ watch {"CASIO":[0,49,80,80,71,0,80,97,103,111,32,80,97,103,111,0,0,0,108,25... 7
 watch {"CASIO":[25,49,67,65,73,0,67,97,105,114,111,0,0,0,0,0,0,0,188,11,52,... 674 numbers, 81c5842ea1]}
 watch {"PHONE_BAT":-1,"PHONE_LEFT":-1}
 watch {"LAT":-168000,"LON":1799900,"DECL":127}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=-16.795,-16.655,-16.705,-16.795,-16.895,-16.935,-16.895,-16.795,-16.705,-16.515,-16.605,-16.795,-16.995,-17.085,-16.995,-16.795,-16.605&longitude=179.995,179.995,-179.911,-179.859,-179.911,179.995,179.890,179.849,179.890,179.995,-179.807,-179.713,-179.807,179.995,179.786,179.702,179.786&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=-16.795,-16.655,-16.696,-16.795,-16.894,-16.935,-16.894,-16.795,-16.696,-16.515,-16.597,-16.795,-16.993,-17.075,-16.993,-16.795,-16.597&longitude=179.995,179.995,-179.902,-179.859,-179.902,179.995,179.891,179.849,179.891,179.995,-179.798,-179.713,-179.798,179.995,179.788,179.702,179.788&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=-16.795&longitude=179.995&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=-16.795&longitude=179.995&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=-16.795&longitude=179.995&current=us_aqi
@@ -2870,7 +2870,7 @@ says [last-light] extras, aqi: network
 watch {"PLUGS":[0]}
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-167900,"LON":1800100,"DECL":127}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=-16.785,-16.645,-16.695,-16.785,-16.885,-16.925,-16.885,-16.785,-16.695,-16.505,-16.595,-16.785,-16.985,-17.065,-16.985,-16.785,-16.595&longitude=-179.995,-179.995,-179.890,-179.849,-179.890,-179.995,179.911,179.859,179.911,-179.995,-179.786,-179.702,-179.786,-179.995,179.807,179.713,179.807&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=-16.785,-16.645,-16.686,-16.785,-16.884,-16.925,-16.884,-16.785,-16.686,-16.505,-16.587,-16.785,-16.983,-17.065,-16.983,-16.785,-16.587&longitude=-179.995,-179.995,-179.891,-179.849,-179.891,-179.995,179.902,179.859,179.902,-179.995,-179.788,-179.702,-179.788,-179.995,179.798,179.713,179.798&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 7684ab
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 93ae2a
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 7f3beb
@@ -2882,7 +2882,7 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":-167900,"LON":1800100,"DECL":127}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 3eb564
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, cd59f5
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 7684ab
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 93ae2a
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 7f3beb
@@ -2893,7 +2893,7 @@ says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"LAT":-163000,"LON":1804900,"DECL":126}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=-16.295,-16.155,-16.205,-16.295,-16.395,-16.435,-16.395,-16.295,-16.205,-16.015,-16.105,-16.295,-16.495,-16.585,-16.495,-16.295,-16.105&longitude=-179.505,-179.505,-179.412,-179.359,-179.411,-179.515,-179.609,-179.651,-179.609,-179.506,-179.308,-179.213,-179.306,-179.515,-179.713,-179.797,-179.714&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=-16.295,-16.155,-16.196,-16.295,-16.394,-16.435,-16.394,-16.295,-16.196,-16.015,-16.097,-16.295,-16.493,-16.575,-16.493,-16.295,-16.097&longitude=-179.505,-179.505,-179.402,-179.359,-179.402,-179.505,-179.608,-179.651,-179.608,-179.505,-179.299,-179.213,-179.299,-179.505,-179.711,-179.797,-179.711&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=-16.295&longitude=-179.505&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=-16.295&longitude=-179.505&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=-16.295&longitude=-179.505&current=us_aqi
@@ -2904,7 +2904,7 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"SEA_T10":-32768,"WAVE_CM":-32768,"PRESS10":-32768,"PTREND10":-32768,"HUM":-1,"DEW10":-32768,"AQI":-1,"RAIN_AT":-1,"RAIN_END":0}
 watch {"LAT":-163000,"LON":1804900,"DECL":126}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, e6af87
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, c8dc3a
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, e044c3
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 93d632
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 10becb
@@ -2914,7 +2914,7 @@ says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"LAT":-163000,"LON":1804900,"DECL":126}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, e6af87
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, c8dc3a
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, e044c3
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 93d632
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 10becb
@@ -2934,7 +2934,7 @@ watch {"CASIO":[0,49,80,80,71,0,80,97,103,111,32,80,97,103,111,0,0,0,108,25... 7
 watch {"CASIO":[25,49,67,65,73,0,67,97,105,114,111,0,0,0,0,0,0,0,188,11,52,... 674 numbers, 81c5842ea1]}
 watch {"PHONE_BAT":-1,"PHONE_LEFT":-1}
 watch {"LAT":2000,"LON":-300000,"DECL":-160}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=0.205,0.345,0.295,0.205,0.105,0.065,0.105,0.195,0.295,0.485,0.395,0.205,0.005,-0.085,0.005,0.195,0.395&longitude=-29.995,-30.001,-29.905,-29.855,-29.905,-29.995,-30.095,-30.145,-30.095,-30.001,-29.801,-29.715,-29.805,-29.995,-30.195,-30.285,-30.201&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=0.205,0.345,0.304,0.205,0.106,0.065,0.106,0.205,0.304,0.485,0.403,0.205,0.007,-0.075,0.007,0.205,0.403&longitude=-29.995,-29.995,-29.896,-29.855,-29.896,-29.995,-30.094,-30.135,-30.094,-29.995,-29.797,-29.715,-29.797,-29.995,-30.193,-30.275,-30.193&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=0.205&longitude=-29.995&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=0.205&longitude=-29.995&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=0.205&longitude=-29.995&current=us_aqi
@@ -3191,7 +3191,7 @@ says [last-light] extras, aqi: network
 watch {"PLUGS":[0]}
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":2100,"LON":-299800,"DECL":-160}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=0.215,0.355,0.305,0.215,0.115,0.075,0.115,0.215,0.305,0.495,0.405,0.215,0.015,-0.075,0.015,0.205,0.405&longitude=-29.985,-29.981,-29.881,-29.835,-29.885,-29.985,-30.075,-30.125,-30.081,-29.981,-29.781,-29.695,-29.785,-29.985,-30.175,-30.265,-30.181&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=0.215,0.355,0.314,0.215,0.116,0.075,0.116,0.215,0.314,0.495,0.413,0.215,0.017,-0.065,0.017,0.215,0.413&longitude=-29.985,-29.985,-29.886,-29.845,-29.886,-29.985,-30.084,-30.125,-30.084,-29.985,-29.787,-29.705,-29.787,-29.985,-30.183,-30.265,-30.183&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 4bec63
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 56f57f
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 9866eb
@@ -3203,7 +3203,7 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"ELEV":40,"ELEV_GAIN":0} (6 times)
 watch {"LAT":2100,"LON":-299800,"DECL":-160}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, d12dc3
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, fb2903
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 4bec63
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 56f57f
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 9866eb
@@ -3214,7 +3214,7 @@ says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"LAT":7000,"LON":-295000,"DECL":-156}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=0.705,0.845,0.795,0.705,0.605,0.555,0.605,0.705,0.795,0.985,0.895,0.705,0.505,0.415,0.505,0.705,0.895&longitude=-29.502,-29.498,-29.402,-29.362,-29.397,-29.497,-29.597,-29.642,-29.602,-29.504,-29.298,-29.222,-29.301,-29.501,-29.701,-29.782,-29.698&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=0.705,0.845,0.804,0.705,0.606,0.565,0.606,0.705,0.804,0.985,0.903,0.705,0.507,0.425,0.507,0.705,0.903&longitude=-29.502,-29.502,-29.403,-29.362,-29.403,-29.502,-29.601,-29.642,-29.601,-29.502,-29.304,-29.222,-29.304,-29.502,-29.700,-29.782,-29.700&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=0.705&longitude=-29.502&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=0.705&longitude=-29.502&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=0.705&longitude=-29.502&current=us_aqi
@@ -3225,7 +3225,7 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"SEA_T10":-32768,"WAVE_CM":-32768,"PRESS10":-32768,"PTREND10":-32768,"HUM":-1,"DEW10":-32768,"AQI":-1,"RAIN_AT":-1,"RAIN_END":0}
 watch {"LAT":7000,"LON":-295000,"DECL":-156}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 1da093
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 67d849
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 2444b3
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, e85495
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 3a8ba9
@@ -3235,7 +3235,7 @@ says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"LAT":7000,"LON":-295000,"DECL":-156}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 1da093
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 67d849
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 2444b3
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, e85495
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 3a8ba9
@@ -3262,7 +3262,7 @@ GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=42.355&longit
 GET https://raw.githubusercontent.com/882352340891237/last-light/main/holidays/holidays.json
 says [last-light] magnetic model: HTTP 404
 says [last-light] tides: noaa failed (HTTP 404), using Open-Meteo
-GET https://marine-api.open-meteo.com/v1/marine?latitude=42.355,42.495,42.455,42.355,42.255,42.215,42.255,42.355,42.455,42.635,42.555,42.355,42.155,42.075,42.155,42.355,42.555&longitude=-71.045,-71.047,-70.913,-70.855,-70.910,-71.047,-71.180,-71.234,-71.184,-71.049,-70.781,-70.666,-70.785,-71.045,-71.324,-71.424,-71.324&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=42.355,42.495,42.454,42.355,42.256,42.215,42.256,42.355,42.454,42.635,42.553,42.355,42.157,42.075,42.157,42.355,42.553&longitude=-71.045,-71.045,-70.911,-70.855,-70.911,-71.045,-71.179,-71.234,-71.179,-71.045,-70.777,-70.666,-70.777,-71.045,-71.313,-71.424,-71.313&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 says [last-light] extras, air: HTTP 404
 says [last-light] extras, sea: HTTP 404
 says [last-light] extras, aqi: HTTP 404
@@ -3277,7 +3277,7 @@ GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 830a1c
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, ec9ed2
 GET https://raw.githubusercontent.com/882352340891237/last-light/main/holidays/holidays.json
 says [last-light] tides: noaa failed (no predictions), using Open-Meteo
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, e6f426
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 16526c
 watch {"SEA_T10":-32768,"WAVE_CM":-32768,"PRESS10"... same as before, 76ab23
 says [last-light] no sea within about 30 km
 says [last-light] tides: 0 turning points from Open-Meteo
@@ -3302,7 +3302,7 @@ says [last-light] no location
 watch {"PLUGS":[0]}
 says [last-light] no location
 watch {"LAT":514800,"LON":-100,"DECL":13}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=51.485,51.625,51.575,51.485,51.385,51.335,51.385,51.485,51.575,51.765,51.675,51.485,51.285,51.195,51.285,51.485,51.675&longitude=-0.008,-0.016,0.153,0.217,0.144,-0.008,-0.176,-0.233,-0.169,-0.008,0.314,0.442,0.312,-0.008,-0.328,-0.458,-0.331&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=51.485,51.625,51.584,51.485,51.386,51.345,51.386,51.485,51.584,51.765,51.683,51.485,51.287,51.205,51.287,51.485,51.683&longitude=-0.008,-0.008,0.151,0.217,0.151,-0.008,-0.167,-0.233,-0.167,-0.008,0.310,0.442,0.310,-0.008,-0.326,-0.458,-0.326&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=51.485&longitude=-0.008&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=51.485&longitude=-0.008&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=51.485&longitude=-0.008&current=us_aqi
@@ -3314,13 +3314,13 @@ watch {"HOLS":[81,41,53,1,143,119,53,1,3,27,1,1,78,69,87,32,89,82,32,32,27... 42
 watch {"LAT":514800,"LON":-100,"DECL":13}
 watch {"TIDE_TIMES":[90,244,69,107,18,75,70,107,202,161,70,107,130,248,70,107,58... 112 numbers, b233fcc870],"TIDE_KINDS":178956970,"TIDE_CM":[86,255,170,0,87,255,168,0,89,255,165,0,93,255,162,0,97,255,... 56 numbers, 4fdabaaf47],"TIDE_BRG":96,"TIDE_KM10":184}
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 27843f
-GET https://marine-api.open-meteo.com/v1/marine?latitude=51.355&longitude=-0.008&current=sea_surface_temperature,wave_height&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=51.365&longitude=0.000&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 201cae
 watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,... same as before, 98f045
 watch {"LAT":514800,"LON":-100,"DECL":13}
 watch {"TIDE_TIMES":[90,244,69,107,18,75,70,107,20... same as before, 45e944
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, 27843f
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 704203
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, d7cbc6
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 201cae
 watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,"PTREND10":-18,"HUM":81,"DEW10":34,"AQI":37,"RAIN_AT":1799753400,"RAIN_END":1799754300}
 
@@ -3334,7 +3334,7 @@ watch {"CASIO":[0,49,80,80,71,0,80,97,103,111,32,80,97,103,111,0,0,0,108,25... 7
 watch {"CASIO":[25,49,67,65,73,0,67,97,105,114,111,0,0,0,0,0,0,0,188,11,52,... 674 numbers, 81c5842ea1]}
 watch {"PHONE_BAT":-1,"PHONE_LEFT":-1}
 watch {"LAT":515000,"LON":-1000,"DECL":13}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505,51.645,51.595,51.505,51.405,51.365,51.405,51.505,51.595,51.785,51.695,51.505,51.305,51.225,51.305,51.505,51.695&longitude=-0.104,-0.097,0.056,0.120,0.064,-0.096,-0.256,-0.329,-0.266,-0.105,0.226,0.345,0.216,-0.096,-0.424,-0.554,-0.419&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505,51.645,51.604,51.505,51.406,51.365,51.406,51.505,51.604,51.785,51.703,51.505,51.307,51.225,51.307,51.505,51.703&longitude=-0.104,-0.104,0.055,0.120,0.055,-0.104,-0.263,-0.329,-0.263,-0.104,0.214,0.345,0.214,-0.104,-0.423,-0.554,-0.423&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=51.505&longitude=-0.104&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505&longitude=-0.104&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=51.505&longitude=-0.104&current=us_aqi
@@ -3350,7 +3350,7 @@ watch {"CASIO":[0,49,80,80,71,0,80,97,103,111,32,8... same as before, 7c5caa
 watch {"CASIO":[25,49,67,65,73,0,67,97,105,114,111... same as before, 665636
 watch {"PHONE_BAT":-1,"PHONE_LEFT":-1}
 watch {"LAT":100000,"LON":200000,"DECL":25}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=10.005,10.145,10.095,10.005,9.905,9.855,9.905,10.005,10.095,10.285,10.195,10.005,9.805,9.725,9.805,10.005,10.195&longitude=20.004,20.003,20.101,20.146,20.100,20.005,19.897,19.862,19.898,19.996,20.204,20.288,20.200,19.997,19.794,19.720,19.797&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=10.005,10.145,10.104,10.005,9.906,9.865,9.906,10.005,10.104,10.285,10.203,10.005,9.807,9.725,9.807,10.005,10.203&longitude=20.004,20.004,20.104,20.146,20.104,20.004,19.903,19.862,19.903,20.004,20.205,20.288,20.205,20.004,19.803,19.720,19.803&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=10.005&longitude=20.004&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=10.005&longitude=20.004&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=10.005&longitude=20.004&current=us_aqi
@@ -3366,7 +3366,7 @@ watch {"CASIO":[0,49,80,80,71,0,80,97,103,111,32,80,97,103,111,0,0,0,108,25... 7
 watch {"CASIO":[25,49,67,65,73,0,67,97,105,114,111,0,0,0,0,0,0,0,188,11,52,... 674 numbers, 81c5842ea1]}
 watch {"PHONE_BAT":-1,"PHONE_LEFT":-1}
 watch {"LAT":515000,"LON":0,"DECL":13}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505,51.645,51.595,51.505,51.405,51.365,51.405,51.505,51.595,51.785,51.695,51.505,51.305,51.225,51.305,51.505,51.695&longitude=0.008,0.000,0.153,0.217,0.160,0.000,-0.160,-0.217,-0.153,0.008,0.323,0.442,0.312,-0.000,-0.312,-0.442,-0.323&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505,51.645,51.604,51.505,51.406,51.365,51.406,51.505,51.604,51.785,51.703,51.505,51.307,51.225,51.307,51.505,51.703&longitude=0.008,0.008,0.167,0.233,0.167,0.008,-0.151,-0.217,-0.151,0.008,0.326,0.458,0.326,0.008,-0.310,-0.442,-0.310&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=51.505&longitude=0.008&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505&longitude=0.008&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=51.505&longitude=0.008&current=us_aqi
@@ -3401,7 +3401,7 @@ watch {"CASIO":[0,49,80,80,71,0,80,97,103,111,32,80,97,103,111,0,0,0,108,25... 7
 watch {"CASIO":[25,49,67,65,73,0,67,97,105,114,111,0,0,0,0,0,0,0,188,11,52,... 674 numbers, 81c5842ea1]}
 watch {"PHONE_BAT":-1,"PHONE_LEFT":-1}
 watch {"LAT":515000,"LON":0,"DECL":13}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505,51.645,51.595,51.505,51.405,51.365,51.405,51.505,51.595,51.785,51.695,51.505,51.305,51.225,51.305,51.505,51.695&longitude=0.008,0.000,0.153,0.217,0.160,0.000,-0.160,-0.217,-0.153,0.008,0.323,0.442,0.312,-0.000,-0.312,-0.442,-0.323&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505,51.645,51.604,51.505,51.406,51.365,51.406,51.505,51.604,51.785,51.703,51.505,51.307,51.225,51.307,51.505,51.703&longitude=0.008,0.008,0.167,0.233,0.167,0.008,-0.151,-0.217,-0.151,0.008,0.326,0.458,0.326,0.008,-0.310,-0.442,-0.310&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=51.505&longitude=0.008&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505&longitude=0.008&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=51.505&longitude=0.008&current=us_aqi
@@ -3439,7 +3439,7 @@ watch {"CASIO":[0,49,80,80,71,0,80,97,103,111,32,80,97,103,111,0,0,0,108,25... 7
 watch {"CASIO":[25,49,67,65,73,0,67,97,105,114,111,0,0,0,0,0,0,0,188,11,52,... 674 numbers, 81c5842ea1]}
 watch {"PHONE_BAT":-1,"PHONE_LEFT":-1}
 watch {"LAT":515000,"LON":0,"DECL":13}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505,51.645,51.595,51.505,51.405,51.365,51.405,51.505,51.595,51.785,51.695,51.505,51.305,51.225,51.305,51.505,51.695&longitude=0.008,0.000,0.153,0.217,0.160,0.000,-0.160,-0.217,-0.153,0.008,0.323,0.442,0.312,-0.000,-0.312,-0.442,-0.323&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505,51.645,51.604,51.505,51.406,51.365,51.406,51.505,51.604,51.785,51.703,51.505,51.307,51.225,51.307,51.505,51.703&longitude=0.008,0.008,0.167,0.233,0.167,0.008,-0.151,-0.217,-0.151,0.008,0.326,0.458,0.326,0.008,-0.310,-0.442,-0.310&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=51.505&longitude=0.008&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505&longitude=0.008&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=51.505&longitude=0.008&current=us_aqi
@@ -3477,7 +3477,7 @@ watch {"CASIO":[0,49,80,80,71,0,80,97,103,111,32,80,97,103,111,0,0,0,108,25... 7
 watch {"CASIO":[25,49,67,65,73,0,67,97,105,114,111,0,0,0,0,0,0,0,188,11,52,... 674 numbers, 81c5842ea1]}
 watch {"PHONE_BAT":-1,"PHONE_LEFT":-1}
 watch {"LAT":515000,"LON":0,"DECL":13}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505,51.645,51.595,51.505,51.405,51.365,51.405,51.505,51.595,51.785,51.695,51.505,51.305,51.225,51.305,51.505,51.695&longitude=0.008,0.000,0.153,0.217,0.160,0.000,-0.160,-0.217,-0.153,0.008,0.323,0.442,0.312,-0.000,-0.312,-0.442,-0.323&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505,51.645,51.604,51.505,51.406,51.365,51.406,51.505,51.604,51.785,51.703,51.505,51.307,51.225,51.307,51.505,51.703&longitude=0.008,0.008,0.167,0.233,0.167,0.008,-0.151,-0.217,-0.151,0.008,0.326,0.458,0.326,0.008,-0.310,-0.442,-0.310&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=51.505&longitude=0.008&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505&longitude=0.008&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=51.505&longitude=0.008&current=us_aqi
@@ -3522,7 +3522,7 @@ watch {"CASIO":[0,49,80,80,71,0,80,97,103,111,32,80,97,103,111,0,0,0,108,25... 7
 watch {"CASIO":[25,49,67,65,73,0,67,97,105,114,111,0,0,0,0,0,0,0,188,11,52,... 674 numbers, 81c5842ea1]}
 watch {"PHONE_BAT":-1,"PHONE_LEFT":-1}
 watch {"LAT":515000,"LON":0,"DECL":13}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505,51.645,51.595,51.505,51.405,51.365,51.405,51.505,51.595,51.785,51.695,51.505,51.305,51.225,51.305,51.505,51.695&longitude=0.008,0.000,0.153,0.217,0.160,0.000,-0.160,-0.217,-0.153,0.008,0.323,0.442,0.312,-0.000,-0.312,-0.442,-0.323&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505,51.645,51.604,51.505,51.406,51.365,51.406,51.505,51.604,51.785,51.703,51.505,51.307,51.225,51.307,51.505,51.703&longitude=0.008,0.008,0.167,0.233,0.167,0.008,-0.151,-0.217,-0.151,0.008,0.326,0.458,0.326,0.008,-0.310,-0.442,-0.310&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=51.505&longitude=0.008&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505&longitude=0.008&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=51.505&longitude=0.008&current=us_aqi
@@ -3559,7 +3559,7 @@ watch {"CASIO":[0,49,80,80,71,0,80,97,103,111,32,80,97,103,111,0,0,0,108,25... 7
 watch {"CASIO":[25,49,67,65,73,0,67,97,105,114,111,0,0,0,0,0,0,0,188,11,52,... 674 numbers, 81c5842ea1]}
 watch {"PHONE_BAT":-1,"PHONE_LEFT":-1}
 watch {"LAT":515000,"LON":0,"DECL":13}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505,51.645,51.595,51.505,51.405,51.365,51.405,51.505,51.595,51.785,51.695,51.505,51.305,51.225,51.305,51.505,51.695&longitude=0.008,0.000,0.153,0.217,0.160,0.000,-0.160,-0.217,-0.153,0.008,0.323,0.442,0.312,-0.000,-0.312,-0.442,-0.323&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505,51.645,51.604,51.505,51.406,51.365,51.406,51.505,51.604,51.785,51.703,51.505,51.307,51.225,51.307,51.505,51.703&longitude=0.008,0.008,0.167,0.233,0.167,0.008,-0.151,-0.217,-0.151,0.008,0.326,0.458,0.326,0.008,-0.310,-0.442,-0.310&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=51.505&longitude=0.008&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505&longitude=0.008&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=51.505&longitude=0.008&current=us_aqi
@@ -3598,7 +3598,7 @@ watch {"CASIO":[0,49,80,80,71,0,80,97,103,111,32,80,97,103,111,0,0,0,108,25... 7
 watch {"CASIO":[25,49,67,65,73,0,67,97,105,114,111,0,0,0,0,0,0,0,188,11,52,... 674 numbers, 81c5842ea1]}
 watch {"PHONE_BAT":-1,"PHONE_LEFT":-1}
 watch {"LAT":515000,"LON":0,"DECL":13}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505,51.645,51.595,51.505,51.405,51.365,51.405,51.505,51.595,51.785,51.695,51.505,51.305,51.225,51.305,51.505,51.695&longitude=0.008,0.000,0.153,0.217,0.160,0.000,-0.160,-0.217,-0.153,0.008,0.323,0.442,0.312,-0.000,-0.312,-0.442,-0.323&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505,51.645,51.604,51.505,51.406,51.365,51.406,51.505,51.604,51.785,51.703,51.505,51.307,51.225,51.307,51.505,51.703&longitude=0.008,0.008,0.167,0.233,0.167,0.008,-0.151,-0.217,-0.151,0.008,0.326,0.458,0.326,0.008,-0.310,-0.442,-0.310&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=51.505&longitude=0.008&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505&longitude=0.008&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=51.505&longitude=0.008&current=us_aqi
@@ -3613,7 +3613,7 @@ watch {"CASIO":[0,49,80,80,71,0,80,97,103,111,32,8... same as before, 7c5caa
 watch {"CASIO":[25,49,67,65,73,0,67,97,105,114,111... same as before, 665636
 watch {"PHONE_BAT":-1,"PHONE_LEFT":-1}
 watch {"LAT":515000,"LON":0,"DECL":13}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, ff3558
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, fe440b
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, f7c784
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, ea9cd4
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, d4d4d7
@@ -3644,7 +3644,7 @@ watch {"CASIO":[0,49,80,80,71,0,80,97,103,111,32,80,97,103,111,0,0,0,108,25... 7
 watch {"CASIO":[25,49,67,65,73,0,67,97,105,114,111,0,0,0,0,0,0,0,188,11,52,... 674 numbers, 81c5842ea1]}
 watch {"PHONE_BAT":-1,"PHONE_LEFT":-1}
 watch {"LAT":515000,"LON":0,"DECL":13}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505,51.645,51.595,51.505,51.405,51.365,51.405,51.505,51.595,51.785,51.695,51.505,51.305,51.225,51.305,51.505,51.695&longitude=0.008,0.000,0.153,0.217,0.160,0.000,-0.160,-0.217,-0.153,0.008,0.323,0.442,0.312,-0.000,-0.312,-0.442,-0.323&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505,51.645,51.604,51.505,51.406,51.365,51.406,51.505,51.604,51.785,51.703,51.505,51.307,51.225,51.307,51.505,51.703&longitude=0.008,0.008,0.167,0.233,0.167,0.008,-0.151,-0.217,-0.151,0.008,0.326,0.458,0.326,0.008,-0.310,-0.442,-0.310&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=51.505&longitude=0.008&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505&longitude=0.008&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=51.505&longitude=0.008&current=us_aqi
@@ -3686,7 +3686,7 @@ watch {"LAUNCH_NAMES":"||#5Weather||||||"}
 answer {"ok":true,"placeKnown":true,"placeAsked":false}
 page {"type":"watch","ok":true}
 watch {"LAT":100000,"LON":200000,"DECL":25}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=10.005,10.145,10.095,10.005,9.905,9.855,9.905,10.005,10.095,10.285,10.195,10.005,9.805,9.725,9.805,10.005,10.195&longitude=20.004,20.003,20.101,20.146,20.100,20.005,19.897,19.862,19.898,19.996,20.204,20.288,20.200,19.997,19.794,19.720,19.797&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=10.005,10.145,10.104,10.005,9.906,9.865,9.906,10.005,10.104,10.285,10.203,10.005,9.807,9.725,9.807,10.005,10.203&longitude=20.004,20.004,20.104,20.146,20.104,20.004,19.903,19.862,19.903,20.004,20.205,20.288,20.205,20.004,19.803,19.720,19.803&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=10.005&longitude=20.004&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=10.005&longitude=20.004&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=10.005&longitude=20.004&current=us_aqi
@@ -3737,7 +3737,7 @@ watch {"WORLD":[76,79,78,0,76,111,110,100,111,110,0,0,0,0,0,0,31,20,243,255... 1
 watch {"CASIO":[0,49,80,80,71,0,80,97,103,111,32,80,97,103,111,0,0,0,108,25... 702 numbers, 0e2af08a67]}
 watch {"CASIO":[25,49,67,65,73,0,67,97,105,114,111,0,0,0,0,0,0,0,188,11,52,... 674 numbers, 81c5842ea1]}
 watch {"LAT":515000,"LON":0,"DECL":13}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505,51.645,51.595,51.505,51.405,51.365,51.405,51.505,51.595,51.785,51.695,51.505,51.305,51.225,51.305,51.505,51.695&longitude=0.008,0.000,0.153,0.217,0.160,0.000,-0.160,-0.217,-0.153,0.008,0.323,0.442,0.312,-0.000,-0.312,-0.442,-0.323&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505,51.645,51.604,51.505,51.406,51.365,51.406,51.505,51.604,51.785,51.703,51.505,51.307,51.225,51.307,51.505,51.703&longitude=0.008,0.008,0.167,0.233,0.167,0.008,-0.151,-0.217,-0.151,0.008,0.326,0.458,0.326,0.008,-0.310,-0.442,-0.310&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=51.505&longitude=0.008&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505&longitude=0.008&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=51.505&longitude=0.008&current=us_aqi
@@ -3755,7 +3755,7 @@ watch {"PLUGS":[0]}
 watch {"WX_TIME":1799748000,"WX_TEMP":53,"WX_FEELS":-12,"WX_UV":4,"WX_WIND":43,"WX_WDIR":0,"WX_RAIN":55,"WX_COND":3,"WX_HI":90,"WX_LO":10,"WX_HUM":67,"WX_HOURLY":[0,109,69,107,246,247,247,248,249,249,250,128,251,252,253,25... 100 numbers, 55864678f9]}
 watch {"WX_TIME":1799749800,"WX_TEMP":53,"WX_FEELS":-12,"WX_UV":4,"WX_WIND":43,"WX_WDIR":0,"WX_RAIN":55,"WX_COND":3,"WX_HI":90,"WX_LO":10,"WX_HUM":67,"WX_HOURLY":[0,109,69,107,246,247,247,248,249,249,250,128,251,252,253,25... 100 numbers, 55864678f9]}
 watch {"LAT":515000,"LON":0,"DECL":13}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, ff3558
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, fe440b
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, f7c784
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, ea9cd4
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, d4d4d7
@@ -3766,7 +3766,7 @@ says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"WX_TIME":1799751600,"WX_TEMP":53,"WX_FEELS":-12,"WX_UV":4,"WX_WIND":43,"WX_WDIR":0,"WX_RAIN":55,"WX_COND":3,"WX_HI":90,"WX_LO":10,"WX_HUM":67,"WX_HOURLY":[0,109,69,107,246,247,247,248,249,249,250,128,251,252,253,25... 100 numbers, 55864678f9]}
 watch {"LAT":515000,"LON":0,"DECL":13}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, ff3558
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, fe440b
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, f7c784
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, ea9cd4
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, d4d4d7
@@ -3776,7 +3776,7 @@ says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"LAT":515000,"LON":0,"DECL":13}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, ff3558
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, fe440b
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, f7c784
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, ea9cd4
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, d4d4d7
@@ -3872,7 +3872,7 @@ watch {"CASIO":[0,49,80,80,71,0,80,97,103,111,32,80,97,103,111,0,0,0,108,25... 7
 watch {"CASIO":[25,49,67,65,73,0,67,97,105,114,111,0,0,0,0,0,0,0,188,11,52,... 674 numbers, 81c5842ea1]}
 watch {"PHONE_BAT":-1,"PHONE_LEFT":-1}
 watch {"LAT":515000,"LON":0,"DECL":13}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505,51.645,51.595,51.505,51.405,51.365,51.405,51.505,51.595,51.785,51.695,51.505,51.305,51.225,51.305,51.505,51.695&longitude=0.008,0.000,0.153,0.217,0.160,0.000,-0.160,-0.217,-0.153,0.008,0.323,0.442,0.312,-0.000,-0.312,-0.442,-0.323&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505,51.645,51.604,51.505,51.406,51.365,51.406,51.505,51.604,51.785,51.703,51.505,51.307,51.225,51.307,51.505,51.703&longitude=0.008,0.008,0.167,0.233,0.167,0.008,-0.151,-0.217,-0.151,0.008,0.326,0.458,0.326,0.008,-0.310,-0.442,-0.310&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=51.505&longitude=0.008&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505&longitude=0.008&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=51.505&longitude=0.008&current=us_aqi
@@ -3910,7 +3910,7 @@ watch {"CASIO":[0,49,80,80,71,0,80,97,103,111,32,80,97,103,111,0,0,0,108,25... 7
 watch {"CASIO":[25,49,67,65,73,0,67,97,105,114,111,0,0,0,0,0,0,0,188,11,52,... 674 numbers, 81c5842ea1]}
 watch {"PHONE_BAT":-1,"PHONE_LEFT":-1}
 watch {"LAT":515000,"LON":0,"DECL":13}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505,51.645,51.595,51.505,51.405,51.365,51.405,51.505,51.595,51.785,51.695,51.505,51.305,51.225,51.305,51.505,51.695&longitude=0.008,0.000,0.153,0.217,0.160,0.000,-0.160,-0.217,-0.153,0.008,0.323,0.442,0.312,-0.000,-0.312,-0.442,-0.323&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505,51.645,51.604,51.505,51.406,51.365,51.406,51.505,51.604,51.785,51.703,51.505,51.307,51.225,51.307,51.505,51.703&longitude=0.008,0.008,0.167,0.233,0.167,0.008,-0.151,-0.217,-0.151,0.008,0.326,0.458,0.326,0.008,-0.310,-0.442,-0.310&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=51.505&longitude=0.008&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=51.505&longitude=0.008&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=51.505&longitude=0.008&current=us_aqi
@@ -3937,7 +3937,7 @@ watch {"CASIO":[25,49,67,65,73,0,67,97,105,114,111... same as before, 665636
 watch {"PHONE_BAT":-1,"PHONE_LEFT":-1}
 watch {"PLUGS":[0]}
 watch {"LAT":515000,"LON":0,"DECL":13}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, ff3558
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, fe440b
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, f7c784
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, ea9cd4
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, d4d4d7
@@ -3948,7 +3948,7 @@ says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"LAT":515000,"LON":0,"DECL":13}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, ff3558
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, fe440b
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, f7c784
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, ea9cd4
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, d4d4d7
@@ -3966,7 +3966,7 @@ watch {"CASIO":[25,49,67,65,73,0,67,97,105,114,111... same as before, 665636
 watch {"PHONE_BAT":-1,"PHONE_LEFT":-1}
 watch {"PLUGS":[0]}
 watch {"LAT":515000,"LON":0,"DECL":13}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, ff3558
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, fe440b
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, f7c784
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, ea9cd4
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, d4d4d7
@@ -3977,7 +3977,7 @@ says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"LAT":515000,"LON":0,"DECL":13}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, ff3558
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, fe440b
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, f7c784
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, ea9cd4
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, d4d4d7
@@ -3988,7 +3988,7 @@ says [last-light] extras, air: network
 says [last-light] extras, sea: network
 says [last-light] extras, aqi: network
 watch {"LAT":515000,"LON":0,"DECL":13}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, ff3558
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, fe440b
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, f7c784
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, ea9cd4
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, d4d4d7
@@ -4005,7 +4005,7 @@ watch {"CASIO":[0,49,80,80,71,0,80,97,103,111,32,80,97,103,111,0,0,0,108,25... 7
 watch {"CASIO":[25,49,67,65,73,0,67,97,105,114,111,0,0,0,0,0,0,0,188,11,52,... 674 numbers, 81c5842ea1]}
 watch {"PHONE_BAT":-1,"PHONE_LEFT":-1}
 watch {"LAT":404168,"LON":-37038,"DECL":7}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=40.415,40.555,40.515,40.415,40.315,40.275,40.315,40.415,40.515,40.695,40.615,40.415,40.215,40.135,40.215,40.415,40.615&longitude=-3.704,-3.705,-3.571,-3.520,-3.574,-3.703,-3.836,-3.888,-3.834,-3.706,-3.445,-3.336,-3.444,-3.702,-3.968,-4.072,-3.959&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=40.415,40.555,40.514,40.415,40.316,40.275,40.316,40.415,40.514,40.695,40.613,40.415,40.217,40.135,40.217,40.415,40.613&longitude=-3.704,-3.704,-3.574,-3.520,-3.574,-3.704,-3.834,-3.888,-3.834,-3.704,-3.444,-3.336,-3.444,-3.704,-3.964,-4.072,-3.964&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=40.415&longitude=-3.704&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=40.415&longitude=-3.704&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=40.415&longitude=-3.704&current=us_aqi
@@ -4082,7 +4082,7 @@ watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,"PTREND10":-18,"HUM":81,"DEW10
 watch {"PLUGS":[0]}
 preset 2 at work
 watch {"LAT":406000,"LON":-39000,"DECL":6}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=40.605,40.745,40.695,40.605,40.505,40.465,40.505,40.605,40.695,40.885,40.795,40.605,40.405,40.325,40.405,40.605,40.795&longitude=-3.905,-3.900,-3.772,-3.721,-3.775,-3.904,-4.024,-4.090,-4.036,-3.902,-3.639,-3.537,-3.638,-3.902,-4.163,-4.274,-4.154&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=40.605,40.745,40.704,40.605,40.506,40.465,40.506,40.605,40.704,40.885,40.803,40.605,40.407,40.325,40.407,40.605,40.803&longitude=-3.905,-3.905,-3.775,-3.721,-3.775,-3.905,-4.036,-4.090,-4.036,-3.905,-3.645,-3.537,-3.645,-3.905,-4.166,-4.274,-4.166&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=40.605&longitude=-3.905&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 2af99d
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=40.605&longitude=-3.905&current=us_aqi
@@ -4098,7 +4098,7 @@ watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,... same as before, 87dd89
 watch {"PLUGS":[0]}
 preset 1 at neither
 watch {"LAT":511300,"LON":13200,"DECL":17}
-GET https://marine-api.open-meteo.com/v1/marine?latitude=51.135,51.275,51.225,51.135,51.035,50.995,51.035,51.135,51.225,51.415,51.325,51.135,50.935,50.855,50.935,51.135,51.325&longitude=1.315,1.327,1.485,1.538,1.471,1.327,1.169,1.092,1.166,1.323,1.640,1.761,1.634,1.323,1.000,0.869,1.000&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
+GET https://marine-api.open-meteo.com/v1/marine?latitude=51.135,51.275,51.234,51.135,51.036,50.995,51.036,51.135,51.234,51.415,51.333,51.135,50.937,50.855,50.937,51.135,51.333&longitude=1.315,1.315,1.473,1.538,1.473,1.315,1.157,1.092,1.157,1.315,1.630,1.761,1.630,1.315,0.999,0.869,0.999&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT&cell_selection=sea
 GET https://api.open-meteo.com/v1/forecast?latitude=51.135&longitude=1.315&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1&minutely_15=precipitation&forecast_minutely_15=24&timeformat=unixtime&timezone=GMT
 GET https://marine-api.open-meteo.com/v1/marine?latitude=51.135&longitude=1.315&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-quality?latitude=51.135&longitude=1.315&current=us_aqi
@@ -4115,7 +4115,7 @@ watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,... same as before, 87dd89
 watch {"PLUGS":[0]}
 preset 4 at the coast
 watch {"LAT":406000,"LON":-39000,"DECL":6}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 072ffb
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, d973ec
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, d17e58
 GET https://marine-api.open-meteo.com/v1/marine?latitude=40.605&longitude=-3.905&current=sea_surface_temperature,wave_height&cell_selection=sea
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 5f407b
@@ -4284,7 +4284,7 @@ GET https://marine-api.open-meteo.com/v1/marine?la... same as before, b13502
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 5f407b
 watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,... same as before, 87dd89
 watch {"LAT":406000,"LON":-39000,"DECL":6}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 072ffb
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, d973ec
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, d17e58
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, b13502
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 5f407b
@@ -4444,7 +4444,7 @@ GET https://marine-api.open-meteo.com/v1/marine?la... same as before, b13502
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 5f407b
 watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,... same as before, 87dd89
 watch {"LAT":406000,"LON":-39000,"DECL":6}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 072ffb
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, d973ec
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, d17e58
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, b13502
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 5f407b
@@ -4604,7 +4604,7 @@ GET https://marine-api.open-meteo.com/v1/marine?la... same as before, b13502
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 5f407b
 watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,... same as before, 87dd89
 watch {"LAT":406000,"LON":-39000,"DECL":6}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 072ffb
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, d973ec
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, d17e58
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, b13502
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 5f407b
@@ -4764,7 +4764,7 @@ GET https://marine-api.open-meteo.com/v1/marine?la... same as before, b13502
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 5f407b
 watch {"SEA_T10":83,"WAVE_CM":126,"PRESS10":10123,... same as before, 87dd89
 watch {"LAT":406000,"LON":-39000,"DECL":6}
-GET https://marine-api.open-meteo.com/v1/marine?la... same as before, 072ffb
+GET https://marine-api.open-meteo.com/v1/marine?la... same as before, d973ec
 GET https://api.open-meteo.com/v1/forecast?latitud... same as before, d17e58
 GET https://marine-api.open-meteo.com/v1/marine?la... same as before, b13502
 GET https://air-quality-api.open-meteo.com/v1/air-... same as before, 5f407b

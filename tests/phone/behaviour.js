@@ -70,6 +70,13 @@ module.exports = {
     phone.advance(5);
     assert.deepStrictEqual(Object.keys(values).filter((name) => phone.last(name) === undefined), []);
   },
+  'requests are the same for everyone in the same 1 km cell': function () {
+    const requests = (position) => { const phone = startPhone({ position }); phone.advance(5); return phone.log.filter((line) => line.startsWith('GET ')); };
+    [[[51.5005, -0.1190], [51.5095, -0.1270]], [[-51.6999, -57.8501], [-51.6901, -57.8590]]].forEach((cell) => {
+      assert.ok(requests(cell[0]).length > 4);
+      assert.deepStrictEqual(requests(cell[0]), requests(cell[1]));
+    });
+  },
   'live settings: only what changed is sent, and a watch out of reach gets it later': function () {
     const phone = startPhone({ position: null, store: { 'clay-settings': JSON.stringify({ PRESET_ACTIVE: '1', ROW1: '1', ROW2: '2' }) } });
     const change = (values) => phone.askPage({ type: 'settings', response: pageAnswer(values) });

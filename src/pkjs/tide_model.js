@@ -54,7 +54,7 @@ function placesToAsk(latitude, longitude) {
       places.push([Math.max(-89.9, Math.min(89.9, north)), (east + 540) % 360 - 180]);
     }
   });
-  return places.map(function (place) { return geo.snapToGrid(place[0], place[1]); });
+  return places;
 }
 
 // Open-Meteo's sea level runs about 30 minutes early, as if averages over an hour were stamped at its start: official
@@ -73,7 +73,11 @@ function turnsAt(answer) {
 
 // Calls done(turns, sea): the tides of the nearest cell that has any, and where that is as [latitude, longitude]. Both
 // are empty, [] and null, far from the sea.
-function fetchModelTides(latitude, longitude, done, failed) {
+//
+// Everything here goes by the centre of your 1 km cell, not by you: 17 places that each follow from where exactly you are
+// would give you away far closer than the one cell does.
+function fetchModelTides(exactLatitude, exactLongitude, done, failed) {
+  var cell = geo.snapToGrid(exactLatitude, exactLongitude), latitude = cell[0], longitude = cell[1];
   var url = 'https://marine-api.open-meteo.com/v1/marine?' + geo.query(placesToAsk(latitude, longitude)) +
     '&minutely_15=sea_level_height_msl&hourly=sea_level_height_msl&past_days=1&forecast_days=8' +
     '&timeformat=unixtime&timezone=GMT&cell_selection=sea';
