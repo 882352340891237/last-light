@@ -8,6 +8,7 @@ var wmm = require('./wmm');
 var stations = require('./tide_stations');
 var presets = require('./presets');
 var holidays = require('./holidays');
+var shore = require('./shore');
 var plugins = require('./plugins');
 var IS_APP = require('./app_mode');   // true in the companion app build
 var Clay = require('@rebble/clay');
@@ -216,13 +217,16 @@ function sendTides(cache) {
     var v = isFinite(e.level) ? Math.max(-32000, Math.min(32000, Math.round(e.level * 100))) : -32768;
     cm.push(v & 255, (v >> 8) & 255);
   });
-  // the arrow points from where you are now to the water the tides belong to, so it follows you
-  // between downloads (checked hourly); within 1 km of that point there's no arrow
+  // The arrow points from where you are now to the closest shore, which is where the tide is, and follows
+  // you between downloads (checked hourly). Without coastline data it points to the water the tides came
+  // from. Within 1 km there's no arrow.
   var brg = -1, km10 = -1;
-  if (cache.sea && isFinite(lastLat)) km10 = Math.round(distKm(lastLat, lastLon, cache.sea[0], cache.sea[1]) * 10);
-  if (cache.sea && isFinite(lastLat) && distKm(lastLat, lastLon, cache.sea[0], cache.sea[1]) >= 1)
-    brg = bearingDeg(lastLat, lastLon, cache.sea[0], cache.sea[1]);
-  else if (!cache.sea && isFinite(cache.brg)) brg = cache.brg;
+  var to = isFinite(lastLat) ? (closestShore(lastLat, lastLon) || cache.sea) : null;
+  if (to) {
+    var km = distKm(lastLat, lastLon, to[0], to[1]);
+    km10 = Math.round(km * 10);
+    if (km >= 1) brg = bearingDeg(lastLat, lastLon, to[0], to[1]);
+  } else if (!cache.sea && isFinite(cache.brg)) brg = cache.brg;
   send({ TIDE_TIMES: bytes, TIDE_KINDS: kinds | 0, TIDE_CM: cm, TIDE_BRG: brg, TIDE_KM10: km10 });
 }
 
@@ -230,6 +234,18 @@ function sendTides(cache) {
 // (0.01 degrees of latitude; the longitude step widens towards the poles so cells stay about 1 km wide).
 // The grid never moves and there is no random jitter, so asking again and again from the same spot always
 // gives the same cell and reveals nothing more; random noise could be averaged away over many requests.
+// The closest point of the coastline, worked out on the phone from coastline data in the app, so no
+// location is sent anywhere for it. Kept for the last spot asked, since the arrow, the station choice and
+// the preset schedule all ask for the same one. Null where there's no coast in range or no data.
+var shoreMemo = { lat: NaN, lon: NaN, at: null };
+function closestShore(lat, lon) {
+  if (lat === shoreMemo.lat && lon === shoreMemo.lon) return shoreMemo.at;
+  var p = null;
+  try { p = shore.nearest(lat, lon); } catch (e) { log('shore lookup ' + e); }
+  shoreMemo = { lat: lat, lon: lon, at: p ? [p.lat, p.lon] : null };
+  return shoreMemo.at;
+}
+
 function snapToGrid(lat, lon) {
   var dLat = 0.01;
   var row = Math.floor(lat / dLat);
@@ -423,6 +439,8 @@ var OFFICIAL = {
 // that could apply here, or Norway's coast service inside its area.
 function officialFor(lat, lon) {
   var c = [];
+  var s = closestShore(lat, lon);   // measure from the shore you'd walk to, so the station is on the same water
+  if (s) { lat = s[0]; lon = s[1]; }
   if (lat < -28 && lat > -53 && (lon > 165 || lon < -175)) { var a = nearestRows(stations.linz, lat, lon); if (a) c.push(['linz', a]); }
   if (lat < -70 && lon > 160 && lon < 172) { var sb = nearestRows(stations.linz, lat, lon); if (sb) c.push(['linz', sb]); }   // Scott Base
   if (lon < -50 || lon > 130) { var n = nearestOf(stations.noaa, lat, lon); if (n) c.push(['noaa', n]); }
@@ -921,7 +939,8 @@ function checkSchedule() {
   try {
     var here = isFinite(lastLat) ? [lastLat, lastLon] : null, seaKm = NaN, cache = null;
     try { cache = JSON.parse(localStorage.getItem(TIDE_KEY)); } catch (e) {}
-    if (here && cache && cache.sea) seaKm = distKm(here[0], here[1], cache.sea[0], cache.sea[1]);
+    var coast = here ? (closestShore(here[0], here[1]) || (cache && cache.sea)) : null;
+    if (coast) seaKm = distKm(here[0], here[1], coast[0], coast[1]);
     var old = settings(), out = presets.tick(old, new Date(), here, seaKm, distKm);
     if (out) {
       // A preset saved before a setting existed doesn't hold it: send the default, or the watch would keep the old preset's.
