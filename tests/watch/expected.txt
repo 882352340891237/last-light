@@ -264,19 +264,19 @@ light on
 shot place6-view12 e25349dab62f
 light off
 shot place6-view16 2975cffcad60
-shot face7 171662f309f5
+shot face7 b798dd3224db
 light on
 shot place7-view3 e1fceff416bb
 light off
-shot place7-view4 171662f309f5
+shot place7-view4 b798dd3224db
 light on
 shot place7-view5 f8db957f0831
 light off
-shot place7-view7 171662f309f5
+shot place7-view7 b798dd3224db
 light on
 shot place7-view8 ac316c14bcaa
 light off
-shot place7-view12 171662f309f5
+shot place7-view12 b798dd3224db
 compass on
 light on
 shot place7-view16 19861e1036b2
@@ -2146,7 +2146,7 @@ light on
 shot place6-view16 b8ce7673a0e4
 compass off
 light off
-shot face7 171662f309f5
+shot face7 b798dd3224db
 light on
 shot place7-view3 e1fceff416bb
 light off

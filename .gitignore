@@ -12,8 +12,7 @@ __pycache__/
 .DS_Store
 .vscode/
 .idea/
-# local test settings and raw data used by tools/gen_assets.py
-src/c/test_override.h
+# raw data for tools/gen_assets.py
 era5/
 ne2/
-src/c/test_rain.h
+ne3/

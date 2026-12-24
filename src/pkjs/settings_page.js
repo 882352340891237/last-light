@@ -80,6 +80,7 @@ function show() {
     snaps: presets.load().snaps,
     starts: presets.starts,
     names: presets.names,
+    sharedKeys: presets.shared,
     isApp: IS_APP
   };
   keepAppOpen(true);

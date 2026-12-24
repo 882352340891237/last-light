@@ -11,7 +11,7 @@ var KEY = 'll-presets';
 var COUNT = 4;
 var NAMES = ['Main', 'Work', 'Travel', 'Beach'];
 
-// Settings that belong to all presets. page.js has a copy.
+// Settings that belong to all presets, by their keys. The settings page gets this too.
 var SHARED = /^(PRESET_|SCHED_|R[1-4]_|SAVE_WORK|SAVE_HOME|RESET$|PAGE_MINI$)/;
 
 // A preset that has never been opened starts as a copy of preset 1 with these changes.
@@ -162,4 +162,4 @@ function tick(settings, now, here, seaKm) {
   return next;
 }
 
-module.exports = { afterSave: afterSave, tick: tick, load: load, reset: reset, names: NAMES, starts: STARTS };
+module.exports = { shared: SHARED.source, afterSave: afterSave, tick: tick, load: load, reset: reset, names: NAMES, starts: STARTS };

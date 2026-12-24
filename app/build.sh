@@ -1,15 +1,19 @@
 #!/bin/sh
-# Builds the companion watch app (Last Light App) from the same source as the face.
-# It copies src/ and resources/, swaps in app/package.json (its own name and UUID, watchface false)
-# and adds app_mode.h (LL_APP 1 in main.c) and app_mode.js (the phone side knows it's the app).
-# Run from the repository root: sh app/build.sh
-# The result is build-app/build/build-app.pbw
+# Builds the app version (Last Light App) from the watchface's source: sh app/build.sh, from any folder.
+# The result is build-app/build/build-app.pbw.
+#
+# It's a copy of the source in build-app/ with four things changed: package.json (make_package.js), the menu icon, and
+# app_mode.h and app_mode.js, by which the code on the watch and on the phone know that they're the app.
 set -e
-rm -rf build-app && mkdir build-app
+cd "$(dirname "$0")/.."
+rm -rf build-app
+mkdir -p build-app
 cp -r src resources wscript build-app/
-cp app/package.json build-app/package.json
-cp app/app_mode.h build-app/src/c/app_mode.h
-cp app/app_mode.js build-app/src/pkjs/app_mode.js
-mkdir -p build-app/resources/images && cp app/menu_icon.png build-app/resources/images/menu_icon.png
-[ -d node_modules ] && cp -r node_modules build-app/ || true
-cd build-app && pebble build
+if [ -d node_modules ]; then cp -r node_modules build-app/; fi
+node app/make_package.js > build-app/package.json
+cp app/app_mode.h build-app/src/c/
+cp app/app_mode.js build-app/src/pkjs/
+mkdir -p build-app/resources/images
+cp app/menu_icon.png build-app/resources/images/
+cd build-app
+pebble build

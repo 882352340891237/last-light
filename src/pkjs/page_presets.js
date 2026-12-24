@@ -4,7 +4,7 @@
 // phone had it when the page opened.
 module.exports = function (page) {
   var data = page.data, PRESETS = ['1', '2', '3', '4'];
-  var SHARED = /^(PRESET_|SCHED_|R[1-4]_|SAVE_WORK|SAVE_HOME|RESET$|PAGE_MINI$)/;   // settings of all presets, as in presets.js
+  var SHARED = new RegExp(data.sharedKeys);   // settings of all presets
   var held = {};     // by preset: the values it has on this page while it isn't showing
   var stored = { presets: {}, shared: {}, active: '' };   // what the phone has now; of the presets only the ones opened here
 
