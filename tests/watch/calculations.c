@@ -65,9 +65,18 @@ static void check_heading(void) {
   compass_stop();
 }
 
+static void check_compass_filter(void) {  // the full compass is finer, also when the small one was open before it
+  extern CompassHeading g_fake_heading_filter;
+  open_small_compass();
+  check("small compass filter", 0, g_fake_heading_filter, DEG_TO_TRIGANGLE(2));
+  compass_start();
+  check("full compass filter", 0, g_fake_heading_filter, DEG_TO_TRIGANGLE(1));
+}
+
 int main(void) {
   check_temperatures();
   check_wind();
   check_heading();
+  check_compass_filter();
   return s_failures > 0;
 }

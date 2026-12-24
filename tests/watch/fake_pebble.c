@@ -233,7 +233,8 @@ int accel_service_peek(AccelData *out) { *out = s_tilt; return 0; }
 static CompassHeadingHandler s_on_compass;
 void compass_service_subscribe(CompassHeadingHandler handler) { puts("compass on"); s_on_compass = handler; }
 void compass_service_unsubscribe(void) { if (s_on_compass) puts("compass off"); s_on_compass = NULL; }
-int compass_service_set_heading_filter(CompassHeading filter) { return 0; }
+CompassHeading g_fake_heading_filter;   // for calculations.c
+int compass_service_set_heading_filter(CompassHeading filter) { g_fake_heading_filter = filter; return 0; }
 
 static bool s_has_touch;
 static TouchServiceHandler s_on_touch;
@@ -384,7 +385,10 @@ void run_command(char *line) {
   else if (IS("quiet")) s_quiet = a;
   else if (IS("has_touch")) s_has_touch = a;
   else if (IS("woken")) s_woken = a;
-  else if (IS("wakeup")) { if (s_on_wakeup) s_on_wakeup(7, 1); }
+  else if (IS("cut_settings")) {                                          // to so many bytes, as an older version saved them
+    s_saved[1].size = a;
+    if (b) persist_write_int(8, a); else persist_delete(8);               // the first versions didn't save the length
+  } else if (IS("wakeup")) { if (s_on_wakeup) s_on_wakeup(7, 1); }
   else if (IS("compass")) {                                               // heading in degrees, CompassStatus
     CompassHeadingData heading = {.magnetic_heading = TRIG_MAX_ANGLE - DEG_TO_TRIGANGLE(a), .compass_status = b};
     if (s_on_compass) s_on_compass(heading);

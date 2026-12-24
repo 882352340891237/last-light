@@ -53,12 +53,13 @@ static void on_heading(CompassHeadingData reading) {
 }
 
 static void listen(int filter_degrees) {
-  if (s_is_listening) return;
-  s_is_listening = true;
-  s_has_reading = false;
-  // Don't use compass_service_peek() to have a heading at once: in PebbleOS it starts a timer that stops the compass
-  // for good after 11 seconds. The first reading comes soon enough by itself.
-  compass_service_subscribe(on_heading);
+  if (!s_is_listening) {
+    s_is_listening = true;
+    s_has_reading = false;
+    // Don't use compass_service_peek() to have a heading at once: in PebbleOS it starts a timer that stops the compass
+    // for good after 11 seconds. The first reading comes soon enough by itself.
+    compass_service_subscribe(on_heading);
+  }
   compass_service_set_heading_filter(DEG_TO_TRIGANGLE(filter_degrees));  // after subscribing, which resets it
 }
 
