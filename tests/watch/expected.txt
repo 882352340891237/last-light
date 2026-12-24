@@ -3934,3 +3934,41 @@ saved 19: 4 bytes, ab3d76f3
 saved 20: 168 bytes, 5f6edc86
 saved 30: 144 bytes, b929e2d4
 
+== face places_past_the_map
+shot latitude89 e328a5f63c67
+shot latitude-89 5cd29b575845
+saved 1: 140 bytes, 6ef94f14
+saved 2: 160 bytes, 6951f10e
+saved 3: 12 bytes, 06da841b
+saved 4: 4 bytes, fb69b604
+saved 5: 172 bytes, e516082a
+saved 7: 56 bytes, 81b635a5
+saved 8: 4 bytes, 5730e33f
+saved 9: 28 bytes, c98b7086
+saved 11: 108 bytes, 483b05c4
+saved 12: 252 bytes, fea8d06d
+saved 13: 228 bytes, 18d30e72
+saved 19: 4 bytes, ab3d76f3
+saved 20: 168 bytes, 5f6edc86
+saved 30: 144 bytes, b929e2d4
+
+== app places_past_the_map
+compass on
+compass off
+shot latitude89 e328a5f63c67
+shot latitude-89 5cd29b575845
+saved 1: 140 bytes, f9effa09
+saved 2: 160 bytes, 6951f10e
+saved 3: 12 bytes, 06da841b
+saved 4: 4 bytes, fb69b604
+saved 5: 172 bytes, e516082a
+saved 7: 56 bytes, 81b635a5
+saved 8: 4 bytes, 5730e33f
+saved 9: 28 bytes, c98b7086
+saved 11: 108 bytes, 483b05c4
+saved 12: 252 bytes, fea8d06d
+saved 13: 228 bytes, 18d30e72
+saved 19: 4 bytes, ab3d76f3
+saved 20: 168 bytes, 5f6edc86
+saved 30: 144 bytes, b929e2d4
+

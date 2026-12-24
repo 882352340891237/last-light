@@ -12,7 +12,7 @@
 
 // Saved as it stands in memory: don't change the fields.
 typedef struct {
-  int32_t latitude_e4, longitude_e4;  // degrees x 10,000, already rounded to about 1 km by the phone
+  int32_t latitude_e4, longitude_e4;  // degrees x 10,000, as exact as the phone has it: it never leaves the watch
   uint8_t known;
   int16_t temperature_x10, feels_like_x10;  // Celsius; UNKNOWN
   int16_t uv, wind, wind_from, rain;        // wind in km/h, rain in per cent; -1 unknown

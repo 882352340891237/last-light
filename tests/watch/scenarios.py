@@ -206,6 +206,14 @@ def map_settings_one_by_one(is_app):
     return script
 
 
+def places_past_the_map(is_app):
+    """The flat map ends before the poles: an arrow at its edge says which way."""
+    script = start() + everything() + [message(MAP_PROJ=0)]
+    for latitude in (89, -89):
+        script += [place(latitude, 0), 'shot latitude%d' % latitude]
+    return script
+
+
 def map_looks(is_app):
     script = start() + everything()
     for style in range(4):
@@ -435,7 +443,7 @@ def reopened_after_timer(is_app):
     return launch('time %d' % (NOW + 900)) + ['press back', 'flick', 'shot done']
 
 
-SCENARIOS = [empty_start, all_views, views_around_the_world, rows, items, map_items, map_settings_one_by_one, map_looks, colours, wide_values, health_states, old_data, weather_kinds, battery,
+SCENARIOS = [empty_start, all_views, views_around_the_world, rows, items, map_items, map_settings_one_by_one, places_past_the_map, map_looks, colours, wide_values, health_states, old_data, weather_kinds, battery,
              world_time, touch_and_views, compass, sky_map, chimes, clocks, timer_wakeup, app_grid, odd_messages]
 # pairs that share the watch's storage: the first leaves something behind for the second
 RESTARTS = [(saved_state, reopened), (timer_after_restart, reopened),

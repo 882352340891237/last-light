@@ -145,7 +145,7 @@ static void draw_cross(double latitude, double longitude) {
     if (is_in_cross(MAX(abs(y - centre_y), abs(x - centre_x)))) draw_cross_pixel(x, y, map_x, map_y);
   }
   if (is_scaled() || place.y != NOT_ON_MAP) return;
-  bool is_north = true;  // an arrow at the edge, for a place past it (only the flat map ends before the poles)
+  bool is_north = latitude > 0;  // an arrow at the edge, for a place past it (only the flat map ends before the poles)
   for (int row = 0; row < 4; row++) {
     gfx_hline(centre_x - row, centre_x + row, is_north ? s_frame.origin.y + row : bottom - 1 - row, WHITE);
   }

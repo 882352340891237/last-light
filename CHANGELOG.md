@@ -12,6 +12,7 @@ Fixes:
 - Changing the corner size of the pop-ups left the corners of the map as they were until the map was next drawn.
 - Privacy: where the tides come from Open-Meteo (places with no official tide station near), the request held 17 points around you, each rounded by itself. Together they could narrow your position down to far less than the 1 km promised. The points now go around the centre of your 1 km cell, so everyone in the cell sends the same request.
 - The phone battery stayed empty when the date row was the only place that showed it.
+- For a place south of the flat map, such as a station deep in Antarctica, the arrow stood at the top edge and pointed north.
 
 ## v0.8.19 (24 December 2026)
 
