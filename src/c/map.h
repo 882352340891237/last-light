@@ -13,6 +13,7 @@ typedef struct {
   uint8_t small_corners;   // 1: cut just the corner pixel (matches the pop-ups' small corners)
   uint8_t relief;    // 0 off, 1 height tint only, 2 tint + sun hillshade
   uint8_t snow;      // seasonal snow on/off
+  uint8_t seasons;   // sea ice and seasonal land colours on/off
   uint8_t line;      // solid line through the middle of twilight (sun 9 degrees below the horizon)
   uint8_t dark;      // night darkness A-D (0-3)
   uint8_t clouds;    // draw the cloud grid from the phone

@@ -236,7 +236,8 @@
       "CHIME_TUNE",
       "CHIME_VOL",
       "FACE_COL",
-      "FACE_INK"
+      "FACE_INK",
+      "SEASONS"
     ],
     "resources": {
       "media": [

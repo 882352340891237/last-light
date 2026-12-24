@@ -103,6 +103,7 @@ typedef struct {
   uint8_t chime_vol;      // speaker volume, 10-100
   uint8_t face_col;       // rows and top left background: 0 black, 1 as the time box, 2.. the time box colours (BOX_COL + 2)
   uint8_t face_ink;       // their text: 0 automatic, then as BOX_INK
+  uint8_t seasons;        // sea ice and seasonal land colours (dry grass, autumn leaves) on the map
 } Settings;
 
 typedef struct {
@@ -148,12 +149,12 @@ typedef struct {
 
 enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_WX_OLD = 6 /* whole degrees */, K_TIDE_CM = 7, K_SETLEN = 8, K_EXTRA = 9, K_CLOCKS = 10, K_WX = 11, K_CASIO_N = 19, K_CASIO0 = 20, K_LAUNCH = 30 };
 // bytes of Settings that hold settings (the last field's end, not the padded size); update with each new field
-#define SETTINGS_LEN ((int)(offsetof(Settings, face_ink) + 1))
+#define SETTINGS_LEN ((int)(offsetof(Settings, seasons) + 1))
 #define DATA_VERSION 1
 
 static const Settings DEFAULT_SETTINGS = {
   .cross = 1, .tla = 0, .tlb = 1, .sun_mid = 0, .hour_buzz = 0, .status_x = 0, .compass = 0, .compass_secs = 10, .map_style = 2, .map_proj = 0, .map_border = 0, .map_round = 1,
-  .relief = 2, .snow = 1, .twilight_line = 1, .rows = {1, 3, 2, 4}, .gest = {3, LL_APP ? 9 /* A_APPS */ : 0, 1, 4, 11 /* A_ROTATE */, 6}, .tap_rows = 1, .view_secs = 60, .view_light = 1, .flick = {0}, .night = 4, .clouds = 0, .cloud_style = 0, .big_map = 0, .wrows = {20, 23, 8 /* ROW_STATUS */}, .wzone = 3, .pos_map = 0, .pos_time = 2, .tl1 = 0, .tl2 = 0, .tide_graph = 1, .feels = 0, .clock24 = 1, .vibe_bt = 1,
+  .relief = 2, .snow = 1, .seasons = 1, .twilight_line = 1, .rows = {1, 3, 2, 4}, .gest = {3, LL_APP ? 9 /* A_APPS */ : 0, 1, 4, 11 /* A_ROTATE */, 6}, .tap_rows = 1, .view_secs = 60, .view_light = 1, .flick = {0}, .night = 4, .clouds = 0, .cloud_style = 0, .big_map = 0, .wrows = {20, 23, 8 /* ROW_STATUS */}, .wzone = 3, .pos_map = 0, .pos_time = 2, .tl1 = 0, .tl2 = 0, .tide_graph = 1, .feels = 0, .clock24 = 1, .vibe_bt = 1,
   .second_off = 0, .second_off2 = 0, .second_next = 0, .step_goal = 8000, .sleep_goal = 480,
   .chime_vol = 50, .app_start = 2 /* A_COMPASS */, .app_quit = 30, .date_l = 1 /* DP_WDAY */, .date_r = 3 /* DP_ISO */, .big_status = 1, .pop_order = 4 /* smart */, .pop_style = 1 /* outlined text */,
   .custom = {{1, 5, 7, 6}, {9, 10, 11, 12}, {13, 17, 14, 0}, {18, 8, 16, 0}},   // see IT_* in the custom rows section
@@ -179,7 +180,7 @@ static bool s_have_heading;
 // ---------------------------------------------------------------- helpers
 static void apply_map_options(void) {
   MapOptions o = {.proj = s_set.map_proj, .style = s_set.map_style, .border = s_set.map_border,
-                  .rounded = s_set.map_round, .small_corners = s_set.pop_corner, .relief = s_set.relief, .snow = s_set.snow, .line = s_set.twilight_line == 1 || (s_set.twilight_line == 2 && s_set.map_style == 1),
+                  .rounded = s_set.map_round, .small_corners = s_set.pop_corner, .relief = s_set.relief, .snow = s_set.snow, .seasons = s_set.seasons, .line = s_set.twilight_line == 1 || (s_set.twilight_line == 2 && s_set.map_style == 1),
                   .dark = s_set.night, .clouds = s_set.clouds, .cross = s_set.cross};
   g_cloud_style = s_set.cloud_style;
   map_set_options(&o);
@@ -3793,7 +3794,7 @@ static void sanitise_settings(void) {
   CLAMP(planets, 0, 1) CLAMP(health_chart, 0, 1) CLAMP(wind_unit, 0, 4)
   CLAMP(press_unit, 0, 3) CLAMP(day_fmt, 0, 4) CLAMP(buzz_len, 0, 2)
   CLAMP(buzz_speed, 0, 2) CLAMP(chime_tune, 0, 4) CLAMP(chime_vol, 10, 100)
-  CLAMP(face_col, 0, 9) CLAMP(face_ink, 0, 7)
+  CLAMP(face_col, 0, 9) CLAMP(face_ink, 0, 7) CLAMP(seasons, 0, 1)
   for (int i = 0; i < 4; i++) if (s_set.corner[i] >= IT_N) s_set.corner[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (s_set.ocean[i] >= IT_N) s_set.ocean[i] = IT_NONE;
   for (int i = 0; i < 3; i++) if (!(s_set.wrows[i] < ROW_N || (s_set.wrows[i] >= WROW_CITY && s_set.wrows[i] <= WROW_DST))) s_set.wrows[i] = DEFAULT_SETTINGS.wrows[i];
@@ -3851,7 +3852,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   SET(TIDE_HTS, tide_hts) SET(CD_DATE, cd_date) SET(GREY_LBL, grey_labels)
   SET(STEP_GOAL, step_goal) SET(SLEEP_GOAL, sleep_goal) SET(HEALTH_CHART, health_chart) SET(WIND_UNIT, wind_unit)
   SET(PRESS_UNIT, press_unit) SET(DAY_FMT, day_fmt) SET(BUZZ_LEN, buzz_len) SET(BUZZ_SPEED, buzz_speed)
-  SET(CHIME_TUNE, chime_tune) SET(CHIME_VOL, chime_vol) SET(FACE_COL, face_col) SET(FACE_INK, face_ink)
+  SET(CHIME_TUNE, chime_tune) SET(CHIME_VOL, chime_vol) SET(FACE_COL, face_col) SET(FACE_INK, face_ink) SET(SEASONS, seasons)
 #undef SET
 #define SETM(key, field) if ((t = dict_find(it, MESSAGE_KEY_##key))) { s_set.field = tint(t); settings = map_changed = true; }
   SETM(UNITS, units) SETM(SUN_MID, sun_mid) SETM(HOUR_BUZZ, hour_buzz) SETM(STATUS_X, status_x)

@@ -22,10 +22,11 @@ int g_map_y = MAP_Y;   // top of the map on screen; the layout setting moves it
 static uint8_t s_cache[NPIX];
 static int s_sx0 = 0, s_sw = MAP_W;   // columns shown by the scaled map (see map_draw_scaled_crop)
 static uint8_t s_snow[(NPIX + 7) / 8];
+static uint8_t s_season[(NPIX + 7) / 8];   // off season today: sea ice at sea, brown if open land, autumn colours if forest
 static uint8_t s_inside[(NPIX + 7) / 8];
 static int s_snow_doy = -1;
 static uint8_t s_colours[COLOUR_TABLE];
-static uint8_t s_night[(NPIX + 7) / 8];      // pixels in full night, for city lights
+static uint8_t s_city_on[(260 + 7) / 8];     // city lights switched on (see city_switch)
 static uint8_t s_cloud[CLOUD_W * CLOUD_H];
 static bool s_have_cloud;
 int g_cloud_style;   // look of the cloud veil, from the Cloud look setting
@@ -59,7 +60,7 @@ int g_sun_sx = -1000, g_sun_sy;
 void map_init(void) { load_colours(); }
 
 void map_set_options(const MapOptions *o) {
-  if (o->proj != s_opt.proj) { s_snow_doy = -1; s_ncities = -1; }
+  if (o->proj != s_opt.proj || o->snow != s_opt.snow || o->seasons != s_opt.seasons) { s_snow_doy = -1; s_ncities = -1; }
   s_opt = *o;
   if (s_opt.dark > 5) s_opt.dark = 1;
   load_colours();
@@ -69,6 +70,30 @@ static ResHandle map_res(void) {
   return resource_get_handle(s_opt.proj ? RESOURCE_ID_MAP_RB : RESOURCE_ID_MAP_EQ);
 }
 
+#ifndef ICE_STYLE
+#define ICE_STYLE 0   // sea ice: 0 white like the snow, 1 pale blue
+#endif
+// Off-season land, as a change of the colour the map look gave it, so it works in every look.
+// Dry grass and fields turn from green towards khaki; turning forest towards orange-brown.
+static uint8_t dry_tint(uint8_t c) {
+  int r = (c >> 4) & 3, g = (c >> 2) & 3, b = c & 3;
+  if (g > r) r = g;   // green -> khaki
+  if (b > 0) b--;
+  return 0xC0 | (r << 4) | (g << 2) | b;
+}
+static uint8_t autumn_tint(uint8_t c) {
+  int g = (c >> 2) & 3, r = g + 1 > 3 ? 3 : g + 1;
+  if (g >= 2) g--;
+  return 0xC0 | (r << 4) | (g << 2);
+}
+#if ICE_STYLE == 1
+static uint8_t ice_tint(uint8_t c) {   // the snow's colour for this light, moved towards blue
+  int r = (c >> 4) & 3, g = (c >> 2) & 3, b = c & 3;
+  if (b < 3 && b >= r) b++;
+  if (r > 0 && r >= g) r--;
+  return 0xC0 | (r << 4) | (g << 2) | b;
+}
+#endif
 // Snow for a day of the year: blend the two nearest mid-month climatologies.
 static void build_snow(int doy) {
   memset(s_snow, 0, sizeof(s_snow));
@@ -92,6 +117,23 @@ static void build_snow(int doy) {
       int idx = e[0] | (e[1] << 8);
       int v = e[2 + m0] * (256 - f) + e[2 + m1] * f;   // sub-samples x 256, out of 16 x 256
       if (v * 100 >= 35 * 16 * 256) s_snow[idx >> 3] |= 1 << (idx & 7);
+    }
+  }
+  // the seasons list after the snow: u16 n, then n x (u16 pixel, u16 months), month bits from January
+  memset(s_season, 0, sizeof(s_season));
+  size_t sb = base + (size_t)n * 14;
+  uint8_t nb[2];
+  if (resource_size(h) >= sb + 2) {
+    resource_load_byte_range(h, sb, nb, 2);
+    int ns = nb[0] | (nb[1] << 8), mm = f < 128 ? m0 : m1;   // the nearer month
+    for (int i = 0; i < ns; i += 32) {
+      int k = ns - i < 32 ? ns - i : 32;
+      resource_load_byte_range(h, sb + 2 + i * 4, buf, k * 4);
+      for (int j = 0; j < k; j++) {
+        uint8_t *e = &buf[j * 4];
+        int idx = e[0] | (e[1] << 8), bits = e[2] | (e[3] << 8);
+        if (bits & (1 << mm)) s_season[idx >> 3] |= 1 << (idx & 7);
+      }
     }
   }
   s_snow_doy = doy;
@@ -134,9 +176,29 @@ static int32_t pix_lon_e4(int x, int y) {
   return lon;
 }
 
+// City lights come on one by one through dusk and go off the same way at dawn: each city has its own fixed
+// switch point, the sun between 3 and 9 degrees below the horizon (from its index, so nothing flickers),
+// and the big ones come on about a degree earlier. Far north in midsummer that means lights at midnight.
+static void load_cities(void);
+static void city_switch(int32_t sd, int32_t cd, int32_t slon_e4) {
+  if (s_ncities < 0) load_cities();
+  for (int k = 0; k < s_ncities; k++) {
+    int x = s_cities[3 * k], y = s_cities[3 * k + 1];
+    bool on = false;
+    if (x < MAP_W && y < MAP_H) {
+      int32_t al = ang_e4(row_lat_e4(y));
+      int32_t up = (int32_t)(((int64_t)sin_lookup(al) * sd) >> 16)
+                 + (int32_t)(((int64_t)(((int64_t)cos_lookup(al) * cd) >> 16) * cos_lookup(ang_e4(pix_lon_e4(x, y) - slon_e4))) >> 16);
+      int d10 = -30 - (k * 37) % 61 + (s_cities[3 * k + 2] ? 10 : 0);   // switch point, tenths of a degree
+      on = up < d10 * 1144 / 10;                                         // sin(d) x 65536, about d x 1144 for small d
+    }
+    if (on) s_city_on[k >> 3] |= 1 << (k & 7); else s_city_on[k >> 3] &= ~(1 << (k & 7));
+  }
+}
+
 void map_update(time_t now, const AstroState *a) {
   struct tm *lt = localtime(&now);
-  if (s_opt.snow && lt->tm_yday != s_snow_doy) build_snow(lt->tm_yday);
+  if ((s_opt.snow || s_opt.seasons) && lt->tm_yday != s_snow_doy) build_snow(lt->tm_yday);
   ResHandle h = map_res();
   int32_t ad = ang_e4((int32_t)(a->sun_dec * 10000));
   int32_t sd = sin_lookup(ad), cd = cos_lookup(ad);
@@ -181,6 +243,9 @@ void map_update(time_t now, const AstroState *a) {
           if (S < -T) shade = 1; else if (S > T) shade = 2;
         }
       }
+      bool off = (f & F_LAND) && surf == 1 && s_opt.seasons && s_opt.style != 1 && (s_season[i >> 3] & (1 << (i & 7)));
+      bool ice = !(f & F_LAND) && s_opt.seasons && s_opt.style != 1 && (s_season[i >> 3] & (1 << (i & 7)));   // a sea pixel in its off season is frozen
+      if (ice) surf = 2;
       if (atlas) {   // surfaces: 0 deep sea, 1 shelf (and lakes), 2 grass, 3 forest, 4 arid, 5 tundra, 6 snow
         int cls = f >> 5;
         surf = surf == 2 ? 6 : surf == 1 ? (cls == 4 ? 1 : 2 + cls) : (cls & 1);
@@ -188,7 +253,10 @@ void map_update(time_t now, const AstroState *a) {
       }
       if (s_opt.style == 1 && surf) { surf = 1; tint = 0; shade = 0; }   // no colour: plain land, no snow or mountains
       s_cache[i] = lut[(((surf * 3 + tint) * 3 + shade) * 5) + band];
-      if (band == 4) s_night[i >> 3] |= 1 << (i & 7); else s_night[i >> 3] &= ~(1 << (i & 7));
+      if (off && band <= 2) s_cache[i] = (f >> 5) == 1 ? autumn_tint(s_cache[i]) : dry_tint(s_cache[i]);   // by day and in twilight only, away from the city lights
+#if ICE_STYLE == 1
+      if (ice) s_cache[i] = ice_tint(s_cache[i]);   // a pale blue, told apart from the snow on land
+#endif
       if (clouds) {
         // bilinear cloud fraction at this pixel, then a dithered veil: white by day, grey in twilight and night
         int32_t lon = pix_lon_e4(x, y), lat = row_lat_e4(y);
@@ -217,6 +285,7 @@ void map_update(time_t now, const AstroState *a) {
       }
     }
   }
+  city_switch(sd, cd, slon_e4);
 }
 
 // ---------------------------------------------------------------- overlay helpers
@@ -343,8 +412,8 @@ static void city_lights(int x0, int y0, int w, int h, int sx0, int sw) {
   if (s_opt.style != 2) return;
   if (s_ncities < 0) load_cities();
   for (int k = 0; k < s_ncities; k++) {
-    int x = s_cities[3 * k], y = s_cities[3 * k + 1], i = y * MAP_W + x;
-    if (x < MAP_W && y < MAP_H && ((s_night[i >> 3] >> (i & 7)) & 1))
+    int x = s_cities[3 * k], y = s_cities[3 * k + 1];
+    if (x < MAP_W && y < MAP_H && ((s_city_on[k >> 3] >> (k & 7)) & 1))
       gfx_pixel(x0 + (2 * (x - sx0) + 1) * w / (2 * sw), y0 + (2 * y + 1) * h / (2 * MAP_H), s_cities[3 * k + 2] ? C_LYELLOW : C_ORANGE);
   }
 }

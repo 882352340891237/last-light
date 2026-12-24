@@ -106,6 +106,7 @@ var CONFIG = [
       { type: 'select', messageKey: 'RELIEF', label: 'Mountains', defaultValue: '2',
         options: [{ label: 'Off', value: '0' }, { label: 'Height tint', value: '1' }, { label: 'Height tint and sun shading', value: '2' }] },
       { type: 'toggle', messageKey: 'SNOW', label: 'Seasonal snow', defaultValue: true },
+      { type: 'toggle', messageKey: 'SEASONS', label: 'Seasons: sea ice, dry grass, autumn leaves', defaultValue: true, description: 'From satellite and ERA5 records, by month.' },
       { type: 'select', messageKey: 'TWILIGHT_LINE', label: 'Line through the middle of twilight', defaultValue: '1',
         options: [{ label: 'Only on the no-colour map', value: '2' }, { label: 'Always', value: '1' }, { label: 'Never', value: '0' }] },
       { type: 'select', messageKey: 'MAP_BORDER', label: 'Border', defaultValue: '0',
