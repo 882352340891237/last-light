@@ -30,6 +30,7 @@ Holidays and tides:
 Settings page:
 
 - New layout. "On the face, top to bottom" lists the map, the time and every row in the order the watch shows them. Drag one to move it, or tap it to change what it shows. Rows are added, removed and filled with your own items in the same list, and the map's pop-ups and the items beside it are under Map.
+- The item list groups items by kind, shows each as the watch draws it, and lists the readings of your Pebble plugins under each plugin's name. A row of your own says when an item doesn't fit.
 - The watch picture, the presets, undo and "..." always stay at the top, so the setting that turned the small watch off is gone.
 - Changes show on the watch as you make them, with no Save. This needs a Pebble app that lets settings pages do it (new in December 2026). On an older one the Save button stays.
 - Undo and redo, for everything done since the page was opened.

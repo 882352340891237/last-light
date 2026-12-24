@@ -58,20 +58,21 @@ function slots() {
   return t;
 }
 
-// For the settings page (clay.meta.userData.plugins): [{value, label, group, sample, state}]. state is '' (fine),
+// For the settings page (clay.meta.userData.plugins): [{value, label, group, mark, sample, state}]. mark and sample
+// are the small label and the text as the watch draws them, for the page's preview. state is '' (fine),
 // 'denied' (needs a permission), 'none' (no reading yet) or 'gone' (plugin removed; kept so the saved choice stays)
 function forPage() {
   var t = slots(), live = {}, out = [];
   catalogue().forEach(function (r) { live[r.key] = 1; });
   Object.keys(t).sort(function (a, b) { return a - b; }).forEach(function (id) {
     var r = t[id];
-    out.push({ value: id, label: r.label, group: r.pluginName, sample: readings[id] ? readings[id].txt : '',
+    out.push({ value: id, label: r.label, group: r.pluginName, mark: shortLabel(r.property), sample: readings[id] ? clean(readings[id].txt, 11) : '',
       state: !live[r.key] ? 'gone' : errors[id] === 'PERMISSION_DENIED' ? 'denied' : readings[id] ? '' : 'none' });
   });
   for (var f = 0; f < FAVS; f++) {
     var fav = favourites[f], id = String(FAV + f);
     out.push({ value: id, label: 'Favourite ' + (f + 1) + (fav ? ': ' + title(fav.item) + ' ' + words(fav.property) : ''),
-      group: 'Your Pebble favourites', sample: readings[id] ? readings[id].txt : '',
+      group: 'Your Pebble favourites', mark: fav && fav.property ? shortLabel(fav.property) : 'PLUG', sample: readings[id] ? clean(readings[id].txt, 11) : '',
       state: !has() ? 'gone' : errors[id] === 'PERMISSION_DENIED' ? 'denied' : readings[id] ? '' : 'none' });
   }
   return out;

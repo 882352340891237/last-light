@@ -16,7 +16,11 @@
 module.exports = function () {
   var clay = this, U = clay.meta.userData || {}, P = U.pics || {};
   clay.config.forEach(function (sec) {
-    (sec.items || []).forEach(function (i) { if (typeof i.options === 'number') i.options = U.lists[i.options]; });
+    (sec.items || []).forEach(function (i) {
+      if (typeof i.options === 'number') i.options = U.lists[i.options];
+      // Readings of other Pebble plugins (plugins.js) are only known on the phone, so they aren't in config.js
+      if (/^(CR\d\d|MAP_ITEM\d)$/.test(i.messageKey)) i.options = i.options.concat((U.plugins || []).map(function (p) { return { label: p.label, value: p.value }; }));
+    });
   });
 
   function start() {
@@ -30,6 +34,9 @@ module.exports = function () {
     function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
     function options(k) { return (conf[k] && conf[k].options) || []; }
     function labelIn(k, v) { var o = options(k).filter(function (x) { return x.value === String(v); })[0]; return o ? o.label : ''; }
+    var PLUGIN = 200, plug = {};   // plugin readings by item id: ids from PLUGIN up, Pebble favourites from 240
+    (U.plugins || []).forEach(function (p) { plug[p.value] = p; });
+    function itemLabel(id) { var s = labelIn('MAP_ITEM1', id); return +id >= PLUGIN && +id < 240 ? s : short(s); }
     function short(s) { return s.replace(/ \(.*$/, '').replace(/:.*$/, ''); }
     function range(a, b) { var r = []; while (a <= b) r.push(a++); return r; }
 
@@ -129,7 +136,7 @@ module.exports = function () {
       } catch (e) { console.log('preview: ' + e); }
     }
     // The settings as the watch receives them (sendSettings() in index.js); over: values to try instead.
-    function message(over) {
+    function message(over, item) {
       var out = [], get = function (k) { return over && over[k] !== undefined ? over[k] : V(k); };
       Object.keys(conf).forEach(function (k) {
         var v = get(k);
@@ -143,6 +150,17 @@ module.exports = function () {
       function bytes(name, keys) { out.push(name + '=' + keys.map(function (k, i) { return (i ? ',' : 'b') + (parseInt(get(k), 10) || 0); }).join('')); }
       bytes('CUSTOM', range(0, 15).map(function (i) { return 'CR' + ((i >> 2) + 1) + ((i & 3) + 1); }));
       bytes('MAP_ITEMS', range(1, 8).map(function (i) { return 'MAP_ITEM' + i; }));
+      // Plugin readings as plugins.js sends them: id, label (5 bytes), text (11 bytes), then 0s
+      var chosen = {}, plugs = [];
+      if (item !== undefined) chosen[item] = 1;
+      else Object.keys(conf).forEach(function (k) { if (/^(CR\d\d|MAP_ITEM\d)$/.test(k)) chosen[get(k)] = 1; });
+      Object.keys(chosen).filter(function (id) { return plug[id]; }).slice(0, 12).forEach(function (id) {
+        var p = plug[id], a = [+id];
+        function text(s, n) { s = unescape(encodeURIComponent(s)); for (var i = 0; i < n; i++) a.push(i < s.length ? s.charCodeAt(i) : 0); }
+        text(p.state === 'denied' ? 'PERM' : p.mark || 'PLUG', 5); text(p.sample || '--', 11); a.push(0, 0);
+        plugs = plugs.concat(a);
+      });
+      if (plugs.length) out.push('PLUGS=b' + plugs.join());
       var z = options('SECOND_TZ').map(function (o) { return o.value; }).indexOf(get('SECOND_TZ')), off = (U.offs || [])[z] || 0;
       out.push('SECOND_OFF=' + off, 'SECOND_OFF2=' + off, 'SECOND_NEXT=0');
       var d = new Date();   // the map's snow and seasons are today's: day of the year from 0, on the local calendar
@@ -153,7 +171,7 @@ module.exports = function () {
     // to its ink on a clear background. Returns { src, w, h }, or null while (or if) the drawing code isn't there.
     function shot(fn, arg, over, x, y, w, h) {
       if (!W) return null;
-      var line = message(over), key = [fn, arg, x, y, w, h, line].join('|'), i, j, c, d;
+      var line = message(over, fn === 'draw_one_item' ? arg : undefined), key = [fn, arg, x, y, w, h, line].join('|'), i, j, c, d;
       if (urls[key]) return urls[key];
       if (nUrls++ > 400) { urls = {}; nUrls = 1; }
       var mem = new Uint8Array(W.memory.buffer), at = W.line();
@@ -182,7 +200,7 @@ module.exports = function () {
       return urls[key];
     }
     function img(p, sized) { return p ? '<img alt="" src="' + p.src + '"' + (sized ? ' width="' + p.w + '" height="' + p.h + '"' : '') + '>' : ''; }
-    function itemPic(i, over) { return img(shot('draw_one_item', +i, over, 0, 0, 200, 16), true) || '<b class="tx">' + esc(short(labelIn('MAP_ITEM1', i))) + '</b>'; }
+    function itemPic(i, over) { return img(shot('draw_one_item', +i, over, 0, 0, 200, 16), true) || '<b class="tx">' + esc(itemLabel(i)) + '</b>'; }
     function rowPic(r, over) { return img(shot('draw_one_row', +r, over, 0, 0, 200, +r === 10 ? 34 : 17), true); }
     var ROW_SHORT = ['Empty', 'Sun', 'Weather', 'Tides', 'Health', 'Last week', 'This week', 'Next week', 'Battery', 'Weather graph', 'Tall weather graph', 'Custom 1', 'Custom 2', 'Custom 3', 'Custom 4'];
     function rowName(v) { return ROW_SHORT[+v] || labelIn('ROW1', v); }
@@ -338,7 +356,16 @@ module.exports = function () {
     }
     function goLive() {   // again every 20 seconds, which also tells index.js that the page is still open
       if (!window.Pebble || !window.Pebble.sendMessage || !window.Promise || document.hidden) return;
-      ask({ type: 'open' }).then(function () { if (!live) { live = true; refresh(); } }, function () { if (live) { live = false; refresh(); } });
+      ask({ type: 'open' }).then(function (r) {
+        var news = false;
+        (r.plugins || []).forEach(function (p) {   // readings that arrived since
+          var was = plug[p.value];
+          if (!was || was.sample === p.sample && was.state === p.state && was.label === p.label) return;
+          was.sample = p.sample; was.state = p.state; was.mark = p.mark; was.label = p.label; news = true;
+          Object.keys(conf).forEach(function (k) { if (/^(CR\d\d|MAP_ITEM\d)$/.test(k)) options(k).forEach(function (o) { if (o.value === p.value) o.label = p.label; }); });
+        });
+        if (!live || news) { live = true; refresh(); }
+      }, function () { if (live) { live = false; refresh(); } });
     }
     function unsaved() { return V('PRESET_ACTIVE') !== savedPreset || differs(shared(), base0).length || changedPresets().length; }
     function sendLive() {
@@ -354,6 +381,7 @@ module.exports = function () {
         for (n in sent.presets) base[n] = sent.presets[n];
         base0 = sent.shared; savedPreset = sent.active;
         ['SAVE_WORK', 'SAVE_HOME'].forEach(function (k) { base0[k] = false; if (V(k)) set(k, false); });
+        if (Object.keys(sent.presets[sent.active]).some(function (k) { return /^(CR\d\d|MAP_ITEM\d)$/.test(k) && +sent.presets[sent.active][k] >= PLUGIN; })) setTimeout(goLive, 2500);   // for a newly picked reading's value
         if (r.placeAsked) toast(r.placeKnown ? 'This place is saved' : 'Not saved: your location isn\'t known yet');
         refresh();
       }, function () { sending = live = false; refresh(); });   // Save is back, with everything not yet stored
@@ -396,6 +424,14 @@ module.exports = function () {
         o.presets[n] = {};
         for (k in v) if (!PRIVATE.test(k)) o.presets[n][k] = v[k];
       });
+      // A plugin reading's id only means something on this phone, so the code names the ones in use.
+      o.plugins = {};
+      Object.keys(o.presets).forEach(function (n) {
+        Object.keys(o.presets[n]).forEach(function (k) {
+          var p = /^(CR\d\d|MAP_ITEM\d)$/.test(k) && +o.presets[n][k] < 240 && plug[o.presets[n][k]];
+          if (p) o.plugins[p.value] = p.group + ': ' + p.label;
+        });
+      });
       return codec.encode(o);
     }
     // One value from a code, made safe: from another version or phone it may not fit this page.
@@ -411,6 +447,15 @@ module.exports = function () {
     function restore(text) {
       var from = codec.decode(text), next, now;
       if (!from) return false;
+      // Plugin readings by name: the same one has another id here, or isn't installed and leaves its place empty.
+      Object.keys(from.presets).forEach(function (n) {
+        var v = from.presets[n];
+        Object.keys(v).forEach(function (k) {
+          if (!/^(CR\d\d|MAP_ITEM\d)$/.test(k) || +v[k] < PLUGIN || +v[k] >= 240) return;
+          var name = from.plugins[v[k]], same = (U.plugins || []).filter(function (p) { return p.group + ': ' + p.label === name; })[0];
+          v[k] = same ? same.value : '0';
+        });
+      });
       typing = false;
       // Hold all four presets first, so that undo brings each of them back.
       ['1', '2', '3', '4'].forEach(function (n) {
@@ -496,6 +541,7 @@ module.exports = function () {
       '.sheet .ls.bk{padding:10px 12px calc(16px + env(safe-area-inset-bottom,0px))}.sheet .bk h5{font-size:15px;margin:0 0 6px}.sheet .bk p{color:#b4bcc6;font-size:13px;line-height:1.35;margin:6px 0 16px}.sheet .bk p.bad{color:#ffb199}.sheet .bk textarea{display:block;box-sizing:border-box;width:100%;margin:0 0 6px;padding:8px;border:1px solid #4c5866;border-radius:6px;background:#0b0d10;color:#fff;font:13px/1.35 monospace;word-break:break-all;resize:none}.sheet .bk .plain{width:100%;min-height:42px}' +
       '.reset{width:100%;min-height:42px;border:1px solid #ff4700!important;border-radius:6px;background:none;font-size:15px;line-height:1.35!important}.ll-end{margin:14px 0 0}.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}' +
       '.shade{position:fixed;top:0;left:0;right:0;bottom:0;z-index:30;background:rgba(0,0,0,.65)}.sheet{position:absolute;left:0;right:0;bottom:0;max-height:86%;max-width:560px;margin:0 auto;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;background:#1a1e23;border-radius:12px 12px 0 0}.sheet header{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:7px 12px;border-bottom:1px solid #343b44;font-size:16px}.sheet header span{-webkit-flex:1;flex:1}' +
+      '.w.own p.full{margin:10px 0 0;color:#ffb199}.sheet .ic{width:86px}.sheet .o small{display:block;font-size:13px;opacity:.75}' +
       '.sheet h6{margin:10px 10px 2px;font-size:14px;font-weight:normal;line-height:1.3;color:#b4bcc6;text-transform:none;letter-spacing:normal}.sheet .rest{display:none}.sheet .rest.on{display:block}.sheet .o.fewer{color:#b4bcc6}' +
       '.sheet .ls{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 6px 16px}.sheet .o{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:10px;width:100%;min-height:42px;padding:4px 10px;border:0;border-radius:6px;background:none;text-align:left;font-size:15px;line-height:1.25}.sheet .o.col{display:block}.sheet .o[aria-pressed=true]{background:#fff;color:#000}.sheet .vw{width:52px;height:59px;border-radius:4px;-webkit-flex:none;flex:none;background:#000;overflow:hidden}.sheet .vw img{width:100%;height:auto;image-rendering:auto}';
     document.body.appendChild(css);   // last in the page: the Pebble app moves Clay's style sheet, and later rules win
@@ -642,13 +688,19 @@ module.exports = function () {
     // The items of a custom row, edited where the row is.
     function ownItems(n) { return range(1, 4).map(function (j) { return N('CR' + n + j); }).filter(Boolean); }
     function setOwn(n, a) { range(1, 4).forEach(function (j) { S('CR' + n + j, a[j - 1] || 0); }); }
-    var ITEM_SHORT = { 2: 'Time left', 4: 'Phone left', 8: 'Sleep', 9: 'Temperature', 13: 'Sunrise', 15: 'Next sun', 16: 'Daylight', 25: 'Next season', 28: 'Moonrise', 32: 'Fishing', 33: 'Active', 35: 'Calories', 36: 'Deep sleep', 37: 'Sitting', 41: 'Rain in', 47: 'Holiday' };
-    function itemName(id) { return ITEM_SHORT[id] || short(labelIn('MAP_ITEM1', id)); }
+    var ITEM_SHORT = { 2: 'Time left', 4: 'Phone left', 8: 'Sleep', 9: 'Temperature', 13: 'Sunrise', 15: 'Next sun', 16: 'Daylight', 25: 'Next season', 28: 'Moonrise', 32: 'Fishing', 33: 'Active', 35: 'Calories', 36: 'Deep sleep', 37: 'Sitting', 41: 'Rain in', 47: 'Holiday', 48: 'Alarm' };
+    function itemName(id) { var s = itemLabel(id); return ITEM_SHORT[id] || (/: /.test(s) ? s.replace(/^.*: (.)/, function (m, c) { return c.toUpperCase(); }) : s); }
     function ownEditor(n) {
-      var a = ownItems(n);
+      // The watch leaves out what doesn't fit: an item is out if the row looks the same without it.
+      var a = ownItems(n), whole = shot('draw_one_row', 10 + n, null, 0, 0, 200, 17), out = a.filter(function (id, i) {
+        var over = {}, less;
+        range(1, 4).forEach(function (j) { over['CR' + n + j] = a.filter(function (x, y) { return y !== i; })[j - 1] || 0; });
+        less = whole && a.length > 1 && shot('draw_one_row', 10 + n, over, 0, 0, 200, 17);
+        return less && less.src === whole.src;
+      });
       return '<div class="w own"><p>Items, left to right. Tap to change, drag to move.</p><div class="chips" data-list="own" data-n="' + n + '">' + a.map(function (id, i) {
-        return '<span class="chip sort" data-drag="1">' + btn('own', n + ':' + i, 'k', '<span>' + itemPic(id) + '</span><small>' + esc(itemName(id)) + '</small>', short(labelIn('MAP_ITEM1', id))) + btn('owndel', n + ':' + i, 'x', '&#215;', 'Remove ' + itemName(id)) + '</span>';
-      }).join('') + (a.length < 4 ? btn('own', n + ':' + a.length, 'add', '+', 'Add an item') : '') + '</div></div>';
+        return '<span class="chip sort" data-drag="1">' + btn('own', n + ':' + i, 'k', '<span>' + itemPic(id) + '</span><small>' + esc(itemName(id)) + '</small>', itemLabel(id)) + btn('owndel', n + ':' + i, 'x', '&#215;', 'Remove ' + itemName(id)) + '</span>';
+      }).join('') + (a.length < 4 ? btn('own', n + ':' + a.length, 'add', '+', 'Add an item') : '') + '</div>' + (out.length ? '<p class="full">No room in this row for ' + esc(out.map(itemLabel).join(' or ')) + '.</p>' : '') + '</div>';
     }
 
     function rowTitle(r) { return r > 10 && r < 15 ? 'My row' : rowName(r); }
@@ -727,8 +779,8 @@ module.exports = function () {
       var a = popItems(), ordered = N('POP_ORDER') < 4;
       var p = shot('draw_face', 0, null, 0, 0, 200, 228), room = p && p.pops.map(function (q) { return q[0]; });
       return '<div class="w" id="ll-pops"><h5>Pop-ups on the map</h5><div class="its" data-list="pops">' + a.map(function (id, i) {
-        return '<div class="it sort">' + btn('pop', i, 'm', '<span class="ic">' + itemPic(id) + '</span><span>' + esc(short(labelIn('MAP_ITEM1', id))) + (room && room.indexOf(id) < 0 ? '<small>No room on this map</small>' : '') + '</span>') +
-          btn('popdel', i, 'del', '&#215;', 'Remove ' + short(labelIn('MAP_ITEM1', id))) + (ordered && a.length > 1 ? '<span class="hdl" data-drag="1"></span>' : '') + '</div>';
+        return '<div class="it sort">' + btn('pop', i, 'm', '<span class="ic">' + itemPic(id) + '</span><span>' + esc(itemLabel(id)) + (room && room.indexOf(id) < 0 ? '<small>No room on this map</small>' : '') + '</span>') +
+          btn('popdel', i, 'del', '&#215;', 'Remove ' + itemLabel(id)) + (ordered && a.length > 1 ? '<span class="hdl" data-drag="1"></span>' : '') + '</div>';
       }).join('') + '</div>' + (a.length < 8 ? btn('pop', a.length, 'add', '+ Add a pop-up') : '') + '</div>' +
         (a.length > 1 ? '<div class="w in"><h5>Arrange</h5><div class="seg" role="group" aria-label="Arrange">' + [['4', 'Automatic', !ordered], ['0', 'My order', ordered]].map(function (x) {
           return '<button type="button" data-a="arrange" data-v="' + x[0] + '" data-f="arr' + x[0] + '" aria-pressed="' + x[2] + '">' + x[1] + '</button>';
@@ -866,24 +918,40 @@ module.exports = function () {
       ['Sun, moon and tides', [15, 18, 16, 13, 14, 19, 20, 38, 27, 28, 29, 30, 31, 22, 23, 24, 25, 26, 32, 39, 40]],
       ['Health', [7, 6, 8, 34, 33, 35, 36, 37]],
       ['Battery and phone', [1, 2, 3, 4, 5]],
-      ['Time, dates and place', [17, 46, 47, 21]]];
+      ['Time, dates and place', [17, 46, 47, 48, 21]]];
+    function plugNote(p) {
+      var s = p.state === 'denied' ? 'Allow it in the Pebble app under Plugins' : p.state === 'gone' ? 'Not available on this phone now' : '';
+      return s ? '<small>' + s + '</small>' : '';
+    }
     function itemList(k, cur) {
       var opts = options(k), dates = /^DATE_/.test(k), left = {}, groups = [], h = '';
       opts.forEach(function (o) { left[o.value] = o; });
       if (dates) groups.push(['Date', opts.filter(function (o) { return +o.value < 100; })]);
       else delete left['0'];   // taking an item away is what its cross is for
+      // Each plugin gets a heading of its own, after ours. One that's gone is only listed while it's still picked.
+      var others = [];
+      (U.plugins || []).forEach(function (p) {
+        var o = left[p.value], g;
+        if (!o) return;
+        delete left[p.value];
+        if (p.state === 'gone' && p.value !== String(cur)) return;
+        g = others.filter(function (x) { return x[0] === p.group; })[0];
+        if (!g) others.push(g = [p.group, []]);
+        g[1].push(o);
+      });
       ITEM_GROUPS.forEach(function (g) { groups.push([g[0], g[1].map(function (i) { return left[dates ? 100 + i : i]; }).filter(Boolean)]); });
       groups.forEach(function (g) { g[1].forEach(function (o) { delete left[o.value]; }); });
       groups[groups.length - 1][1] = groups[groups.length - 1][1].concat(opts.filter(function (o) { return left[o.value]; }));
+      groups = groups.concat(others);
       groups.forEach(function (g, i) {
         if (!g[1].length) return;
         var few = g[0] === 'Date' || g[1].length < 5 ? g[1].length : 3;
         if (g[1].slice(few).some(function (o) { return o.value === String(cur); })) few = g[1].length;
         function one(o) {
           var id = dates ? +o.value - 100 : +o.value;
-          return '<button type="button" class="o" data-a="choose" data-v="' + esc(o.value) + '" aria-pressed="' + (o.value === String(cur)) + '">' + (id >= 0 && (id || !dates) ? '<span class="ic">' + itemPic(id) + '</span>' : '') + '<span>' + esc(o.label) + '</span></button>';
+          return '<button type="button" class="o" data-a="choose" data-v="' + esc(o.value) + '" aria-pressed="' + (o.value === String(cur)) + '">' + (id >= 0 && (id || !dates) ? '<span class="ic">' + itemPic(id) + '</span>' : '') + '<span>' + esc(o.label) + (plug[o.value] ? plugNote(plug[o.value]) : '') + '</span></button>';
         }
-        h += '<h6>' + g[0] + '</h6>' + g[1].slice(0, few).map(one).join('');
+        h += '<h6>' + esc(g[0]) + (g[1][0].value >= 240 ? ': pick them in the Pebble app, under Plugins' : '') + '</h6>' + g[1].slice(0, few).map(one).join('');
         if (few < g[1].length) h += btn('rest', i, 'o fewer', '<span class="ar">' + (g[1].length - few) + ' more</span>') + '<div class="rest" data-g="' + i + '">' + g[1].slice(few).map(one).join('') + '</div>';
       });
       return h;
@@ -962,7 +1030,7 @@ module.exports = function () {
       },
       pick: function (k) { openSheet(conf[k].label, k, V(k), function (v) { S(k, v); }); },
       pop: function (i) { var a = popItems(); openSheet('Map pop-up', 'MAP_ITEM1', a[i] || '', function (v) { a[i] = +v; setPops(a.filter(Boolean)); }); },
-      popdel: function (i) { var a = popItems(), was = a.splice(i, 1)[0]; setPops(a); toast(short(labelIn('MAP_ITEM1', was)) + ' removed', true); },
+      popdel: function (i) { var a = popItems(), was = a.splice(i, 1)[0]; setPops(a); toast(itemLabel(was) + ' removed', true); },
       arrange: function (v) { if ((N('POP_ORDER') < 4) !== (+v < 4)) S('POP_ORDER', v); },
       fill: function () { var mine = N('POP_ORDER') < 4; openSheet('Fill the map', 'POP_ORDER', V('POP_ORDER'), function (v) { S('POP_ORDER', v); }, function (o) { return (+o.value < 4) === mine; }); },
       rest: function (i) { shade.querySelector('.rest[data-g="' + i + '"]').className = 'rest on'; shade.querySelector('.fewer[data-v="' + i + '"]').className = 'll-hide'; },
