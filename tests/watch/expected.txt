@@ -24,9 +24,9 @@ light off
 shot view12 e35b47b87230
 compass on
 light on
-shot view16 b53d5fd9d510
-shot weeks b53d5fd9d510
-shot graph b53d5fd9d510
+shot view16 9488557042bd
+shot weeks 9488557042bd
+shot graph 9488557042bd
 light off
 compass off
 saved 1: 140 bytes, 0fe58b12
@@ -47,7 +47,7 @@ shot view5 0ebf17f478c8
 light off
 shot view6 505bf961e6b2
 light on
-shot view7 bf5be641e802
+shot view7 0ade0b231544
 light off
 shot view8 505bf961e6b2
 compass on
@@ -189,7 +189,7 @@ shot place2-view4 bf2be803a088
 light off
 shot place2-view5 4825fa0ef7d3
 light on
-shot place2-view7 c475ba1f7007
+shot place2-view7 2390dc543aab
 light off
 shot place2-view8 4825fa0ef7d3
 light on
@@ -257,7 +257,7 @@ shot place6-view4 d02578843d68
 light off
 shot place6-view5 2975cffcad60
 light on
-shot place6-view7 043be76a14cc
+shot place6-view7 3ee7d039e969
 light off
 shot place6-view8 2975cffcad60
 light on
@@ -613,7 +613,7 @@ shot items48-1 707f446adf8f
 shot items48-2 14ff844ac7df
 shot joined 506bdd5bb2de
 shot corners 506bdd5bb2de
-saved 1: 140 bytes, 845c5d20
+saved 1: 140 bytes, 3724f868
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -754,7 +754,7 @@ shot view0-5 bc5920193ee3
 light off
 shot view0-6 47466590b027
 light on
-shot view0-7 684fd2379f2d
+shot view0-7 94ac146cac6d
 light off
 shot view0-8 47466590b027
 compass on
@@ -872,9 +872,8 @@ buzz short
 to phone: HELLO=1
 to phone: HELLO=1
 to phone: HELLO=1
-to phone: HELLO=1
-to phone: HELLO=1
 buzz short
+to phone: HELLO=1
 to phone: HELLO=1
 buzz short
 shot after1 3b0fe97865d8
@@ -1040,8 +1039,8 @@ shot rain14-1-0 8f19df457ba9
 shot alarm-12h 6dfbff28e146
 shot no-heights 6470f7f4f804
 light on
-shot far-tides 09dea8d8488a
-shot wave-icons b7de6971c43c
+shot far-tides 0a054bb770c1
+shot wave-icons 2895ad29979e
 light off
 shot far-tides-us fcdcb7d67a4a
 saved 1: 140 bytes, 113a2355
@@ -1144,7 +1143,7 @@ shot tap-row1 b5d3b89a7da0
 light off
 shot after-row1 505bf961e6b2
 light on
-shot tap-row2 5db5325cac4b
+shot tap-row2 59113f15bbc6
 light off
 shot after-row2 e086d97316c3
 light on
@@ -1174,7 +1173,7 @@ shot next2 c9c5d8f33634
 shot next3 d4afcc1449e4
 shot next4 dec411f67d7f
 shot next5 f3144f8d04b9
-shot next6 f1bf47bad5ff
+shot next6 ad88f484363d
 compass on
 shot next7 d645bcf35b62
 shot next8 df07e74e14d7
@@ -1206,7 +1205,7 @@ shot previous12 dec411f67d7f
 shot previous13 d4afcc1449e4
 shot flick0 dec411f67d7f
 shot flick1 f3144f8d04b9
-shot flick2 f1bf47bad5ff
+shot flick2 ad88f484363d
 compass on
 shot flick3 d645bcf35b62
 shot flick4 df07e74e14d7
@@ -1220,8 +1219,8 @@ shot flick8 c9c5d8f33634
 shot flick9 d4afcc1449e4
 shot flick10 dec411f67d7f
 shot flick11 f3144f8d04b9
-shot flick12 f1bf47bad5ff
-shot still-open 405e8090e161
+shot flick12 ad88f484363d
+shot still-open 8154d1faf8dd
 light off
 shot closed 9d3e5c578328
 shot dark 9d3e5c578328
@@ -1346,8 +1345,6 @@ shot night-over100 eba4ec7e78ef
 shot night-over215 53da2ea31012
 shot night-over300 3d8968424085
 compass off
-light off
-light on
 shot sky 16e009b870fc
 compass on
 shot sky-map fb9f7d5142d2
@@ -1418,7 +1415,7 @@ shot reset bce34d07f76b
 shot tap30-60 bce34d07f76b
 shot tap30-120 44b57b7215b3
 light on
-shot tap30-190 8e6849e17fd6
+shot tap30-190 260aaf58b582
 light off
 shot tap30-215 44b57b7215b3
 light on
@@ -1426,7 +1423,7 @@ shot tap100-60 cf2b6e98d431
 light off
 shot tap100-120 44b57b7215b3
 light on
-shot tap100-190 8ab7db0b5350
+shot tap100-190 d72d6b778509
 light off
 shot tap100-215 44b57b7215b3
 light on
@@ -1434,7 +1431,7 @@ shot tap170-60 cf2b6e98d431
 light off
 shot tap170-120 44b57b7215b3
 light on
-shot tap170-190 cd40972348ed
+shot tap170-190 4908c954d47b
 light off
 shot tap170-215 44b57b7215b3
 shot timer 44b57b7215b3
@@ -1562,8 +1559,6 @@ saved 20: 168 bytes, 5f6edc86
 saved 30: 144 bytes, b929e2d4
 
 == face timer_wakeup
-light on
-light off
 shot woken a2242b7d4546
 saved 1: 140 bytes, 587ac375
 saved 3: 12 bytes, 06da841b
@@ -1578,7 +1573,7 @@ shot after100-30 27cea70bbb29
 light off
 shot after170-100 505bf961e6b2
 light on
-shot after100-190 79c306fe3982
+shot after100-190 4119f051d2a9
 light off
 shot own-screen 505bf961e6b2
 shot settings-open 22c640dd9c27
@@ -1655,7 +1650,7 @@ shot reopened-view5 75d9a604473a
 light off
 shot reopened-view6 72070019577a
 light on
-shot reopened-view7 4c7940e49a77
+shot reopened-view7 eab722d0ee88
 light off
 shot reopened-view8 72070019577a
 compass on
@@ -1685,8 +1680,6 @@ saved 20: 168 bytes, 5f6edc86
 saved 30: 144 bytes, b929e2d4
 
 == face timer_after_restart+reopened
-light on
-light off
 saved 1: 140 bytes, 713e4ceb
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -1715,7 +1708,7 @@ light off
 shot reopened-view12 0a3f68c1e156
 compass on
 light on
-shot reopened-view16 82399ca0a5c7
+shot reopened-view16 5865acb82598
 light off
 compass off
 saved 1: 140 bytes, c15393e0
@@ -1724,8 +1717,6 @@ saved 4: 4 bytes, fb69b604
 saved 8: 4 bytes, 5730e33f
 
 == face timer_after_restart+reopened_timer_running
-light on
-light off
 saved 1: 140 bytes, 713e4ceb
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -1738,8 +1729,6 @@ saved 4: 4 bytes, fb69b604
 saved 8: 4 bytes, 5730e33f
 
 == face timer_after_restart+reopened_after_timer
-light on
-light off
 saved 1: 140 bytes, 713e4ceb
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -1784,11 +1773,11 @@ shot view10 4b49332959bc
 compass off
 light off
 light on
-shot view12 16586af367f6
+shot view12 1db4c47f6994
 light off
 compass on
 light on
-shot view16 181e6b0a4024
+shot view16 8a3500704ca0
 compass off
 light off
 light on
@@ -1828,7 +1817,7 @@ light on
 shot view6 a8c76e11d984
 light off
 light on
-shot view7 fbfb98ffbcfb
+shot view7 e05dc4cd793a
 light off
 light on
 shot view8 e87671a793fa
@@ -1839,7 +1828,7 @@ shot view10 d645bcf35b62
 compass off
 light off
 light on
-shot view12 c11f56ae76aa
+shot view12 58e4785121c8
 light off
 compass on
 light on
@@ -1872,7 +1861,7 @@ light on
 shot us6 c7816e4ef045
 light off
 light on
-shot us7 c4506a4fe1df
+shot us7 8f3c728b7bbd
 light off
 light on
 shot us8 bd0c7e531052
@@ -1883,7 +1872,7 @@ shot us10 d645bcf35b62
 compass off
 light off
 light on
-shot us12 e06ca0c3aab0
+shot us12 a6c5d26dc5b5
 light off
 compass on
 light on
@@ -1906,7 +1895,7 @@ light on
 shot units1-6 d1f052369648
 light off
 light on
-shot units1-12 756eacb48adb
+shot units1-12 0d9043eb26bd
 light off
 light on
 shot units1-4 215828f8d830
@@ -1915,7 +1904,7 @@ light on
 shot units1-3 1fb22956d905
 light off
 light on
-shot units1-7 fbfb98ffbcfb
+shot units1-7 e05dc4cd793a
 light off
 light on
 shot units2-5 8e209c40c482
@@ -1924,7 +1913,7 @@ light on
 shot units2-6 a8c76e11d984
 light off
 light on
-shot units2-12 7af60f2aaec6
+shot units2-12 08e5755104e2
 light off
 light on
 shot units2-4 215828f8d830
@@ -1933,7 +1922,7 @@ light on
 shot units2-3 27cea70bbb29
 light off
 light on
-shot units2-7 d48c175baf1a
+shot units2-7 0c4a9fb713d0
 light off
 light on
 shot units3-5 8f1bfcc68f72
@@ -1942,7 +1931,7 @@ light on
 shot units3-6 d1f052369648
 light off
 light on
-shot units3-12 cb715e762ddd
+shot units3-12 e8078649e067
 light off
 light on
 shot units3-4 215828f8d830
@@ -1951,7 +1940,7 @@ light on
 shot units3-3 1fb22956d905
 light off
 light on
-shot units3-7 fbfb98ffbcfb
+shot units3-7 e05dc4cd793a
 light off
 light on
 shot units4-5 ca70a1d6b4b1
@@ -1960,7 +1949,7 @@ light on
 shot units4-6 a8c76e11d984
 light off
 light on
-shot units4-12 7f681c8c584f
+shot units4-12 b058404a5709
 light off
 light on
 shot units4-4 215828f8d830
@@ -1969,7 +1958,7 @@ light on
 shot units4-3 27cea70bbb29
 light off
 light on
-shot units4-7 fbfb98ffbcfb
+shot units4-7 e05dc4cd793a
 light off
 saved 1: 140 bytes, 4e133f50
 saved 2: 160 bytes, d4b0cb1d
@@ -2000,13 +1989,13 @@ light on
 shot place0-view5 bf528042e71d
 light off
 light on
-shot place0-view7 2155dcfacce9
+shot place0-view7 6d3407721b7a
 light off
 light on
 shot place0-view8 8b337619ab4d
 light off
 light on
-shot place0-view12 8a95c7f7c83e
+shot place0-view12 f46a5f36c730
 light off
 compass on
 light on
@@ -2024,13 +2013,13 @@ light on
 shot place1-view5 97939506133c
 light off
 light on
-shot place1-view7 77b0aab14e68
+shot place1-view7 20bbb8fae586
 light off
 light on
 shot place1-view8 7f13446494c7
 light off
 light on
-shot place1-view12 4977c3c4b013
+shot place1-view12 d692cfae5733
 light off
 compass on
 light on
@@ -2048,13 +2037,13 @@ light on
 shot place2-view5 3da6aaf9e115
 light off
 light on
-shot place2-view7 def8c26c2d8f
+shot place2-view7 308cc99cdb63
 light off
 light on
 shot place2-view8 f2f198b8b724
 light off
 light on
-shot place2-view12 36b10ab7fa3d
+shot place2-view12 a5a0dc2a194b
 light off
 compass on
 light on
@@ -2072,13 +2061,13 @@ light on
 shot place3-view5 17d9e02bdad2
 light off
 light on
-shot place3-view7 e2fa92e8c671
+shot place3-view7 28ab4c54930d
 light off
 light on
 shot place3-view8 175c7bf4ae12
 light off
 light on
-shot place3-view12 e28a62dee8bf
+shot place3-view12 4e32c0d08cd5
 light off
 compass on
 light on
@@ -2096,13 +2085,13 @@ light on
 shot place4-view5 f0dbe2446249
 light off
 light on
-shot place4-view7 11605cbc82ab
+shot place4-view7 66393d438f5d
 light off
 light on
 shot place4-view8 27fc2314811c
 light off
 light on
-shot place4-view12 c9c966cb600a
+shot place4-view12 e25fa0e4bd7f
 light off
 compass on
 light on
@@ -2120,13 +2109,13 @@ light on
 shot place5-view5 0da8a265b5f0
 light off
 light on
-shot place5-view7 03090cb8b0c8
+shot place5-view7 e8928303de2f
 light off
 light on
 shot place5-view8 02b597a55983
 light off
 light on
-shot place5-view12 5763d04aee6a
+shot place5-view12 561ce26aeb97
 light off
 compass on
 light on
@@ -2144,13 +2133,13 @@ light on
 shot place6-view5 97939506133c
 light off
 light on
-shot place6-view7 45d678254834
+shot place6-view7 2fbdb82f2390
 light off
 light on
 shot place6-view8 d443fb9f6dea
 light off
 light on
-shot place6-view12 a1c20d873768
+shot place6-view12 96c018b02df5
 light off
 compass on
 light on
@@ -2168,13 +2157,13 @@ light on
 shot place7-view5 12b67ff53da7
 light off
 light on
-shot place7-view7 ef95d9bc4431
+shot place7-view7 acd7b7959d1e
 light off
 light on
 shot place7-view8 51e58ec329c5
 light off
 light on
-shot place7-view12 bc422f0252c7
+shot place7-view12 219268e17189
 light off
 compass on
 light on
@@ -2192,13 +2181,13 @@ light on
 shot place8-view5 7272157ece34
 light off
 light on
-shot place8-view7 46994e62cf08
+shot place8-view7 6f168afd77ee
 light off
 light on
 shot place8-view8 d2f7fbfc48b4
 light off
 light on
-shot place8-view12 660553afbdb9
+shot place8-view12 7cfb000c5836
 light off
 compass on
 light on
@@ -2524,7 +2513,7 @@ shot items48-1 707f446adf8f
 shot items48-2 14ff844ac7df
 shot joined 506bdd5bb2de
 shot corners 506bdd5bb2de
-saved 1: 140 bytes, 58a00465
+saved 1: 140 bytes, 0185a395
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -2687,7 +2676,7 @@ light on
 shot view0-6 7b2ebde87e81
 light off
 light on
-shot view0-7 49ac948910ce
+shot view0-7 b2f4f2026fde
 light off
 light on
 shot view0-8 27b39e53a9d8
@@ -2698,7 +2687,7 @@ shot view0-10 d645bcf35b62
 compass off
 light off
 light on
-shot view0-12 ba1a51ea0317
+shot view0-12 7e2cb9421123
 light off
 compass on
 light on
@@ -2746,7 +2735,7 @@ light on
 shot view1-6 cd4eff83d7ea
 light off
 light on
-shot view1-7 33e1aa9d1bd0
+shot view1-7 27af5fce090d
 light off
 light on
 shot view1-8 2ca8fd4b9642
@@ -2757,7 +2746,7 @@ shot view1-10 d645bcf35b62
 compass off
 light off
 light on
-shot view1-12 466393e2908d
+shot view1-12 0a8f8fc02f0c
 light off
 compass on
 light on
@@ -2849,9 +2838,8 @@ buzz short
 to phone: HELLO=1
 to phone: HELLO=1
 to phone: HELLO=1
-to phone: HELLO=1
-to phone: HELLO=1
 buzz short
+to phone: HELLO=1
 to phone: HELLO=1
 buzz short
 shot after1 3b0fe97865d8
@@ -2860,13 +2848,13 @@ light on
 shot view1-5 d3a4e4313482
 light off
 light on
-shot view1-7 b1763affac6d
+shot view1-7 30d760e4c8a9
 light off
 light on
 shot view1-4 d01b8d034d16
 light off
 light on
-shot view1-12 2bf7bb303932
+shot view1-12 cf28760d5977
 light off
 shot after2 3e970acebe00
 shot items2 dbfea363a4cd
@@ -2874,13 +2862,13 @@ light on
 shot view2-5 796da828ae2b
 light off
 light on
-shot view2-7 5ef1e8ae6ff0
+shot view2-7 547ad539bfa1
 light off
 light on
 shot view2-4 8ee8b8d6b473
 light off
 light on
-shot view2-12 b4d03c3ebb36
+shot view2-12 1b84eb99c98b
 light off
 shot after4 2386299aebfd
 shot items4 57ef82f07ca1
@@ -2888,13 +2876,13 @@ light on
 shot view4-5 20b8c932ca77
 light off
 light on
-shot view4-7 ff279e660089
+shot view4-7 254883df504e
 light off
 light on
 shot view4-4 36d8c593c49d
 light off
 light on
-shot view4-12 fc5c9dd7345c
+shot view4-12 40ee8daaabd1
 light off
 shot after7 e9a945da58c5
 shot items7 791ee738db9d
@@ -2902,13 +2890,13 @@ light on
 shot view7-5 9a8b6ce46d78
 light off
 light on
-shot view7-7 d38726bf7c5a
+shot view7-7 83ce7a909b97
 light off
 light on
 shot view7-4 6910bdac82e6
 light off
 light on
-shot view7-12 94d767f7ae84
+shot view7-12 46825a1e7f7e
 light off
 shot after20 b8fea60d7e36
 shot items20 bd4129aaabc8
@@ -2916,13 +2904,13 @@ light on
 shot view20-5 31b4ec64cea7
 light off
 light on
-shot view20-7 6f1f31224832
+shot view20-7 d363ced02169
 light off
 light on
 shot view20-4 dc348fc1787b
 light off
 light on
-shot view20-12 21f0fee4d096
+shot view20-12 9ac8b73ed833
 light off
 shot after60 390ae0b556eb
 shot items60 8291b86c87fc
@@ -2930,13 +2918,13 @@ light on
 shot view60-5 32bb13604d8c
 light off
 light on
-shot view60-7 d07ca5bea971
+shot view60-7 c359c5cd35c1
 light off
 light on
 shot view60-4 8576d75bc8a8
 light off
 light on
-shot view60-12 fe97de5f6258
+shot view60-12 c9ca7ae73f24
 light off
 shot after200 3ffba3c87ff1
 shot items200 9da9118f6376
@@ -2950,7 +2938,7 @@ light on
 shot view200-4 9cca3011cc50
 light off
 light on
-shot view200-12 ea0c49e8c809
+shot view200-12 730dac9a6799
 light off
 shot stale-tide c34c69d207bf
 shot no-sea e025ea0576e4
@@ -3067,11 +3055,11 @@ shot rain14-1-0 8f19df457ba9
 shot alarm-12h 6dfbff28e146
 shot no-heights 6470f7f4f804
 light on
-shot far-tides eee89549da55
+shot far-tides 64f6be03448c
 light off
 shot wave-icons fcdcb7d67a4a
 light on
-shot far-tides-us 0d27de446ceb
+shot far-tides-us cebb9ae5edd5
 light off
 saved 1: 140 bytes, 73aead1c
 saved 2: 160 bytes, d932a58d
@@ -3233,7 +3221,7 @@ shot tap-row1 215828f8d830
 light off
 shot after-row1 505bf961e6b2
 light on
-shot tap-row2 06ddad95dd00
+shot tap-row2 139768ecdb76
 light off
 shot after-row2 e086d97316c3
 light on
@@ -3262,16 +3250,14 @@ light on
 shot next0 0ac8e43661ed
 shot next1 1d8f690b0af4
 shot next2 e89caaca9283
-shot next3 90ec2b77b08a
+shot next3 b96eddb1ddb2
 shot next4 d3f2df801711
 shot next5 87b5bbcf4acd
-shot next6 5c2d89d52489
+shot next6 b1c4be490a8b
 compass on
 shot next7 d645bcf35b62
 shot next8 654c2f305210
 compass off
-light off
-light on
 shot next9 9d9fe6bbc28c
 shot next10 5b76a5cb0c77
 shot next11 135008331ae9
@@ -3284,7 +3270,7 @@ shot previous0 22c640dd9c27
 light on
 shot previous1 87b5bbcf4acd
 shot previous2 d3f2df801711
-shot previous3 90ec2b77b08a
+shot previous3 b96eddb1ddb2
 shot previous4 e89caaca9283
 shot previous5 1d8f690b0af4
 shot previous6 0ac8e43661ed
@@ -3293,22 +3279,20 @@ shot previous7 22c640dd9c27
 light on
 shot previous8 87b5bbcf4acd
 shot previous9 d3f2df801711
-shot previous10 90ec2b77b08a
+shot previous10 b96eddb1ddb2
 shot previous11 e89caaca9283
 shot previous12 1d8f690b0af4
 shot previous13 0ac8e43661ed
 shot flick0 1d8f690b0af4
 shot flick1 e89caaca9283
-shot flick2 90ec2b77b08a
+shot flick2 b96eddb1ddb2
 shot flick3 d3f2df801711
 shot flick4 87b5bbcf4acd
-shot flick5 5c2d89d52489
+shot flick5 b1c4be490a8b
 compass on
 shot flick6 d645bcf35b62
 shot flick7 654c2f305210
 compass off
-light off
-light on
 shot flick8 9d9fe6bbc28c
 shot flick9 5b76a5cb0c77
 shot flick10 135008331ae9
@@ -3447,9 +3431,7 @@ shot night-over100 a7684094587a
 shot night-over215 616d00ec7e19
 shot night-over300 64ea203f9aa0
 compass off
-light off
-light on
-shot sky 94d767f7ae84
+shot sky 46825a1e7f7e
 compass on
 shot sky-map bc219f579073
 shot north 6e5e062814cc
@@ -3738,7 +3720,7 @@ light on
 shot reopened-view6 ab24e7fc20c1
 light off
 light on
-shot reopened-view7 8bbb06b95c3d
+shot reopened-view7 6c602b5f0025
 light off
 light on
 shot reopened-view8 b834f5455609
@@ -3749,7 +3731,7 @@ shot reopened-view10 d645bcf35b62
 compass off
 light off
 light on
-shot reopened-view12 e5dad04afebd
+shot reopened-view12 3af216b69d31
 light off
 compass on
 light on
@@ -3827,11 +3809,11 @@ shot reopened-view10 4b49332959bc
 compass off
 light off
 light on
-shot reopened-view12 ac9cc11187a8
+shot reopened-view12 d9a629baa38a
 light off
 compass on
 light on
-shot reopened-view16 c9ee32541668
+shot reopened-view16 756d25c5a4d8
 compass off
 light off
 light on

@@ -10,6 +10,7 @@ import argparse
 import hashlib
 import os
 import shutil
+import subprocess
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
@@ -49,6 +50,15 @@ def run_all(folder, root, only):
                 if only in title:
                     jobs[title] = pool.submit(transcript, program, functions, is_app)
         return {title: job.result() for title, job in jobs.items()}
+
+
+def check_calculations(folder):
+    """Runs calculations.c. Returns what it found wrong."""
+    program = folder + '/calculations'
+    harness.build(program, False, test=harness.HERE + '/calculations.c')
+    done = subprocess.run([program], capture_output=True, text=True, check=False)
+    failures = [line for line in done.stdout.splitlines() if line.startswith('FAIL')]
+    return failures or (['FAIL calculations stopped with %d' % done.returncode] if done.returncode else [])
 
 
 def read_expected():
@@ -106,6 +116,8 @@ def main():
                         harness.save_picture(before[title][1][name], path + ' before.png')
                     saved += 1
         print('%d pictures in build/watch-tests' % saved)
+    if not options.only:
+        problems += check_calculations(folder)
     shutil.rmtree(folder)
     print('\n'.join(problems[:20]))
     screens = sum(len(pictures) for _, pictures in results.values())

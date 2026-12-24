@@ -357,7 +357,7 @@ static void touch(TouchEventType type, int x, int y) {
   if (s_on_touch) s_on_touch(&event, NULL);
 }
 
-static void run_command(char *line) {
+void run_command(char *line) {
   char name[32] = "", text[64] = "";
   int used = 0, a = 0, b = 0, c = 0, d = 0;
   sscanf(line, "%31s %n", name, &used);

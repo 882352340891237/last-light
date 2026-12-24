@@ -50,23 +50,28 @@ def prepare_headers(folder, root):
           ''.join('RESOURCE(%d, "%s/resources/%s")\n' % (i, root, m['file']) for i, m in media))
 
 
-def build(output, is_app, root=ROOT, extra_flags=()):
-    """Compiles the face (is_app False) or the app version of the program in root/src/c to the file output."""
+def build(output, is_app, root=ROOT, extra_flags=(), test=None):
+    """Compiles the face (is_app False) or the app version of the program in root/src/c to the file output.
+
+    test: a C file with a main() of its own, to run instead of a script."""
     folder = tempfile.mkdtemp()
     prepare_headers(folder + '/include', root)
     flags = ['-std=gnu11', '-w', '-g', '-O1', '-fno-strict-aliasing', '-DPBL_PLATFORM_EMERY', '-DPBL_COLOR', '-DPBL_RECT',
              '-DPBL_HEALTH', '-DPBL_COMPASS', '-DPBL_SPEAKER', '-DPBL_TOUCH', '-DPBL_DISPLAY_WIDTH=200', '-DPBL_DISPLAY_HEIGHT=228',
              '-DLL_APP=%d' % is_app, '-I' + folder + '/include', '-I' + root + '/src/c', '-include', folder + '/include/fake_time.h',
              '-Dtime=fake_time', '-Dlocaltime=fake_localtime', '-Dmktime=fake_mktime'] + list(extra_flags)
-    sources = sorted(glob.glob(root + '/src/c/**/*.c', recursive=True))
+    sources = sorted(glob.glob(root + '/src/c/*.c')) + [HERE + '/fake_pebble.c'] + ([test] if test else [])
 
     def compile_one(source):
         built = folder + '/' + re.sub(r'\W', '_', source) + '.o'
-        rename = ['-Dmain=watch_main'] if source.startswith(root + '/src/c') else ['-Utime', '-Ulocaltime', '-Umktime']
+        is_watch_code = source.startswith(root + '/src/c')
+        rename = ['-Dmain=watch_main'] if is_watch_code else ['-Utime', '-Ulocaltime', '-Umktime']
+        if test and source.endswith('/fake_pebble.c'):
+            rename.append('-Dmain=run_script')
         subprocess.run(['cc', '-c'] + flags + rename + [source, '-o', built], check=True)
         return built
     with ThreadPoolExecutor() as pool:
-        objects = list(pool.map(compile_one, sources + [HERE + '/fake_pebble.c']))
+        objects = list(pool.map(compile_one, sources))
     subprocess.run(['cc'] + list(extra_flags) + objects + ['-lm', '-o', output], check=True)
     shutil.rmtree(folder)
 

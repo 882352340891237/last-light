@@ -1,94 +1,133 @@
 #!/usr/bin/env python3
-"""Builds src/pkjs/preview.js: the watch face's C code as WebAssembly, for the settings page's preview.
+"""Builds src/pkjs/preview.js: the watch face's C code as WebAssembly, for the pictures on the settings page.
 
 Run it after any change to src/c or resources/data:   python3 tools/preview/build.py
-Needs the Pebble SDK (for pebble.h), one finished `pebble build` (for the generated ids) and the zig
-compiler:   pip install ziglang
+Needs the Pebble SDK (for pebble.h) and the zig compiler:   pip install ziglang
 With --check it only says whether preview.js is up to date (it holds a hash of the files it was built from).
 """
-import base64, glob, hashlib, json, os, re, shutil, struct, subprocess, sys, tempfile, zlib
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-os.chdir(ROOT)
-OUT = 'src/pkjs/preview.js'
-# The app mode and test headers are local files that must not change the result.
-FILES = sorted(glob.glob('src/c/*.c') + ['src/c/' + h for h in ('astro.h', 'gfx.h', 'map.h', 'gen_layout.h', 'gen_icons3d.h', 'gen_tzmap.h')] +
-               glob.glob('resources/data/*.bin') + ['tools/preview/preview.c', 'tools/preview/build.py'])
-digest = hashlib.sha256(b''.join(open(f, 'rb').read() for f in FILES)).hexdigest()[:16]
-if '--check' in sys.argv:
-    ok = os.path.exists(OUT) and digest in open(OUT).read(2000)
-    print('preview.js is up to date' if ok else 'preview.js is OUT OF DATE: run python3 tools/preview/build.py')
-    sys.exit(not ok)
+import base64
+import glob
+import hashlib
+import os
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import zlib
 
-tmp = tempfile.mkdtemp()
-inc = tmp + '/inc'
-os.makedirs(inc + '/src')
-sdk = sorted(glob.glob(os.path.expanduser('~/.local/share/pebble-sdk/SDKs/*/sdk-core/pebble/emery/include')))[-1]
-for f in glob.glob(sdk + '/*.h'): shutil.copy(f, inc)
-shutil.copy('build/emery/src/resource_ids.auto.h', inc + '/src/')
-shutil.copy('build/include/message_keys.auto.h', inc)
-s = open(inc + '/pebble.h').read()   # the C library has its own time functions
-a = s.index('struct tm {'); s = s[:a] + s[s.index('uint16_t time_ms(', a):]
-open(inc + '/pebble.h', 'w').write(s)
-open(inc + '/pebble_warn_unsupported_functions.h', 'w').write('')
-open(inc + '/pre.h', 'w').write('''#include <time.h>
-time_t h_time(time_t *); struct tm *h_localtime(const time_t *); time_t h_mktime(struct tm *);
-''')
-keys = json.load(open('package.json'))['pebble']['messageKeys']
-open(inc + '/keys.h', 'w').write(''.join('K(%s)\n' % re.sub(r'\[.*', '', k) for k in keys))
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, ROOT + '/tests/watch')
+import harness  # noqa: E402  (it already knows how to compile the watch program without a watch)
 
-def once(s, a, b):
-    assert s.count(a) == 1, a
-    return s.replace(a, b)
-m = open('src/c/main.c').read()
-m = once(m, 'int main(void) {', 'int watch_main(void) {')
-m = once(m, 'static void draw_view(void) {', 'static void draw_view(void) {\n  return;   // full screens are not part of the preview')
-m = once(m, 'static void pop_text(int id, const RowItem *it, int l, int cap) {', 'static void pop_text(int id, const RowItem *it, int l, int cap) {\n  extern uint8_t h_pops[8][4]; extern int h_npops;\n  uint8_t box[4] = {id, l, cap, item_w(id, it)}; memcpy(h_pops[h_npops++ & 7], box, 4);')
-m = re.sub(r'#if __has_include\("(app_mode|test_\w+)\.h"\)', '#if 0', m)
-open(tmp + '/main_h.c', 'w').write('#line 1 "src/c/main.c"\n' + m)
+OUTPUT = 'src/pkjs/preview.js'
+RESOURCES = ('fonts', 'icons', 'icons3d', 'map_eq', 'map_rb', 'colours', 'cities_eq', 'cities_rb')
+LONGEST_LINK_FIXES = 6   # adding a missing function can show that another one is missing
 
-# ---- resources
-def res(n): return open('resources/data/%s.bin' % n, 'rb').read()
-def small_icons():   # without the compass plates (the last icons), which the preview never shows
-    d = res('icons'); n = d[0]; hd = [struct.unpack_from('<BBH', d, 1 + 4 * i) for i in range(n)]
-    plate = int(re.search(r'#define IC_PLATE (\d+)', open('src/c/gen_layout.h').read()).group(1))
-    return d[:1 + 4 * n + hd[plate][2]]
-names = {'fonts': res('fonts'), 'icons': small_icons(), 'icons3d': res('icons3d'), 'map_eq': res('map_eq'), 'map_rb': res('map_rb'),   # whole: every month's snow and seasons, for today's date on the page
 
-         'colours': res('colours'), 'cities_eq': res('cities_eq'), 'cities_rb': res('cities_rb')}
-r = ''.join('static const uint8_t R_%s[] = {%s};\n' % (k, ','.join(map(str, v))) for k, v in names.items())
-r += 'static const struct { const uint8_t *p; size_t n; } RES[] = {{0, 0}, %s};\n' % ', '.join('[RESOURCE_ID_%s] = {R_%s, sizeof R_%s}' % (k.upper(), k, k) for k in names)
-open(inc + '/res.h', 'w').write(r)
+def source_files():
+    code = glob.glob('src/c/*.c') + [h for h in glob.glob('src/c/*.h') if not h.endswith('app_mode.h')]
+    return sorted(code + glob.glob('resources/data/*.bin') + ['tools/preview/preview.c', 'tools/preview/build.py'])
 
-# ---- compile; Pebble services the preview has no use for become functions that do nothing
-def cc(stubs):
-    open(tmp + '/stubs.c', 'w').write('\n'.join(stubs))
-    env = dict(os.environ, ZIG_GLOBAL_CACHE_DIR=tempfile.gettempdir() + '/zig-cache')
-    return subprocess.run([sys.executable, '-m', 'ziglang', 'cc', '-target', 'wasm32-wasi', '-mexec-model=reactor', '-Oz', '-flto', '-s', '-w', '-std=gnu11',
-        '-fno-strict-aliasing', '-DPBL_PLATFORM_EMERY', '-DPBL_COLOR', '-DPBL_RECT', '-DPBL_HEALTH', '-DPBL_COMPASS', '-DPBL_DISPLAY_WIDTH=200',
-        '-DPBL_DISPLAY_HEIGHT=228', '-DSETTINGS_PREVIEW', '-I' + inc, '-I' + tmp, '-Isrc/c', '-include', inc + '/pre.h', '-Dtime=h_time', '-Dlocaltime=h_localtime', '-Dmktime=h_mktime',
-        '-Wl,--gc-sections', 'src/c/gfx.c', 'src/c/map.c', 'src/c/astro.c', 'tools/preview/preview.c', tmp + '/stubs.c', '-o', tmp + '/p.wasm'],
-        env=env, stderr=subprocess.PIPE, text=True)
-STUBS = '''accel_tap_service_subscribe accel_tap_service_unsubscribe app_timer_cancel layer_mark_dirty light_enable persist_delete touch_service_subscribe
-touch_service_unsubscribe vibes_short_pulse window_stack_push'''.split()
-head = open(inc + '/pebble.h').read()
-stubs = []
-for _ in range(6):
-    p = cc(stubs)
-    miss = sorted(set(re.findall(r'undefined symbol: (\w+)', p.stderr)))
-    if p.returncode == 0 or not miss: break
-    have = [x.split('(')[0].split()[-1].strip('*') for x in stubs if '(' in x]
-    if not stubs: stubs = ['#include <pebble.h>']
-    for f in miss:   # a do-nothing function with the header's own declaration
-        d = re.search(r'^([A-Za-z_][\w \*]*?\**\s*\**%s\([^;{]*\));' % f, head, re.M)
-        assert d, f
-        void = d.group(1).startswith('void ') and not d.group(1).startswith('void *')
-        ret = d.group(1)[:d.group(1).index(f)].strip()
-        stubs.append(d.group(1) + (' {}' if void else ' { static %s z; return z; }' % ret))
-if p.returncode: sys.exit(p.stderr[-4000:])
-w = open(tmp + '/p.wasm', 'rb').read()
-z = zlib.compressobj(9, zlib.DEFLATED, -15)
-b = base64.b64encode(z.compress(w) + z.flush()).decode().replace('+', '-').replace('/', '_').rstrip('=')
-open(OUT, 'w').write("// Generated by tools/preview/build.py (don't edit): the watch face's own drawing code as WebAssembly, deflated,\n// in base64 with - and _ (a link would write + and / as three characters).\n"
-                     "// Built from sources with hash " + digest + ". page.js draws its watch pictures with it.\nmodule.exports = '" + b + "';\n")
-print(OUT, len(b) // 1024, 'KB')
-shutil.rmtree(tmp)
+
+def hash_of_sources():
+    digest = hashlib.sha256()
+    for path in source_files():
+        with open(path, 'rb') as file:
+            digest.update(file.read())
+    return digest.hexdigest()[:16]
+
+
+def is_up_to_date():
+    if not os.path.exists(OUTPUT):
+        return False
+    with open(OUTPUT, encoding='utf8') as file:
+        return hash_of_sources() in file.read(2000)
+
+
+def resource(name):
+    with open('resources/data/%s.bin' % name, 'rb') as file:
+        data = file.read()
+    if name != 'icons':
+        return data
+    # Without the compass plates, the last and by far the largest icons, which the preview never shows.
+    count = data[0]
+    starts = [struct.unpack_from('<BBH', data, 1 + 4 * i)[2] for i in range(count)]
+    with open('src/c/gen_layout.h', encoding='utf8') as file:
+        first_plate = int(re.search(r'#define IC_PLATE (\d+)', file.read()).group(1))
+    return data[:1 + 4 * count + starts[first_plate]]
+
+
+def write_resources(path):
+    lines, entries = [], []
+    for name in RESOURCES:
+        data = resource(name)
+        lines.append('static const uint8_t BYTES_%s[] = {%s};' % (name, ','.join(map(str, data))))
+        entries.append('[RESOURCE_ID_%s] = {BYTES_%s, %d},' % (name.upper(), name, len(data)))
+    lines += ['static const struct {', 'const uint8_t *bytes;', 'size_t size;', '} RESOURCES[] = {'] + entries + ['};', '']
+    harness.write(path, '\n'.join(lines))
+
+
+def compile_preview(folder, stubs):
+    harness.write(folder + '/stubs.c', '\n'.join(stubs))
+    include = folder + '/include'
+    sources = [path for path in sorted(glob.glob('src/c/*.c')) if not path.endswith('/main.c')]
+    command = [sys.executable, '-m', 'ziglang', 'cc', '-target', 'wasm32-wasi', '-mexec-model=reactor', '-Oz', '-flto', '-s', '-w',
+               '-std=gnu11', '-fno-strict-aliasing', '-DSETTINGS_PREVIEW', '-DLL_APP=0', '-DPBL_PLATFORM_EMERY', '-DPBL_COLOR',
+               '-DPBL_RECT', '-DPBL_HEALTH', '-DPBL_COMPASS', '-DPBL_DISPLAY_WIDTH=200', '-DPBL_DISPLAY_HEIGHT=228',
+               '-I' + include, '-Isrc/c', '-include', include + '/fake_time.h', '-Dtime=fake_time', '-Dlocaltime=fake_localtime',
+               '-Dmktime=fake_mktime', '-Wl,--gc-sections'] + sources + ['tools/preview/preview.c', folder + '/stubs.c', '-o', folder + '/preview.wasm']
+    environment = dict(os.environ, ZIG_GLOBAL_CACHE_DIR=tempfile.gettempdir() + '/zig-cache')
+    return subprocess.run(command, env=environment, stderr=subprocess.PIPE, text=True, check=False)
+
+
+def stub(name, header):
+    """A function that does nothing, for something in the Pebble system that the preview has no use for."""
+    found = re.search(r'^([A-Za-z_][\w \*]*?\**\s*\**%s\([^;{]*\));' % name, header, re.MULTILINE)
+    if not found:
+        raise SystemExit('Not in pebble.h, and nowhere else either: ' + name)
+    declaration = found.group(1)
+    result = declaration[:declaration.index(name)].strip()
+    return declaration + (' {}' if result == 'void' else ' { static %s nothing; return nothing; }' % result)
+
+
+def build_wasm(folder):
+    harness.prepare_headers(folder + '/include', ROOT)
+    write_resources(folder + '/include/resources.h')
+    with open(folder + '/include/pebble.h', encoding='utf8') as file:
+        header = file.read()
+    stubs = ['#include <pebble.h>']
+    for _ in range(LONGEST_LINK_FIXES):
+        done = compile_preview(folder, stubs)
+        missing = sorted(set(re.findall(r'undefined symbol: (\w+)', done.stderr)))
+        if done.returncode == 0 or not missing:
+            break
+        stubs += [stub(name, header) for name in missing]
+    if done.returncode:
+        raise SystemExit(done.stderr[-4000:])
+    with open(folder + '/preview.wasm', 'rb') as file:
+        return file.read()
+
+
+def main():
+    os.chdir(ROOT)
+    if '--check' in sys.argv:
+        up_to_date = is_up_to_date()
+        print('preview.js is up to date' if up_to_date else 'preview.js is OUT OF DATE: run python3 tools/preview/build.py')
+        sys.exit(not up_to_date)
+    folder = tempfile.mkdtemp()
+    wasm = build_wasm(folder)
+    shutil.rmtree(folder)
+    deflate = zlib.compressobj(9, zlib.DEFLATED, -15)
+    # base64 with - and _, because a link would write + and / as three characters each
+    text = base64.urlsafe_b64encode(deflate.compress(wasm) + deflate.flush()).decode().rstrip('=')
+    harness.write(OUTPUT, '// Generated by tools/preview/build.py: the watch face\'s own drawing code as WebAssembly, deflated, in base64\n'
+                  '// with - and _. page.js draws its watch pictures with it. Built from sources with hash %s.\n'
+                  "module.exports = '%s';\n" % (hash_of_sources(), text))
+    print(OUTPUT, len(text) // 1024, 'KB')
+
+
+if __name__ == '__main__':
+    main()
