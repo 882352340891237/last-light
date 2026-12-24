@@ -15,11 +15,16 @@ Details in this version:
 - **City lights** come on one by one through dusk and go off through dawn, so places far north show lights on summer nights too.
 - **Public holidays:** the calendar week rows and the full calendar mark public holidays in red, for your country and region (found on the phone from your location), every day of holidays that last several days included. The "Next holiday" item uses the same list. The list comes from a file in this repository, the same for everyone, fetched about once a month. Setting: Public holidays (for where you are, for a country code you type, or none).
 
-## Next version
+## v0.8.18 (24 December 2026)
 
+- Time to move (setting, off by default): a double buzz after 30 min to 2 hours without walking about, then again after each further stretch. Not while you sleep or in Quiet Time. The watchface only.
+- Temperature has its own unit setting (°C or °F, or as Units). Air pressure can also be in kPa.
+- Beach and other presets: "near the coast" rules come in 1, 3 or 5 km. Once one applies, it holds until you're half a kilometre further out, so walking along the edge doesn't flip the preset.
 - Tides: the arrow and distance point to the closest shore, worked out on the phone from coastline data in the app (nothing is sent for it). The arrow hides within 1 km of the shore.
 - Tides: where there's an official station, the one on the same water as your closest shore is used, not one across a neck of land.
 - The Beach preset's "near the coast" rule measures to the real shore.
+- A station in a straight line is still used when it's more than 3 km nearer than the shore, for small keys and reefs the coastline leaves out. One station's longitude had the wrong sign.
+- The pbw no longer carries the script's source map, which halves the download.
 
 ## v0.8.17 (24 December 2026)
 

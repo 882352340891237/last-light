@@ -104,6 +104,8 @@ typedef struct {
   uint8_t face_col;       // rows and top left background: 0 black, 1 as the time box, 2.. the time box colours (BOX_COL + 2)
   uint8_t face_ink;       // their text: 0 automatic, then as BOX_INK
   uint8_t seasons;        // sea ice and seasonal land colours (dry grass, autumn leaves) on the map
+  uint8_t temp_unit;      // 0 as Units, 1 °C, 2 °F
+  uint8_t move_buzz;      // buzz after this long without moving: 0 off, 1 30 min, 2 45 min, 3 1 h, 4 90 min, 5 2 h
 } Settings;
 
 typedef struct {
@@ -149,7 +151,7 @@ typedef struct {
 
 enum { K_SETTINGS = 1, K_DATA = 2, K_BATLOG = 3, K_VERSION = 4, K_WORLD = 5, K_WX_OLD = 6 /* whole degrees */, K_TIDE_CM = 7, K_SETLEN = 8, K_EXTRA = 9, K_CLOCKS = 10, K_WX = 11, K_HOLS = 12, K_PLUGS = 13, K_CASIO_N = 19, K_CASIO0 = 20, K_LAUNCH = 30 };
 // bytes of Settings that hold settings (the last field's end, not the padded size); update with each new field
-#define SETTINGS_LEN ((int)(offsetof(Settings, seasons) + 1))
+#define SETTINGS_LEN ((int)(offsetof(Settings, move_buzz) + 1))
 #define DATA_VERSION 1
 
 static const Settings DEFAULT_SETTINGS = {
@@ -679,8 +681,9 @@ static void wind_arrow(int x, int cap, int from_deg, uint8_t c) {
 
 // temperatures arrive in tenths of °C, the hourly graph in half °C (so whole °F come back exactly); wind in km/h
 static int rdiv10(int v) { return (v >= 0 ? v + 5 : v - 5) / 10; }
-static int tdeg(int t10) { return s_set.units ? rdiv10(t10 * 9 / 5 + 320) : rdiv10(t10); }
-static int cdeg(int c2) { return s_set.units ? rdiv10(c2 * 9 + 320) : rdiv10(c2 * 5); }
+static bool use_f(void) { return s_set.temp_unit ? s_set.temp_unit == 2 : s_set.units; }   // temperatures in °F
+static int tdeg(int t10) { return use_f() ? rdiv10(t10 * 9 / 5 + 320) : rdiv10(t10); }
+static int cdeg(int c2) { return use_f() ? rdiv10(c2 * 9 + 320) : rdiv10(c2 * 5); }
 static int wind_u(void) { return s_set.wind_unit ? s_set.wind_unit : s_set.units ? 2 : 1; }   // 1 km/h, 2 mph, 3 knots, 4 m/s
 static int wspd(int kmh) { int u = wind_u(); return u == 2 ? (kmh * 100000 + 80467) / 160934 : u == 3 ? (kmh * 1000 + 926) / 1852 : u == 4 ? (kmh * 10 + 18) / 36 : kmh; }
 static const char *wind_unit_name(void) { static const char *const N[] = {"", "km/h", "mph", "kn", "m/s"}; return N[wind_u()]; }
@@ -846,13 +849,14 @@ static void fmt_len_cm(char *b, size_t n, int cm) {   // "1.2m" or "3.9ft"; the 
   snprintf(b, n, "%s%d.%d%s", cm < 0 && t ? "-" : "", t / 10, t % 10, s_set.units ? "ft" : "m");
 }
 static int press_trend(void) { return s_ex.ptrend10 == INT16_MIN ? 0 : s_ex.ptrend10 >= 10 ? 1 : s_ex.ptrend10 <= -10 ? -1 : 0; }   // 1 hPa or more in 3 h
-static int press_unit(void) { return s_set.press_unit ? s_set.press_unit : s_set.units ? 2 : 1; }   // 1 hPa, 2 inHg, 3 mmHg
+static int press_unit(void) { return s_set.press_unit ? s_set.press_unit : s_set.units ? 2 : 1; }   // 1 hPa, 2 inHg, 3 mmHg, 4 kPa
 static void fmt_press(char *b, size_t n, bool unit) {   // "1013" hPa, or "29.92" inHg; in rows + rising, - falling
   if (s_ex.press10 == INT16_MIN || !ex_fresh()) { snprintf(b, n, "--"); return; }
   const char *tr = unit ? "" : press_trend() > 0 ? "+" : press_trend() < 0 ? "-" : "";
   int pu = press_unit();
   if (pu == 2) { int h = (s_ex.press10 * 2953 + 5000) / 10000; snprintf(b, n, "%d.%02d%s%s", h / 100, h % 100, unit ? " inHg" : "", tr); }
   else if (pu == 3) snprintf(b, n, "%d%s%s", (int)((s_ex.press10 * 750 + 5000) / 10000), unit ? " mmHg" : "", tr);
+  else if (pu == 4) { int k = (s_ex.press10 + 50) / 100; snprintf(b, n, "%d.%d%s%s", k / 10, k % 10, unit ? " kPa" : "", tr); }
   else snprintf(b, n, "%d%s%s", (s_ex.press10 + 5) / 10, unit ? " hPa" : "", tr);
 }
 // When rain starts or stops: lab is RAIN (starts in ...) or DRY (stops in ...).
@@ -1835,6 +1839,20 @@ static void draw_skymap_view(void) {
 // ---------------------------------------------------------------- custom rows
 // A custom row shows up to four items picked in settings, laid out left to right: the first at the left
 // edge, the last at the right edge, the rest spread evenly. Items that don't fit are dropped from the end.
+// Minutes since you last walked about (a minute with 30 or more steps), up to STILL_MAX_MIN; -1 if the
+// watch has no step history. Two hours is as far back as the minute history is read.
+#define STILL_MAX_MIN 120
+static int still_minutes(time_t now) {
+  static HealthMinuteData md[STILL_MAX_MIN];
+  time_t a = now - STILL_MAX_MIN * 60, z = now;
+  uint32_t got = health_service_get_minute_history(md, STILL_MAX_MIN, &a, &z);
+  if (!got) return -1;
+  int last = -1;
+  for (int i = 0; i < (int)got; i++) if (!md[i].is_invalid && md[i].steps >= 30) last = i;
+  if (last < 0) return STILL_MAX_MIN;
+  return (int)((z - (a + (last + 1) * 60)) / 60);
+}
+
 enum { IT_NONE, IT_BATT, IT_BATT_LEFT, IT_PHONE, IT_PHONE_LEFT, IT_BT, IT_HEART, IT_STEPS, IT_SLEEP, IT_TEMP, IT_UV,
        IT_WIND, IT_RAIN, IT_SUNRISE, IT_SUNSET, IT_SUN_NEXT, IT_DAYLIGHT, IT_SECOND, IT_TIDE_NEXT, IT_TIDE_HI, IT_TIDE_LO,
        IT_ELEV,
@@ -1999,16 +2017,12 @@ static bool item_get(int id, RowItem *it) {
       fmt_sleep(b, n, d);
       break;
     }
-    case IT_STILL: {   // minutes since you last walked about (a minute with 30 or more steps), up to two hours
+    case IT_STILL: {
       it->kind = K_LABEL; it->lab = "STILL";
-      static HealthMinuteData md[120];
-      time_t a = now - 120 * 60, z = now;
-      uint32_t got = health_service_get_minute_history(md, 120, &a, &z);
-      int last = -1;
-      for (int i = 0; i < (int)got; i++) if (!md[i].is_invalid && md[i].steps >= 30) last = i;
-      if (!got) strcpy(b, "--");
-      else if (last < 0) strcpy(b, "2h+");
-      else snprintf(b, n, "%dm", (int)((z - (a + (last + 1) * 60)) / 60));
+      int m = still_minutes(now);
+      if (m < 0) strcpy(b, "--");
+      else if (m >= STILL_MAX_MIN) strcpy(b, "2h+");
+      else snprintf(b, n, "%dm", m);
       break;
     }
     // sea and weather extras
@@ -2019,7 +2033,7 @@ static bool item_get(int id, RowItem *it) {
     case IT_SEATEMP: it->kind = K_LABEL; it->lab = "SEA"; if (s_ex.sea_t10 != INT16_MIN && ex_fresh()) snprintf(b, n, "%d°", tdeg(s_ex.sea_t10)); else strcpy(b, "--"); break;
     case IT_WAVES: it->kind = K_LABEL; it->lab = "WAVE"; fmt_len_cm(b, n, ex_fresh() ? s_ex.wave_cm : INT16_MIN); break;
     case IT_RAININ: it->kind = K_LABEL; it->lab = fmt_rain_in(b, n); break;
-    case IT_PRESS: it->kind = K_LABEL; it->lab = press_unit() == 2 ? "INHG" : press_unit() == 3 ? "MMHG" : "HPA"; fmt_press(b, n, false); break;
+    case IT_PRESS: it->kind = K_LABEL; it->lab = press_unit() == 2 ? "INHG" : press_unit() == 3 ? "MMHG" : press_unit() == 4 ? "KPA" : "HPA"; fmt_press(b, n, false); break;
     case IT_HUM: {
       int h = s_wx.hum >= 0 ? s_wx.hum : ex_fresh() ? s_ex.hum : -1;
       it->kind = K_LABEL; it->lab = "HUM";
@@ -3864,8 +3878,8 @@ static void sanitise_settings(void) {
   CLAMP(pop_corner, 0, 1) CLAMP(icon_style, 0, 1)
   CLAMP(grey_labels, 0, 1) CLAMP(box_col, 0, 7) CLAMP(box_sun, 0, 1)
   CLAMP(box_ink, 0, 7) CLAMP(wzone, 0, 3) CLAMP(tide_hts, 0, 1)
-  CLAMP(planets, 0, 1) CLAMP(health_chart, 0, 1) CLAMP(wind_unit, 0, 4)
-  CLAMP(press_unit, 0, 3) CLAMP(day_fmt, 0, 4) CLAMP(buzz_len, 0, 2)
+  CLAMP(planets, 0, 1) CLAMP(health_chart, 0, 1) CLAMP(wind_unit, 0, 4) CLAMP(temp_unit, 0, 2) CLAMP(move_buzz, 0, 5)
+  CLAMP(press_unit, 0, 4) CLAMP(day_fmt, 0, 4) CLAMP(buzz_len, 0, 2)
   CLAMP(buzz_speed, 0, 2) CLAMP(chime_tune, 0, 4) CLAMP(chime_vol, 10, 100)
   CLAMP(face_col, 0, 9) CLAMP(face_ink, 0, 7) CLAMP(seasons, 0, 1)
   for (int i = 0; i < 4; i++) if (s_set.corner[i] >= IT_N) s_set.corner[i] = IT_NONE;
@@ -3924,7 +3938,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   SET(ICON_STYLE, icon_style) SET(BOX_COL, box_col) SET(BOX_SUN, box_sun) SET(BOX_INK, box_ink) SET(WZONE, wzone)
   SET(TIDE_HTS, tide_hts) SET(CD_DATE, cd_date) SET(GREY_LBL, grey_labels)
   SET(STEP_GOAL, step_goal) SET(SLEEP_GOAL, sleep_goal) SET(HEALTH_CHART, health_chart) SET(WIND_UNIT, wind_unit)
-  SET(PRESS_UNIT, press_unit) SET(DAY_FMT, day_fmt) SET(BUZZ_LEN, buzz_len) SET(BUZZ_SPEED, buzz_speed)
+  SET(PRESS_UNIT, press_unit) SET(TEMP_UNIT, temp_unit) SET(MOVE_BUZZ, move_buzz) SET(DAY_FMT, day_fmt) SET(BUZZ_LEN, buzz_len) SET(BUZZ_SPEED, buzz_speed)
   SET(CHIME_TUNE, chime_tune) SET(CHIME_VOL, chime_vol) SET(FACE_COL, face_col) SET(FACE_INK, face_ink) SET(SEASONS, seasons)
 #undef SET
 #define SETM(key, field) if ((t = dict_find(it, MESSAGE_KEY_##key))) { s_set.field = tint(t); settings = map_changed = true; }
@@ -4093,8 +4107,27 @@ static void restart_hello(void) { s_hello_ok = false; s_hello_tries = 0; app_tim
 
 // ---------------------------------------------------------------- events
 static time_t s_bt_lost;   // when the phone went out of reach
+// Time to move: a double buzz after the chosen time without walking about, then again after each further
+// stretch of that length. Quiet while you sleep and in Quiet Time. The face only, like the chimes.
+static void move_reminder(void) {
+  static const uint8_t MINUTES[] = {0, 30, 45, 60, 90, 120};
+  static time_t buzzed;
+  if (LL_APP || !s_set.move_buzz || s_set.move_buzz >= ARRAY_LENGTH(MINUTES)) return;
+  time_t now = time(NULL);
+  int limit = MINUTES[s_set.move_buzz], m = still_minutes(now);
+  if (m < limit) { buzzed = 0; return; }   // you moved (or there's no history): start again
+  if (buzzed && now - buzzed < limit * 60) return;
+  if (quiet_time_is_active() || (health_service_peek_current_activities() & (HealthActivitySleep | HealthActivityRestfulSleep))) return;
+  static uint32_t dbl[3];
+  dbl[0] = bz_on(150); dbl[1] = bz_off(150); dbl[2] = bz_on(150);
+  VibePattern p = {.durations = dbl, .num_segments = 3};
+  vibes_enqueue_custom_pattern(p);
+  buzzed = now;
+}
+
 static void tick(struct tm *t, TimeUnits u) {
   if (!LL_APP && (s_set.hour_buzz || s_set.chime_tune) && !quiet_time_is_active()) chime(t);   // the face only, so the app never buzzes twice
+  move_reminder();
   if (!s_bt && s_phone_pct >= 0 && time(NULL) - s_bt_lost >= 3600) { s_phone_pct = s_phone_left = -1; s_phone_chg = false; }   // too old to show; the phone sends it again when it's back
   refresh_map(false);
   layer_mark_dirty(s_canvas);

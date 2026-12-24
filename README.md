@@ -98,7 +98,8 @@ The app version demos above show most of them.
 - Tides worldwide (see [Tide sources](#tide-sources)).
 - Hourly chimes, as buzzes or tunes. Off by default.
 - Feel the time: buzzes out the hours, quarters and minutes.
-- Metric or US units. Wind and pressure units can be set separately.
+- Metric or US units. Temperature, wind and pressure units can be set separately.
+- Time to move: a buzz after a set time without walking about. Off by default.
 - Row items include sea temperature, waves, rain timing, air pressure, humidity, air quality, countdowns and public holidays for where you are (country and region, worked out on the phone), which are also marked on the calendars.
 - Row items can also show the next alarm set in the watch's Alarms app, and readings from other Pebble plugins (Pebble app 2.0 and later), including your Pebble complication favourites.
 - 12- or 24-hour clock, and a choice of date formats.

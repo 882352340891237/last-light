@@ -1,7 +1,7 @@
 {
   "name": "last-light-app",
   "author": "Last Light",
-  "version": "0.8.17",
+  "version": "0.8.18",
   "keywords": [
     "pebble-app"
   ],
@@ -251,7 +251,9 @@
       "HOLS",
       "HOL_MODE",
       "HOL_PLACE",
-      "PLUGS"
+      "PLUGS",
+      "TEMP_UNIT",
+      "MOVE_BUZZ"
     ],
     "resources": {
       "media": [

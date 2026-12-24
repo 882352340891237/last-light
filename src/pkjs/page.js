@@ -807,7 +807,7 @@ module.exports = function () {
     form.insertBefore(list, first); form.insertBefore(stash, first);
     form.insertBefore(heading('Whole face'), first);
     form.insertBefore(group('colours', 'Colours and icons', ['BOX_COL', 'BOX_INK', 'BOX_SUN', 'FACE_COL', 'FACE_INK', 'ICON_STYLE', 'GREY_LBL']), first);
-    form.insertBefore(group('units', 'Units and formats', ['CLOCK24', 'UNITS', 'FEELS', 'WIND_UNIT', 'PRESS_UNIT', 'DAY_FMT', 'SECOND_TZ']), first);
+    form.insertBefore(group('units', 'Units and formats', ['CLOCK24', 'UNITS', 'FEELS', 'TEMP_UNIT', 'WIND_UNIT', 'PRESS_UNIT', 'DAY_FMT', 'SECOND_TZ']), first);
     form.insertBefore(group('goals', 'Targets, countdown, holidays', ['STEP_GOAL', 'SLEEP_GOAL', 'HEALTH_CHART', 'CD_DATE', 'CD_NAME', 'HOL_MODE', 'HOL_PLACE']), first);
     [].concat(ROW_KEYS[1], ROW_KEYS[3], ROW_KEYS[8]).forEach(function (k) { stash.appendChild(box[k]); secOf[k] = 'rows'; });
     ['POS_MAP', 'POS_TIME', 'ROW1', 'ROW2', 'ROW3', 'ROW4', 'TLA', 'TLB', 'POP_ORDER', 'PRESET_ACTIVE', 'PRESET_SNAPS', 'RESET', 'PAGE_MINI'].forEach(hideItem);
@@ -863,7 +863,7 @@ module.exports = function () {
       CLOUD_STYLE: function () { return V('CLOUDS'); }, POP_BOX: function () { return !N('POP_STYLE'); }, MAP_BORDER: function () { return !N('MAP_PROJ'); },
       LOC_LAT: function () { return N('LOC_MODE'); }, LOC_LON: function () { return N('LOC_MODE'); },
       SAVE_WORK: function () { return V('SCHED_ON'); }, SAVE_HOME: function () { return V('SCHED_ON'); },
-      APP_START: function () { return U.isApp; }, APP_QUIT: function () { return U.isApp; }, HOUR_BUZZ: function () { return !U.isApp; },   // the face chimes, so the app doesn't as well
+      APP_START: function () { return U.isApp; }, APP_QUIT: function () { return U.isApp; }, HOUR_BUZZ: function () { return !U.isApp; }, MOVE_BUZZ: function () { return !U.isApp; },   // the face chimes and buzzes, so the app doesn't as well
       CHIME_TUNE: function () { return !U.isApp; }, CHIME_VOL: function () { return !U.isApp && N('CHIME_TUNE'); }, TIDE_HTS: function () { return used(3); }
     };
     range(1, 4).forEach(function (r) {
@@ -884,7 +884,7 @@ module.exports = function () {
       grid: function () { var c = range(1, 9).filter(function (i) { return V('APP' + i); }).length; return c ? c + ' of 9 chosen' : 'Your first nine apps'; },
       presets: function () { return V('SCHED_ON') ? 'Switching on a schedule' : 'Schedule off'; },
       location: function () { return labelIn('LOC_MODE', V('LOC_MODE')); },
-      vibes: function () { return [V('VIBE_BT') ? 'Phone connection' : '', !U.isApp && (N('HOUR_BUZZ') || N('CHIME_TUNE')) ? 'chime' : ''].filter(Boolean).join(', ') || 'Off'; }
+      vibes: function () { return [V('VIBE_BT') ? 'Phone connection' : '', !U.isApp && (N('HOUR_BUZZ') || N('CHIME_TUNE')) ? 'chime' : '', !U.isApp && N('MOVE_BUZZ') ? 'time to move' : ''].filter(Boolean).join(', ') || 'Off'; }
     };
     secs.M.title = 'Map'; secs.T.title = 'Time and date';
     Object.keys(secs).forEach(function (id) {

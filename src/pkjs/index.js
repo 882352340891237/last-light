@@ -457,15 +457,18 @@ function officialFor(lat, lon) {
   // First choice: the station on the same water as your closest shore. Otherwise a station in a straight
   // line, but only if it's nearer to you than the shore is (river towns, small islands the coastline leaves out).
   var sh = shoreInfo(lat, lon), byWater = stationByWater(sh);
-  if (byWater) return [sh.station.service, byWater];
   var c = [];
   if (lat < -28 && lat > -53 && (lon > 165 || lon < -175)) { var a = nearestRows(stations.linz, lat, lon); if (a) c.push(['linz', a]); }
   if (lat < -70 && lon > 160 && lon < 172) { var sb = nearestRows(stations.linz, lat, lon); if (sb) c.push(['linz', sb]); }   // Scott Base
   if (lon < -50 || lon > 130) { var n = nearestOf(stations.noaa, lat, lon); if (n) c.push(['noaa', n]); }
   if (lat > 40 && lon < -50 && lon > -145) { var ca = nearestOf(stations.chs, lat, lon); if (ca) c.push(['chs', ca]); }
   if (lat > 51 && lat < 55.6 && lon > -11 && lon < -5.3) { var ie = nearestRows(stations.ie, lat, lon); if (ie) c.push(['ie', ie]); }
-  c = c.filter(function (x) { return x[1].km <= STATION_KM && (!sh || x[1].km < sh.km); }).sort(function (x, y) { return x[1].km - y[1].km; });
-  if (c.length) return c[0];
+  c = c.filter(function (x) { return x[1].km <= STATION_KM; }).sort(function (x, y) { return x[1].km - y[1].km; });
+  // A station in a straight line wins only if it's clearly nearer to you than the shore: on small keys and
+  // reefs the coastline leaves out, or up a river past where the coastline stops.
+  var SHORE_MARGIN_KM = 3;
+  if (c.length && (!sh || c[0][1].km < sh.km - (byWater ? SHORE_MARGIN_KM : 0))) return c[0];
+  if (byWater) return [sh.station.service, byWater];
   if (lat > 57.8 && lat < 71.5 && lon > 4 && lon < 31.5) {   // mainland Norway's coast (the service says if a point is off it)
     var g = snapToGrid(lat, lon);
     return ['no', { id: 'no', lat: g[0], lon: g[1], km: 0 }];
@@ -848,7 +851,7 @@ function settingsForWatch(s) {
   if (s.POP_JOIN === true || s.POP_JOIN === 1 || s.POP_JOIN === '1') { if (s.POP_BOX === undefined || s.POP_BOX === '') s.POP_BOX = '2'; }
   ['COMPASS', 'COMPASS_SECS', 'MAP_STYLE', 'MAP_PROJ', 'MAP_BORDER', 'MAP_ROUND', 'RELIEF', 'SNOW', 'TWILIGHT_LINE',
     'ROW1', 'ROW2', 'ROW3', 'ROW4', 'POS_MAP', 'POS_TIME', 'TLA', 'TLB', 'TIDE_GRAPH', 'NIGHT', 'CLOUDS', 'CLOUD_STYLE', 'BIG_MAP', 'WROW1', 'WROW2', 'WROW3',
-    'G_TAPMAP', 'G_TAPTIME', 'G_UP', 'G_DOWN', 'G_LEFT', 'G_RIGHT', 'TAP_ROWS', 'VIEW_SECS', 'VIEW_LIGHT', 'FLICK1', 'FEELS', 'CLOCK24', 'UNITS', 'SUN_MID', 'HOUR_BUZZ', 'STATUS_X', 'APP_START', 'APP_QUIT', 'CROSS', 'VIBE_BT', 'STEP_GOAL', 'SLEEP_GOAL', 'DATE_L', 'DATE_R', 'BIG_STATUS', 'POP_ORDER', 'POP_STYLE', 'POP_BOX', 'POP_CORNER', 'ICON_STYLE', 'BOX_COL', 'BOX_SUN', 'BOX_INK', 'WZONE', 'GREY_LBL', 'TIDE_HTS', 'HEALTH_CHART', 'WIND_UNIT', 'PRESS_UNIT', 'DAY_FMT', 'BUZZ_LEN', 'BUZZ_SPEED', 'CHIME_TUNE', 'CHIME_VOL', 'FACE_COL', 'FACE_INK'].forEach(function (k) {
+    'G_TAPMAP', 'G_TAPTIME', 'G_UP', 'G_DOWN', 'G_LEFT', 'G_RIGHT', 'TAP_ROWS', 'VIEW_SECS', 'VIEW_LIGHT', 'FLICK1', 'FEELS', 'CLOCK24', 'UNITS', 'SUN_MID', 'HOUR_BUZZ', 'STATUS_X', 'APP_START', 'APP_QUIT', 'CROSS', 'VIBE_BT', 'STEP_GOAL', 'SLEEP_GOAL', 'DATE_L', 'DATE_R', 'BIG_STATUS', 'POP_ORDER', 'POP_STYLE', 'POP_BOX', 'POP_CORNER', 'ICON_STYLE', 'BOX_COL', 'BOX_SUN', 'BOX_INK', 'WZONE', 'GREY_LBL', 'TIDE_HTS', 'HEALTH_CHART', 'WIND_UNIT', 'PRESS_UNIT', 'DAY_FMT', 'BUZZ_LEN', 'BUZZ_SPEED', 'CHIME_TUNE', 'CHIME_VOL', 'FACE_COL', 'FACE_INK', 'TEMP_UNIT', 'MOVE_BUZZ'].forEach(function (k) {
     if (s[k] === undefined || s[k] === '') return;
     var v = s[k];
     if (typeof v === 'boolean') v = v ? 1 : 0;

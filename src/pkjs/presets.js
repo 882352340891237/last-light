@@ -16,7 +16,10 @@ var STARTS = {
   4: { ROW1: '3', ROW2: '2', ROW3: '9', ROW4: '1', SUN_MID: '1' }                                              // Beach: tides first
 };
 var PLACE_KM = 1;       // "at work" / "at home" within this distance
-var COAST_KM = 3;       // "near the coast": this close to the water the tides use
+// "Near the coast" rules (WHEN 6, 7, 8): within this many km of the closest shore. Once a rule matches it
+// holds until you are COAST_MARGIN_KM further out, so standing at the edge doesn't flip the preset.
+var COAST_KM = { 6: 3, 7: 1, 8: 5 };
+var COAST_MARGIN_KM = 0.5;
 
 function load() {
   var p = null;
@@ -98,7 +101,10 @@ function ruleNow(page, now, here, seaKm, distKm) {
     } else if (when === 4 || when === 5) {
       var pl = p.places[when === 4 ? 'work' : 'home'];
       ok = !!(pl && here && distKm(here[0], here[1], pl[0], pl[1]) <= PLACE_KM);
-    } else if (when === 6) ok = isFinite(seaKm) && seaKm <= COAST_KM;
+    } else if (COAST_KM[when]) {
+      var holding = (p.lastRule || '') === 'R' + i + ':' + preset;
+      ok = isFinite(seaKm) && seaKm <= COAST_KM[when] + (holding ? COAST_MARGIN_KM : 0);
+    }
     if (ok) return { id: 'R' + i + ':' + preset, preset: preset };
   }
   return null;
