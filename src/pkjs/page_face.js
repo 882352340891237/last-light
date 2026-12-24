@@ -26,23 +26,25 @@ module.exports = function (page) {
 
   function isRow(part) { return part !== undefined && part !== 'M' && part !== 'T'; }
 
-  // What each of the four rows really shows: {kind, note: why that isn't what was picked, isOff, isForced, isTall}.
+  // What each of the four rows really shows: {kind, note: why that isn't what was picked, isOff, isForced, isPicked, isTall}.
   page.faceRows = function () {
-    var mode = page.mapMode(), order = page.faceOrder(), rows = [], lowest = null, hasBattery = false, isTaken = false;
+    var mode = page.mapMode(), order = page.faceOrder(), rows = [], lowest = null, hasBattery = false, hasLostBattery = false, isTaken = false;
     order.filter(isRow).forEach(function (part) {
       var number = +part, row = rows[number] = { kind: page.number('ROW' + (number + 1)), note: '' };
       row.isOff = (mode > 0 && number === ROWS - 1) || (mode === HUGE && number === ROWS - 2);
       if (row.isOff) {
+        if (row.kind === BATTERY_ROW) hasLostBattery = true;
         row.note = 'No room with this map';
         return;
       }
       lowest = row;
       if (row.kind === BATTERY_ROW) hasBattery = true;
     });
-    if (mode && page.value('BIG_STATUS') && !hasBattery && lowest) {
+    if ((hasLostBattery || (!page.isSmallMap(mode) && page.value('BIG_STATUS'))) && !hasBattery && lowest) {
       lowest.kind = BATTERY_ROW;
       lowest.note = 'Here with a big map';
       lowest.isForced = true;
+      lowest.isPicked = hasLostBattery;   // for a row that the map has taken, so the setting doesn't change it
     }
     order.forEach(function (part, i) {
       if (!isRow(part)) {
@@ -55,7 +57,7 @@ module.exports = function (page) {
         row.isOff = true;
         row.note = 'Taken by the tall graph above';
         isTaken = false;
-      } else if (row.kind === TALL_GRAPH_ROW && isRow(next) && !rows[next].isOff) {
+      } else if (row.kind === TALL_GRAPH_ROW && isRow(next) && !rows[next].isOff && rows[next].kind !== BATTERY_ROW) {
         row.isTall = isTaken = true;
       }
     });

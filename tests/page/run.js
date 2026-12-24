@@ -8,15 +8,17 @@ const fs = require('fs');
 const path = require('path');
 const { openPage } = require('./open_page');
 const behaviour = require('./behaviour');
+const checkFaceRules = require('./face_rules');
 const tours = require('./tour');
 const { plugin, HOME_PLUGIN } = require('../phone/scenarios');
 
+const SKIPPED = 77;   // the usual exit code for it; run_all.js knows it too
 const PICTURES = path.join(__dirname, '../../build/page-tests');
 
 function loadPlaywright() {
   try { return require('playwright'); } catch (error) {
     console.log('page: skipped, Playwright isn\'t installed (npm install playwright)');
-    return process.exit(0);
+    return process.exit(SKIPPED);
   }
 }
 
@@ -96,6 +98,10 @@ async function main() {
   }), 4);
   let failed = results.reduce((sum, one) => sum + one, 0);
   console.log('page: ' + names.length + ' tests, ' + failed + ' failed');
+  try { console.log('page: ' + checkFaceRules() + ' faces have the same rows as on the watch'); } catch (error) {
+    failed++;
+    console.log('FAILED the rows are the same as on the watch\n' + error.stack);
+  }
   const against = process.argv.indexOf('--against');
   if (against > 0) failed += await compare(browser, path.resolve(process.argv[against + 1]));
   await browser.close();

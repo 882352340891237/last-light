@@ -1,9 +1,9 @@
 // The settings, as Clay (Pebble's library for settings pages) wants them, and what each one can be. page.js and the
-// page_*.js files lay the page out from this. A messageKey is also in package.json's messageKeys and in the table in
-// src/c/settings.c. AGENTS.md has the steps for a new one.
+// page_*.js files lay the page out from this. A messageKey for the watch is also in package.json's messageKeys, in
+// NUMBERS in watch_settings.js and in the table in src/c/settings.c. AGENTS.md has the steps for a new one.
 //
 // NEVER change a messageKey or an option's value: people's saved settings hold them. The values are strings, because Clay
-// sends a select's value as one. They're the numbers of the enums in settings.h, items.h and views.h.
+// sends a select's value as one. They're the numbers of the enums in settings.h.
 
 var ROW_OPTIONS = [
   { label: 'Sunrise, second time, sunset', value: '1' }, { label: 'Weather', value: '2' }, { label: 'Tides', value: '3' },

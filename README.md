@@ -78,7 +78,7 @@ Eight box colours and seven text colours. The box can also follow the sun: your 
 
 ### Rows and icons
 
-Four rows: sun times and a second time zone, tides, weather, health, a calendar week, or batteries. You can also build your own rows from 47 items. The date row and top left can be changed too. Icons are 3D or flat.
+Four rows: sun times and a second time zone, tides, weather, health, a calendar week, or batteries. You can also build your own rows from 48 items. The date row and top left can be changed too. Icons are 3D or flat.
 
 | <img src="docs/features/rows-weeks.png" width="150"><br>A week row | <img src="docs/features/custom-rows.png" width="150"><br>Custom rows | <img src="docs/features/date-row.png" width="150"><br>Week number and date | <img src="docs/features/icons-flat.png" width="150"><br>Flat icons |
 |---|---|---|---|

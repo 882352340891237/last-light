@@ -150,7 +150,7 @@ module.exports = function (page) {
       var row = page.faceRows()[number], picked = page.number(rowKey(number)), link = ROW_LINKS[row.kind], html = '';
       if (row.isForced) {
         html = '<div class="control"><p style="margin:0 0 8px">With a big map, battery, Bluetooth and heart rate take the last row.</p>' +
-          page.button('set', 'BIG_STATUS:', { className: 'plain' }, picked ? 'Show ' + page.escape(page.rowName(picked)) + ' instead' : 'Leave the row empty instead') + '</div>';
+          (row.isPicked ? '' : page.button('set', 'BIG_STATUS:', { className: 'plain' }, picked ? 'Show ' + page.escape(page.rowName(picked)) + ' instead' : 'Leave the row empty instead')) + '</div>';
       } else if (page.isOwnRow(row.kind)) {
         html = page.ownRowHtml(row.kind - 10);
       }

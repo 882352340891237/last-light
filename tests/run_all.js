@@ -10,9 +10,15 @@ const TESTS = [
   ['node', 'tests/page/run.js']                        // the settings page, in a browser
 ];
 
-const failed = TESTS.filter(([program, ...args]) => {
-  return spawnSync(program, args, { cwd: path.join(__dirname, '..'), stdio: 'inherit' }).status !== 0;
+const SKIPPED = 77;
+
+const skipped = [];
+const failed = TESTS.filter((test) => {
+  const status = spawnSync(test[0], test.slice(1), { cwd: path.join(__dirname, '..'), stdio: 'inherit' }).status;
+  if (status === SKIPPED) skipped.push(test);
+  return status !== 0 && status !== SKIPPED;
 });
 failed.forEach((test) => console.log('FAILED: ' + test.join(' ')));
-if (!failed.length) console.log('All tests passed.');
+skipped.forEach((test) => console.log('NOT RUN: ' + test.join(' ')));
+if (!failed.length) console.log(skipped.length ? 'The tests that ran passed.' : 'All tests passed.');
 process.exit(failed.length ? 1 : 0);
