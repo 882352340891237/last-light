@@ -71,7 +71,7 @@ static ResHandle map_res(void) {
 }
 
 #ifndef ICE_STYLE
-#define ICE_STYLE 0   // sea ice: 0 white like the snow, 1 pale blue
+#define ICE_STYLE 1   // sea ice: 0 white like the snow, 1 pale blue (picked 24 Dec)
 #endif
 // Off-season land, as a change of the colour the map look gave it, so it works in every look.
 // Dry grass and fields turn from green towards khaki; turning forest towards orange-brown.
