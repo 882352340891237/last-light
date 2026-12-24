@@ -4,7 +4,7 @@ Each stage below is a commit in this repository's history. Two earlier snapshots
 
 Versions 0.5.1, 0.5.4, 0.8.9, 0.8.10 and 0.8.14 went to the Pebble store. The ones between them were test builds.
 
-## Next version (not released yet)
+## v0.8.15 (24 December 2026)
 
 - Settings tip: Quick Launch's Tap Up or Tap Down opens the app with a short press.
 - Settings page: new pictures of the face with the pop-up compass and of the sky map.
