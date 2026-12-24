@@ -55,8 +55,8 @@ function days(hd) {
   }
   return out;
 }
-// Parts of a region that keep another day, as the place grid (holplaces.js) marks them: South Canterbury
-// keeps its own show day, and Buller keeps Nelson's anniversary, not Westland's.
+// Parts of a region that keep a different day from the rest of it, as the place grid (holplaces.js)
+// marks them. date-holidays lists these days under the part's own name.
 const REGION_PARTS = { 'NZ-CAN': 'TIMARU', 'NZ-WTC': 'BULLER' };
 const all = new Holidays();
 const countries = all.getCountries('en');

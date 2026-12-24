@@ -24,8 +24,8 @@ Row items and pop-ups:
 
 Holidays and tides:
 
-- New Zealand: South Canterbury and Buller keep their own anniversary days, and Omarama and Kurow keep Otago's.
-- Tide times from the Open-Meteo model (used where there's no official station nearby) are 30 minutes later. Checked against official predictions at 14 ports outside New Zealand (NOAA: California, Hawaii, Alaska, Florida, South Carolina, Maine, Texas, American Samoa, Guam; Norway's Kartverket: Bergen, Andenes; Canada's DFO: Halifax, Tofino): the model was early at every one, by 24 to 78 minutes (median about 35). Bays and shallow coasts are the furthest out, and stay 15 to 45 minutes early.
+- Region fixes for holidays in several countries, including parts of a region that keep a different day.
+- Tide times from the Open-Meteo model (used where there's no official station nearby) are 30 minutes later. Checked against official predictions at 14 ports (NOAA: California, Hawaii, Alaska, Florida, South Carolina, Maine, Texas, American Samoa, Guam; Norway's Kartverket: Bergen, Andenes; Canada's DFO: Halifax, Tofino): the model was early at every one, by 24 to 78 minutes (median about 35). Bays and shallow coasts are the furthest out, and stay 15 to 45 minutes early.
 
 Settings page:
 

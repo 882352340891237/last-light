@@ -175,7 +175,7 @@ var CONFIG = [
       { type: 'select', messageKey: 'HOL_MODE', label: 'Public holidays', defaultValue: '0',
         options: [{ label: 'For where you are', value: '0' }, { label: 'For the country below', value: '1' }, { label: 'None', value: '2' }],
         description: 'Holidays come from a list on GitHub for every country and its regions. The country is worked out on your phone from your location. With no list, Easter, Good Friday, Christmas and New Year are marked.' },
-      { type: 'input', messageKey: 'HOL_PLACE', label: 'Country code for holidays', defaultValue: '', attributes: { maxlength: 6, placeholder: 'e.g. GB-SCT, NZ, US-CA' },
+      { type: 'input', messageKey: 'HOL_PLACE', label: 'Country code for holidays', defaultValue: '', attributes: { maxlength: 6, placeholder: 'e.g. GB-SCT, FR, US-CA' },
         description: 'Two-letter country code, and a region after a dash where its holidays differ.' },
       { type: 'input', messageKey: 'CD_NAME', label: 'Countdown name (up to 7 letters)', defaultValue: 'DAYS', attributes: { maxlength: 7 } }
     ]

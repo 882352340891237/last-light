@@ -271,7 +271,7 @@ function fetchTidesModel(lat, lon, onDone) {
         list = extremes(m.time, m.sea_level_height_msl);
       if (list.length < 4 && h && h.sea_level_height_msl) list = extremes(h.time, h.sea_level_height_msl);
       if (list.length < 2) return;
-      // Open-Meteo's sea level runs about 30 minutes early: official predictions at 190 NZ, US and Irish ports
+      // Open-Meteo's sea level runs about 30 minutes early: official predictions at 190 ports in three countries
       // are 28-35 minutes later on open coasts (checked by the Tides plugin), as if hourly averages were
       // stamped at the start of the hour.
       list.forEach(function (e) { e.t += MODEL_LAG_SECONDS; });
