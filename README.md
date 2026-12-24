@@ -94,8 +94,8 @@ The app version demos above show most of them.
 
 ### Everything else
 
-- Four presets, switched by hand, time or place.
-- Tides worldwide (see [Tide sources](#tide-sources)).
+- Four presets, switched by hand, by time, at a saved place, or within 1, 3 or 5 km of the coast.
+- Tides worldwide (see [Tide sources](#tide-sources)), with an arrow and distance to the closest shore.
 - Hourly chimes, as buzzes or tunes. Off by default.
 - Feel the time: buzzes out the hours, quarters and minutes.
 - Metric or US units. Temperature, wind and pressure units can be set separately.
