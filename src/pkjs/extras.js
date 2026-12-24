@@ -62,7 +62,7 @@ function sendParts(parts) {
 
 function requests(latitude, longitude) {
   var here = geo.snapToGrid(latitude, longitude), sea = tides.sea(), seaCell = here;
-  if (sea && geo.distanceKm(latitude, longitude, sea[0], sea[1]) < SEA_REACH_KM) seaCell = geo.snapToGrid(sea[0], sea[1]);
+  if (sea && geo.distanceKm(here[0], here[1], sea[0], sea[1]) < SEA_REACH_KM) seaCell = geo.snapToGrid(sea[0], sea[1]);
   var list = [
     { name: 'air', read: readAir, url: 'https://api.open-meteo.com/v1/forecast?' + geo.query([here]) +
       '&current=pressure_msl,relative_humidity_2m,dew_point_2m&hourly=pressure_msl&past_hours=3&forecast_hours=1' +
