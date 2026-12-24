@@ -116,7 +116,7 @@ static void build_snow(int doy) {
       uint8_t *e = &buf[j * 14];
       int idx = e[0] | (e[1] << 8);
       int v = e[2 + m0] * (256 - f) + e[2 + m1] * f;   // sub-samples x 256, out of 16 x 256
-      if (v * 100 >= 35 * 16 * 256) s_snow[idx >> 3] |= 1 << (idx & 7);
+      if (v * 100 >= 50 * 16 * 256) s_snow[idx >> 3] |= 1 << (idx & 7);   // half the pixel: 35% showed far more white than satellite pictures
     }
   }
   // the seasons list after the snow: u16 n, then n x (u16 pixel, u16 months), month bits from January
@@ -233,6 +233,7 @@ void map_update(time_t now, const AstroState *a) {
       int surf = 0, tint = 0, shade = 0;
       if (f & F_LAND) {
         surf = (s_opt.snow && (s_snow[i >> 3] & (1 << (i & 7)))) ? 2 : 1;
+        if (surf == 2 && (f >> 5) == 1 && ((x + y) & 1)) surf = 1;   // snowy forest: trees show through, as seen from space
         if (s_opt.relief) tint = (f & F_TINT) >> 1;
         if (s_opt.relief == 2 && (f & F_HS) && up > 0) {
           // sun direction: east = -cos(dec) sin(H), north = cos(lat) sin(dec) - sin(lat) cos(dec) cos(H)
