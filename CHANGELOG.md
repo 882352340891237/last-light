@@ -2,7 +2,7 @@
 
 Each stage below is a commit in this repository's history. Two earlier snapshots can also be browsed as branches: `stage-1-design` (the drafts, including the Casio-style layout) and `stage-2-v0.1.0-terminator` (the first build). `main` is the latest version.
 
-Versions 0.5.1, 0.5.4, 0.8.9, 0.8.10, 0.8.14, 0.8.15 and 0.8.18 went to the Pebble store. The ones between them were test builds.
+Versions 0.5.1, 0.5.4, 0.8.9, 0.8.10, 0.8.14, 0.8.15, 0.8.18 and 0.8.19 went to the Pebble store. The ones between them were test builds.
 
 ## v0.8.19 (24 December 2026)
 
