@@ -40,6 +40,17 @@ def ice_climatology(folder):
     return [np.mean(by_month[m], axis=0) >= 0.5 for m in range(1, 13)]
 
 
+def ndvi_year_mean(folder):
+    """Mean NDVI over every day file, 720 x 1440: how green a place is through the whole year."""
+    s = n = None
+    for f in sorted(os.listdir(folder)):
+        if not re.match(r'nd_\d{8}\.npy$', f): continue
+        a = np.load(os.path.join(folder, f)).astype(np.float32); ok = np.isfinite(a)
+        s = np.where(ok, a, 0) if s is None else s + np.where(ok, a, 0)
+        n = ok.astype(np.int32) if n is None else n + ok
+    return np.where(n > 0, s / np.maximum(n, 1), np.nan).astype(np.float32)
+
+
 def ndvi_climatology(folder):
     """Mean over the years of each month's maximum NDVI, 12 x 720 x 1440 (NaN where never seen)."""
     acc = {}
@@ -62,6 +73,9 @@ def off_season(nd, cls, decid):
     with np.errstate(all='ignore'):
         mx, mn = np.nanmax(nd, 0), np.nanmin(nd, 0)
         dry = (nd < np.maximum(0.32, 0.6 * mx)[None]) & ((mx - nd) > 0.15) & (mx >= 0.4)[None]
+        # land that is never green (dry scrub: inner Australia, the Kalahari, the US West): brown all year,
+        # as the satellite pictures show it, but not the cold tundra, which is only grey in winter
+        dry |= ((YM < 0.28) & (mx < 0.5) & (np.abs(LAT) < 50))[None] & np.isfinite(nd)
         prev, nxt = np.roll(nd, 1, 0), np.roll(nd, -1, 0)
         # the leaves turn while the greenness is part way down from summer's peak and still falling
         drop = (mx[None] - nd) / (mx - mn)[None]
@@ -147,7 +161,10 @@ def add_seasons(path, kind, ice, ndvi, glac):
     decid = leafy.reshape(h, 4, w, 4).mean(axis=(1, 3)).ravel() >= 0.5
     decid &= np.abs(p.lat.ravel()) > 25
     north = p.lat.ravel() > 0
-    global AUTUMN
+    global AUTUMN, LAT, YM
+    LAT = p.lat.ravel()
+    v = np.where(ins4, NDVI_YEAR[ni, nj], np.nan).reshape(h, 4, w, 4)
+    with np.errstate(all='ignore'): YM = np.nanmean(v, axis=(1, 3)).ravel()
     AUTUMN = np.array([[(m in (8, 9, 10)) if nth else (m in (2, 3, 4)) for nth in north] for m in range(12)])
     off = (off_season(nd, cls, decid) & land[None]) | frozen
     months = (off * (1 << np.arange(12))[:, None]).sum(0).astype(np.uint16)
@@ -166,6 +183,8 @@ if __name__ == '__main__':
     TYPE_H = np.load(os.path.join(d, 'type_of_high_vegetation_2020_01.npy')).astype(np.float32)
     COVER_H = np.load(os.path.join(d, 'high_vegetation_cover_2020_01.npy')).astype(np.float32)
     LSM = np.load(os.path.join(d, 'land_sea_mask_2020_01.npy')).astype(np.float32)
+    global NDVI_YEAR
+    NDVI_YEAR = ndvi_year_mean(d)
     ice = ice_climatology(d); ndvi = ndvi_climatology(d); hi = np.load(os.path.join(d, 'glacier_hi.npy'))
     for kind in ('eq', 'rb'):
         p = G.Proj(kind); lat, lon, ins = G.sub_samples(p, 16)

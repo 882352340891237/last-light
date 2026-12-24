@@ -81,10 +81,9 @@ static uint8_t dry_tint(uint8_t c) {
   if (b > 0) b--;
   return 0xC0 | (r << 4) | (g << 2) | b;
 }
-static uint8_t autumn_tint(uint8_t c) {
-  int g = (c >> 2) & 3, r = g + 1 > 3 ? 3 : g + 1;
-  if (g >= 2) g--;
-  return 0xC0 | (r << 4) | (g << 2);
+static uint8_t autumn_tint(uint8_t c) {   // olive-brown, as turning forest looks from space (not red)
+  int g = (c >> 2) & 3;
+  return 0xC0 | ((g ? g : 1) << 4) | (g << 2);
 }
 #if ICE_STYLE == 1
 static uint8_t ice_tint(uint8_t c) {   // the snow's colour for this light, moved towards blue
