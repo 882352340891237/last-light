@@ -1,114 +1,176 @@
 #!/usr/bin/env python3
-"""Builds resources/data/tzmap.bin: which time zone each pixel of the small map is in (flat and Robinson),
-and for each distinct zone "pattern" (its UTC offsets and daylight-saving changes, 2026-2032) the
-best-known city in it. The watch uses it to outline or highlight the real time zone on the world time
-map, and to have one city for every UTC offset in use.
+"""Makes resources/data/tzmap.bin and src/c/gen_tzmap.h: the time zone of each pixel of the small map, for the world time
+screen. Zones that have the same time from FIRST_YEAR up to END_YEAR count as one, and each gets its best-known city.
 
-Inputs: Natural Earth populated places (public domain) in NE_DIR, and the npm package
-@photostructure/tz-lookup (MIT; built from timezone-boundary-builder, ODbL) for tools/tz_sample.js.
-  NE_DIR=<dir with ne_10m_populated_places_simple.*> NODE_PATH=<node_modules> python3 tools/gen_tzmap.py
+    NODE_PATH=<node_modules> python3 tools/gen_tzmap.py FOLDER
 
-Layout (little-endian):
-  u16 npat
-  u8  flat[MAP_W*MAP_H], u8 rob[MAP_W*MAP_H]       pattern index per pixel, 255 = none
-  u16 pat_at[npat]                                  byte offset of each pattern from the start of the file
-  pattern: i16 off0 (minutes), u8 n, n x (i32 utc time, i16 offset after)
-  city[npat]: char name[12], i16 lat_e2, i16 lon_e2   (name empty: no city; the watch uses "UTC+n")
+FOLDER has Natural Earth's populated places (ne_10m_populated_places_simple.shp and .dbf, public domain). Needs pyshp,
+numpy, and the npm package @photostructure/tz-lookup (MIT; its borders are from timezone-boundary-builder, ODbL). The rules
+for daylight saving are this computer's (zoneinfo), so update those first.
+
+The file, little-endian:
+    u16                     number of zones
+    u8 x pixels, twice      the zone of each pixel, on the flat map and on the Robinson map; 255 for none
+    u16 for each zone       where its times start in the file: i16 minutes from UTC at the start, u8 number of changes, and
+                            for each i32 UTC time, i16 minutes from UTC after it
+    for each zone           its city: 12 letters, i16 latitude, i16 longitude (x 100). No name at sea: the watch then
+                            shows "UTC+n"
 """
-import json, os, re, struct, subprocess, sys, datetime, zoneinfo
+import collections
+import datetime
+import json
+import os
+import struct
+import subprocess
+import sys
+import zoneinfo
+
+import numpy as np
 import shapefile
 
+from map_grid import CUT_LONGITUDE, FLAT_NORTH, FLAT_SOUTH, MAP_HEIGHT, MAP_WIDTH, robinson_rows, wrap_longitude
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-lay = open(os.path.join(ROOT, 'src/c/gen_layout.h')).read()
-def num(name): return int(re.search(r'#define %s (-?\d+)' % name, lay).group(1))
-def arr(name): return [int(v) for v in re.search(r'%s\[MAP_H\] = \{([^}]*)\}' % name, lay).group(1).split(',')]
-W, H = num('MAP_W'), num('MAP_H')
-places = shapefile.Reader(os.path.join(os.environ.get('NE_DIR', '/tmp/tzdl'), 'ne_10m_populated_places_simple'))
-cities = [(r['latitude'], r['longitude'], r['nameascii'] or r['name'], r['pop_max'] or 0) for r in places.records()]
-inp = {'W': W, 'H': H, 'cut': num('MAP_CUT_E6') / 1e6, 'latn': num('MAP_LATN'), 'lats': num('MAP_LATS'),
-       'rob_lat': [v / 1e4 for v in arr('ROB_LAT_E4')], 'rob_xf': [v / 65536 for v in arr('ROB_XF_Q16')],
-       'cities': [[c[0], c[1]] for c in cities]}
-res = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tools/tz_sample.js')], input=json.dumps(inp).encode(),
-                                capture_output=True, check=True).stdout)
+FIRST_YEAR, END_YEAR = 2026, 2033
+NO_ZONE = 255
+NAME_BYTES = 12   # with a 0 at the end
+PIXELS = MAP_WIDTH * MAP_HEIGHT
+# The main settlement of zones without a city in Natural Earth's list
+SMALL_PLACES = {
+    'Pacific/Gambier': (-23.12, -134.97), 'Pacific/Pitcairn': (-25.07, -130.10), 'Pacific/Kiritimati': (1.87, -157.40),
+    'Pacific/Marquesas': (-9.00, -139.50), 'Pacific/Easter': (-27.12, -109.35), 'Pacific/Norfolk': (-29.03, 167.95),
+    'Australia/Lord_Howe': (-31.55, 159.08), 'Australia/Eucla': (-31.68, 128.88), 'America/Miquelon': (46.78, -56.18)}
 
-T0 = datetime.datetime(2026, 1, 1, tzinfo=datetime.timezone.utc)
-T1 = datetime.datetime(2033, 1, 1, tzinfo=datetime.timezone.utc)
-def off_at(z, t): return int(t.astimezone(z).utcoffset().total_seconds() // 60)
-patcache = {}
-def pattern(name):
-    if name in patcache: return patcache[name]
-    z = zoneinfo.ZoneInfo(name)
-    o0 = off_at(z, T0); prev = o0; tr = []
-    t = T0
-    while t < T1:
-        t2 = t + datetime.timedelta(days=1)
-        o = off_at(z, t2)
-        if o != prev:
-            lo, hi = t, t2   # find the change to the second
-            while (hi - lo).total_seconds() > 1:
-                mid = lo + (hi - lo) / 2
-                if off_at(z, mid) == prev: lo = mid
-                else: hi = mid
-            tr.append((int(hi.timestamp()), o)); prev = o
-        t = t2
-    patcache[name] = (o0, tuple(tr))
-    return patcache[name]
 
-pats, pzone = {}, {}
-def pid(name):
-    if not name: return 255
-    p = pattern(name)
-    if p not in pats: pats[p] = len(pats)
-    i = pats[p]
-    if not name.startswith('Etc/') and (i not in pzone or pzone[i].startswith('Etc/')): pzone[i] = name
-    pzone.setdefault(i, name)
-    return i
-flat = [pid(z) for z in res['flat']]
-rob = [pid(z) for z in res['rob']]
-best = {}
-for (lat, lon, nm, pop), z in zip(cities, res['cities']):
-    if not z or z.startswith('Etc/'): continue
-    p = pid(z)
-    if p not in best or pop > best[p][3]: best[p] = (lat, lon, nm, pop)
-npat = len(pats)
-assert npat < 255, npat
-plist = sorted(pats, key=lambda p: pats[p])
-print('patterns', npat, 'with a city', len(best), file=sys.stderr)
+def look_up(points):   # the zone's name for each (latitude, longitude)
+    script = os.path.join(ROOT, 'tools', 'sample_time_zones.js')
+    return json.loads(subprocess.run(['node', script], input=json.dumps(points).encode(), capture_output=True, check=True).stdout)
 
-head = struct.pack('<H', npat) + bytes(flat) + bytes(rob)
-at0 = len(head) + 2 * npat
-blobs, ats = b'', []
-for p in plist:
-    ats.append(at0 + len(blobs))
-    blobs += struct.pack('<hB', p[0], len(p[1])) + b''.join(struct.pack('<ih', t, o) for t, o in p[1])
-cityb = b''
-for i in range(npat):
-    if i in best:
-        lat, lon, nm, _ = best[i]
-        name = nm.encode('ascii', 'replace')[:11]
-    else:   # no city in the list: the zone's own place name, or nothing for open ocean ("UTC+n" on the watch)
-        z = pzone.get(i, '')
-        lat = lon = 0
-        name = b'' if z.startswith('Etc/') or not z else z.split('/')[-1].replace('_', ' ').encode()[:11]
-        KNOWN = {'Pacific/Gambier': (-23.12, -134.97), 'Pacific/Pitcairn': (-25.07, -130.10), 'Pacific/Kiritimati': (1.87, -157.40),
-                 'Pacific/Marquesas': (-9.00, -139.50), 'Pacific/Easter': (-27.12, -109.35), 'Pacific/Norfolk': (-29.03, 167.95),
-                 'Australia/Lord_Howe': (-31.55, 159.08), 'Australia/Eucla': (-31.68, 128.88), 'America/Miquelon': (46.78, -56.18)}
-        if z in KNOWN: lat, lon = KNOWN[z]
-        elif name:   # place it at the middle of its pixels on the flat map
-            pts = [(k // W, k % W) for k, v in enumerate(flat) if v == i]
-            if pts:
-                yy = sum(a for a, b in pts) / len(pts); xx = sum(b for a, b in pts) / len(pts)
-                lat = inp['latn'] - (yy + 0.5) * (inp['latn'] - inp['lats']) / H
-                lon = (inp['cut'] + (xx + 0.5) * 360 / W + 180) % 360 - 180
-    cityb += name.ljust(12, b'\0') + struct.pack('<hh', round(lat * 100), round(lon * 100))
-out = head + struct.pack('<%dH' % npat, *ats) + blobs + cityb
-city_at = len(head) + 2 * npat + len(blobs)
-open(os.path.join(ROOT, 'resources/data/tzmap.bin'), 'wb').write(out)
-open(os.path.join(ROOT, 'src/c/gen_tzmap.h'), 'w').write(
-    '// Generated by tools/gen_tzmap.py: layout of resources/data/tzmap.bin\n'
-    '#define TZ_PATTERN_COUNT %d\n#define TZ_FLAT_MAP_AT 2\n#define TZ_ROBINSON_MAP_AT %d\n#define TZ_PATTERNS_AT %d\n#define TZ_CITIES_AT %d\n'
-    % (npat, 2 + W * H, 2 + 2 * W * H, city_at))
-print('bytes', len(out), file=sys.stderr)
-for i, p in enumerate(plist):
-    c = best.get(i)
-    print(i, p[0], len(p[1]), c[2] if c else '-', pzone.get(i), file=sys.stderr)
+
+def zones_of_pixels(projection):
+    """The zone that most of nine points in each pixel are in; '' beside the Robinson globe."""
+    POINTS = [(down, right) for down in (0.17, 0.5, 0.83) for right in (0.17, 0.5, 0.83)]
+    row_latitudes, row_lengths = robinson_rows(np.arange(MAP_HEIGHT) + 0.5)
+    pixels, points = [], []
+    for pixel in range(PIXELS):
+        row, column = divmod(pixel, MAP_WIDTH)
+        for down, right in POINTS:
+            across = 2 * (column + right) / MAP_WIDTH - 1
+            if projection == 'flat':
+                latitude = FLAT_NORTH - (row + down) * (FLAT_NORTH - FLAT_SOUTH) / MAP_HEIGHT
+            else:
+                latitude = float(row_latitudes[row])
+                across /= float(row_lengths[row])
+            if abs(across) <= 1:
+                pixels.append(pixel)
+                points.append((max(-89.9, min(89.9, latitude)), wrap_longitude(CUT_LONGITUDE + (across + 1) * 180)))
+    votes = [collections.Counter() for _ in range(PIXELS)]
+    for pixel, zone in zip(pixels, look_up(points)):
+        votes[pixel][zone] += 1
+    return [vote.most_common(1)[0][0] if vote else '' for vote in votes]
+
+
+def times_of(name):
+    """A zone's minutes from UTC at the start of FIRST_YEAR, and every change after it: (minutes, ((UTC time, minutes), ...))."""
+    zone, utc = zoneinfo.ZoneInfo(name), datetime.timezone.utc
+
+    def offset_at(moment):
+        return int(moment.astimezone(zone).utcoffset().total_seconds() // 60)
+    day, end = datetime.datetime(FIRST_YEAR, 1, 1, tzinfo=utc), datetime.datetime(END_YEAR, 1, 1, tzinfo=utc)
+    first = offset = offset_at(day)
+    changes = []
+    while day < end:
+        next_day = day + datetime.timedelta(days=1)
+        if offset_at(next_day) != offset:
+            before, after = day, next_day
+            while (after - before).total_seconds() > 1:
+                middle = before + (after - before) / 2
+                if offset_at(middle) == offset:
+                    before = middle
+                else:
+                    after = middle
+            offset = offset_at(next_day)
+            changes.append((int(after.timestamp()), offset))
+        day = next_day
+    return first, tuple(changes)
+
+
+class Zones:
+    """Numbers the zones with different times in the order in which they turn up."""
+
+    def __init__(self):
+        self.names = {}     # number -> a name for it, not one of the sea's if there's another
+        self._numbers, self._by_name = {}, {'': NO_ZONE}
+
+    def number_of(self, name):
+        if name not in self._by_name:
+            number = self._by_name[name] = self._numbers.setdefault(times_of(name), len(self._numbers))
+            if number not in self.names or (is_sea(self.names[number]) and not is_sea(name)):
+                self.names[number] = name
+        return self._by_name[name]
+
+    def times(self):
+        return list(self._numbers)   # in the order of their numbers
+
+
+def is_sea(name):
+    return name.startswith('Etc/')
+
+
+def largest_cities(folder, zones):   # {zone's number: (name, latitude, longitude)}
+    places = shapefile.Reader(os.path.join(folder, 'ne_10m_populated_places_simple')).records()
+    found = look_up([(place['latitude'], place['longitude']) for place in places])
+    best = {}
+    for place, zone in zip(places, found):
+        if not zone or is_sea(zone):
+            continue
+        number, people = zones.number_of(zone), place['pop_max'] or 0
+        if number not in best or people > best[number][0]:
+            best[number] = (people, place['nameascii'] or place['name'], place['latitude'], place['longitude'])
+    return {number: city[1:] for number, city in best.items()}
+
+
+def place_without_city(number, name, flat_map):
+    """The zone's own place name, where that is known or in the middle of its pixels."""
+    if is_sea(name):
+        return '', 0, 0
+    label = name.split('/')[-1].replace('_', ' ')
+    pixels = [divmod(pixel, MAP_WIDTH) for pixel, zone in enumerate(flat_map) if zone == number]
+    if name in SMALL_PLACES or not pixels:
+        return (label, *SMALL_PLACES.get(name, (0, 0)))
+    row = sum(row for row, _ in pixels) / len(pixels) + 0.5
+    column = sum(column for _, column in pixels) / len(pixels) + 0.5
+    return label, FLAT_NORTH - row * (FLAT_NORTH - FLAT_SOUTH) / MAP_HEIGHT, wrap_longitude(CUT_LONGITUDE + column * 360 / MAP_WIDTH)
+
+
+def main():
+    zones = Zones()
+    flat_map, robinson_map = ([zones.number_of(name) for name in zones_of_pixels(projection)] for projection in ('flat', 'robinson'))
+    cities = largest_cities(sys.argv[1], zones)
+    all_times = zones.times()
+    count = len(all_times)
+    if count >= NO_ZONE:
+        raise SystemExit('%d zones are too many for a byte' % count)
+
+    head = struct.pack('<H', count) + bytes(flat_map) + bytes(robinson_map)
+    offsets, times = [], b''
+    for first, changes in all_times:
+        offsets.append(len(head) + 2 * count + len(times))
+        times += struct.pack('<hB', first, len(changes)) + b''.join(struct.pack('<ih', *change) for change in changes)
+    head += struct.pack('<%dH' % count, *offsets) + times
+    places = b''
+    for number in range(count):
+        name, latitude, longitude = cities.get(number) or place_without_city(number, zones.names[number], flat_map)
+        letters = name.encode('ascii', 'replace')[:NAME_BYTES - 1]
+        places += struct.pack('<%dshh' % NAME_BYTES, letters, round(latitude * 100), round(longitude * 100))
+        print(number, 'UTC%+d min' % all_times[number][0], letters.decode() or '-', zones.names[number])
+    with open(os.path.join(ROOT, 'resources', 'data', 'tzmap.bin'), 'wb') as file:
+        file.write(head + places)
+    with open(os.path.join(ROOT, 'src', 'c', 'gen_tzmap.h'), 'w', encoding='utf8') as file:
+        file.write('// Generated by tools/gen_tzmap.py: layout of resources/data/tzmap.bin\n'
+                   '#define TZ_PATTERN_COUNT %d\n#define TZ_FLAT_MAP_AT 2\n#define TZ_ROBINSON_MAP_AT %d\n#define TZ_PATTERNS_AT %d\n'
+                   '#define TZ_CITIES_AT %d\n' % (count, 2 + PIXELS, 2 + 2 * PIXELS, len(head)))
+
+
+if __name__ == '__main__':
+    main()

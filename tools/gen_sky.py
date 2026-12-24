@@ -1,60 +1,77 @@
 #!/usr/bin/env python3
-"""Builds src/c/gen_sky.h: the bright stars and constellation lines for the sky map screen.
+"""Makes src/c/gen_sky.h: the bright stars and constellation lines for the sky map.
 
-Positions come from PyEphem's star catalogue (pip install ephem), precessed to 2027, which is good to a
-fraction of a pixel for decades. A few fainter stars that complete the constellation shapes aren't in
-that catalogue, so their J2000 positions are written in below.
-  python3 tools/gen_sky.py
+    python3 tools/gen_sky.py
+
+Needs PyEphem (pip install ephem) for the positions. They're for 2027, which is good to a fraction of a pixel for decades.
 """
-import math, os
+import math
+import os
+
 import ephem
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CAT = ['Sirius', 'Canopus', 'Rigil Kentaurus', 'Arcturus', 'Vega', 'Capella', 'Rigel', 'Procyon', 'Achernar',
-       'Betelgeuse', 'Hadar', 'Altair', 'Acrux', 'Aldebaran', 'Antares', 'Spica', 'Pollux', 'Fomalhaut',
-       'Deneb', 'Mimosa', 'Regulus', 'Polaris', 'Gacrux', 'Bellatrix', 'Mintaka', 'Alnilam', 'Alnitak', 'Saiph',
-       'Dubhe', 'Merak', 'Phecda', 'Megrez', 'Alioth', 'Mizar', 'Alkaid', 'Shaula', 'Schedar', 'Caph']
-EXTRA = {   # name: (ra, dec, magnitude), J2000
-    'Sargas': (264.33, -43.00, 1.9), 'Dschubba': (240.08, -22.62, 2.3), 'Imai': (183.79, -58.75, 2.8),
-    'Navi': (14.18, 60.72, 2.4), 'Ruchbah': (21.45, 60.24, 2.7), 'Segin': (28.60, 63.67, 3.4),
-    'Larawag': (252.54, -34.29, 2.3), 'Lesath': (262.69, -37.30, 2.7), 'Acrab': (241.36, -19.81, 2.6),
-    'Fang': (239.71, -26.11, 2.9)}
-SHORT = {'Rigil Kentaurus': 'Rigil Kent'}
-LABELLED = {'Sirius', 'Canopus', 'Rigil Kent', 'Arcturus', 'Vega', 'Capella', 'Rigel', 'Procyon', 'Achernar',
-            'Betelgeuse', 'Altair', 'Aldebaran', 'Antares', 'Spica', 'Pollux', 'Fomalhaut', 'Deneb', 'Regulus',
-            'Polaris'}
-LINES = [('Acrux', 'Gacrux'), ('Mimosa', 'Imai'), ('Rigil Kent', 'Hadar'),
-         ('Betelgeuse', 'Bellatrix'), ('Bellatrix', 'Mintaka'), ('Mintaka', 'Alnilam'), ('Alnilam', 'Alnitak'),
-         ('Alnitak', 'Saiph'), ('Saiph', 'Rigel'), ('Rigel', 'Mintaka'), ('Betelgeuse', 'Alnitak'),
-         ('Dubhe', 'Merak'), ('Merak', 'Phecda'), ('Phecda', 'Megrez'), ('Megrez', 'Dubhe'), ('Megrez', 'Alioth'),
-         ('Alioth', 'Mizar'), ('Mizar', 'Alkaid'),
-         ('Acrab', 'Dschubba'), ('Fang', 'Dschubba'), ('Dschubba', 'Antares'), ('Antares', 'Larawag'),
-         ('Larawag', 'Sargas'), ('Sargas', 'Shaula'), ('Shaula', 'Lesath'),
-         ('Caph', 'Schedar'), ('Schedar', 'Navi'), ('Navi', 'Ruchbah'), ('Ruchbah', 'Segin')]
-CONS = [('Southern Cross', ['Acrux', 'Gacrux', 'Mimosa']), ('Orion', ['Betelgeuse', 'Rigel', 'Alnilam']),
-        ('Big Dipper', ['Dubhe', 'Megrez', 'Alkaid']), ('Scorpius', ['Antares', 'Shaula', 'Dschubba']),
-        ('Cassiopeia', ['Caph', 'Schedar', 'Ruchbah'])]
+YEAR = '2027'
+CATALOGUE = [
+    'Sirius', 'Canopus', 'Rigil Kentaurus', 'Arcturus', 'Vega', 'Capella', 'Rigel', 'Procyon', 'Achernar', 'Betelgeuse', 'Hadar', 'Altair',
+    'Acrux', 'Aldebaran', 'Antares', 'Spica', 'Pollux', 'Fomalhaut', 'Deneb', 'Mimosa', 'Regulus', 'Polaris', 'Gacrux', 'Bellatrix',
+    'Mintaka', 'Alnilam', 'Alnitak', 'Saiph', 'Dubhe', 'Merak', 'Phecda', 'Megrez', 'Alioth', 'Mizar', 'Alkaid', 'Shaula', 'Schedar', 'Caph']
+# Fainter ones that complete a constellation, which PyEphem doesn't have: right ascension, declination (for 2000), magnitude
+FAINTER = {
+    'Sargas': (264.33, -43.00, 1.9), 'Dschubba': (240.08, -22.62, 2.3), 'Imai': (183.79, -58.75, 2.8), 'Navi': (14.18, 60.72, 2.4),
+    'Ruchbah': (21.45, 60.24, 2.7), 'Segin': (28.60, 63.67, 3.4), 'Larawag': (252.54, -34.29, 2.3), 'Lesath': (262.69, -37.30, 2.7),
+    'Acrab': (241.36, -19.81, 2.6), 'Fang': (239.71, -26.11, 2.9)}
+SHORT_NAMES = {'Rigil Kentaurus': 'Rigil Kent'}
+LABELLED = {
+    'Sirius', 'Canopus', 'Rigil Kent', 'Arcturus', 'Vega', 'Capella', 'Rigel', 'Procyon', 'Achernar', 'Betelgeuse', 'Altair', 'Aldebaran',
+    'Antares', 'Spica', 'Pollux', 'Fomalhaut', 'Deneb', 'Regulus', 'Polaris'}
+LINES = [
+    ('Acrux', 'Gacrux'), ('Mimosa', 'Imai'), ('Rigil Kent', 'Hadar'),
+    ('Betelgeuse', 'Bellatrix'), ('Bellatrix', 'Mintaka'), ('Mintaka', 'Alnilam'), ('Alnilam', 'Alnitak'), ('Alnitak', 'Saiph'),
+    ('Saiph', 'Rigel'), ('Rigel', 'Mintaka'), ('Betelgeuse', 'Alnitak'),
+    ('Dubhe', 'Merak'), ('Merak', 'Phecda'), ('Phecda', 'Megrez'), ('Megrez', 'Dubhe'), ('Megrez', 'Alioth'), ('Alioth', 'Mizar'),
+    ('Mizar', 'Alkaid'),
+    ('Acrab', 'Dschubba'), ('Fang', 'Dschubba'), ('Dschubba', 'Antares'), ('Antares', 'Larawag'), ('Larawag', 'Sargas'),
+    ('Sargas', 'Shaula'), ('Shaula', 'Lesath'),
+    ('Caph', 'Schedar'), ('Schedar', 'Navi'), ('Navi', 'Ruchbah'), ('Ruchbah', 'Segin')]
+CONSTELLATIONS = {   # the name goes in the middle of these three
+    'Southern Cross': ('Acrux', 'Gacrux', 'Mimosa'), 'Orion': ('Betelgeuse', 'Rigel', 'Alnilam'), 'Big Dipper': ('Dubhe', 'Megrez', 'Alkaid'),
+    'Scorpius': ('Antares', 'Shaula', 'Dschubba'), 'Cassiopeia': ('Caph', 'Schedar', 'Ruchbah')}
 
-rows = []
-for n in CAT:
-    s = ephem.star(n); s.compute('2027/1/1', epoch='2027')
-    rows.append((SHORT.get(n, n), math.degrees(s.a_ra), math.degrees(s.a_dec), s.mag))
-for n, (ra, dec, mag) in EXTRA.items():
-    rows.append((n, ra, dec, mag))
-idx = {r[0]: i for i, r in enumerate(rows)}
 
-o = ['// Generated by tools/gen_sky.py: bright stars and constellation lines for the sky map (positions for 2027).',
-     '// _e2 is x 100, in degrees; right ascension from -180 to 180. Only the brightest have a name. The lines go by index.',
-     'typedef struct { int16_t right_ascension_e2, declination_e2; int8_t magnitude_x10; const char *name; } Star;',
-     'static const Star STARS[] = {']
-for n, ra, dec, mag in rows:
-    if ra > 180: ra -= 360
-    o.append('  {%d, %d, %d, %s},   // %s' % (round(ra * 100), round(dec * 100), round(mag * 10),
-                                            '"%s"' % n if n in LABELLED else 'NULL', n))
-o.append('};')
-o.append('static const uint8_t CONSTELLATION_LINES[][2] = {' + ', '.join('{%d, %d}' % (idx[a], idx[b]) for a, b in LINES) + '};')
-o.append('typedef struct { const char *name; uint8_t stars[3]; } Constellation;  // named at the middle of these three stars')
-o.append('static const Constellation CONSTELLATIONS[] = {' +
-         ', '.join('{"%s", {%s}}' % (n, ', '.join(str(idx[x]) for x in ss)) for n, ss in CONS) + '};')
-open(os.path.join(ROOT, 'src/c/gen_sky.h'), 'w').write('\n'.join(o) + '\n')
-print('%d stars, %d lines' % (len(rows), len(LINES)))
+def find_stars():   # [(name, right ascension, declination, magnitude)]
+    stars = []
+    for name in CATALOGUE:
+        star = ephem.star(name)
+        star.compute(YEAR + '/1/1', epoch=YEAR)
+        stars.append((SHORT_NAMES.get(name, name), math.degrees(star.a_ra), math.degrees(star.a_dec), star.mag))
+    return stars + [(name, *values) for name, values in FAINTER.items()]
+
+
+def main():
+    stars = find_stars()
+    numbers = {star[0]: number for number, star in enumerate(stars)}
+    lines = [
+        '// Generated by tools/gen_sky.py: bright stars and constellation lines for the sky map (positions for %s).' % YEAR,
+        '// _e2 is x 100, in degrees; right ascension from -180 to 180. Only the brightest have a name. The lines go by index.',
+        'typedef struct { int16_t right_ascension_e2, declination_e2; int8_t magnitude_x10; const char *name; } Star;',
+        'static const Star STARS[] = {']
+    for name, right_ascension, declination, magnitude in stars:
+        if right_ascension > 180:
+            right_ascension -= 360
+        label = '"%s"' % name if name in LABELLED else 'NULL'
+        lines.append('  {%d, %d, %d, %s},   // %s' % (round(right_ascension * 100), round(declination * 100), round(magnitude * 10), label, name))
+    pairs = ', '.join('{%d, %d}' % (numbers[start], numbers[end]) for start, end in LINES)
+    names = ', '.join('{"%s", {%s}}' % (name, ', '.join(str(numbers[star]) for star in three)) for name, three in CONSTELLATIONS.items())
+    lines += [
+        '};',
+        'static const uint8_t CONSTELLATION_LINES[][2] = {%s};' % pairs,
+        'typedef struct { const char *name; uint8_t stars[3]; } Constellation;  // named at the middle of these three stars',
+        'static const Constellation CONSTELLATIONS[] = {%s};' % names]
+    with open(os.path.join(ROOT, 'src', 'c', 'gen_sky.h'), 'w', encoding='utf8') as file:
+        file.write('\n'.join(lines) + '\n')
+    print('%d stars, %d lines' % (len(stars), len(LINES)))
+
+
+if __name__ == '__main__':
+    main()

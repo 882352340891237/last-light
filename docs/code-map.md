@@ -57,14 +57,16 @@ Data, not code: `coast_data.js`, `holplaces.js`, `tide_stations.js`, `pics.js` (
 
 | Generated file | Made by |
 |---|---|
-| `gen_layout.h`, `fonts.bin`, `icons.bin`, `map_*.bin`, `colours.bin`, `cities_*.bin` | `tools/gen_assets.py`, then `tools/gen_seasons.py` for the maps |
+| `gen_layout.h`, `fonts.bin`, `icons.bin`, `colours.bin`, `map_*.bin`, `cities_*.bin` | `tools/gen_assets.py`, then `tools/gen_seasons.py` for the maps |
 | `gen_icons3d.h`, `icons3d.bin` | `tools/gen_icons3d.py` |
 | `gen_sky.h` | `tools/gen_sky.py` |
-| `gen_tzmap.h`, `tzmap.bin` | `tools/gen_tzmap.py` |
+| `gen_tzmap.h`, `tzmap.bin` | `tools/gen_tzmap.py`, which runs `sample_time_zones.js` |
 | `tide_stations.js` | `tools/gen_tide_stations.py` |
 | `holidays/holidays.json` | `tools/gen_holidays.js` |
 | `preview.js` | `tools/preview/build.py` |
 | `coast_data.js`, `holplaces.js` | Tools in the [pebble-plugins](https://github.com/882352340891237/pebble-plugins) repository |
+
+`map_grid.py` (where each pixel of the map is), `flat_icons.py` and `pebble_colours.py` in `tools/` are shared by those, and `displut.json` has the colours as the screen shows them. Running a tool again gives the same file, as long as its inputs haven't changed. The inputs for the maps are large and not in the repository.
 
 ## How data gets around
 

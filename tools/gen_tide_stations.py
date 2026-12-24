@@ -10,68 +10,81 @@ Sources (all free, no key):
 Norway (Kartverket) needs no list: it answers for any point on its coast.
 Coordinates are stored in thousandths of a degree to keep the file small.
 """
-import json, os, re, urllib.parse, urllib.request
+import datetime
+import json
+import os
+import re
+import urllib.parse
+import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-UA = {'User-Agent': 'LastLight-watchface-tools'}
+LINZ_FILES = 'https://static.charts.linz.govt.nz/tide-tables/maj-ports/csv/'
+NOAA_LIST = 'https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions'
+CANADA_LIST = 'https://api-iwls.dfo-mpo.gc.ca/api/v1/stations?time-series-code=wlp-hilo'
+IRELAND_LIST = 'https://erddap.marine.ie/erddap/tabledap/IMI_TidePrediction_HighLow.json?stationID,longitude,latitude&distinct()'
+LINZ_PORTS = [   # as LINZ names its files
+    'Akaroa', 'Anakakata Bay', 'Anawhata', 'Auckland', 'Ben Gunn Wharf', 'Bluff', 'Castlepoint', 'Charleston', 'Deep Cove',
+    'Dargaville', 'Dog Island', 'Dunedin', 'Elaine Bay', 'Elie Bay', 'Fishing Rock - Raoul Island', 'Flour Cask Bay',
+    'Fresh Water Basin', 'Gisborne', 'Green Island', 'Halfmoon Bay - Oban', 'Havelock', 'Helensville', 'Huruhi Harbour', 'Jackson Bay',
+    'Kaikōura', 'Kaingaroa - Chatham Island', 'Kaiteriteri', 'Kaituna River Entrance', 'Kawhia', 'Korotiti Bay', 'Leigh', 'Long Island',
+    'Lottin Point - Wakatiri', 'Lyttelton', 'Mana Marina', 'Manu Bay', 'Māpua', 'Marsden Point', 'Motuara Island', 'Moturiki Island',
+    'Napier', 'Nelson', 'New Brighton Pier', 'North Cape - Otou', 'Oamaru', 'Ōkukari Bay', 'Omaha Bridge', 'Ōmokoroa', 'Onehunga',
+    'Opononi', 'Ōpōtiki Wharf', 'Opua', 'Owenga - Chatham Island', 'Paratutae Island', 'Picton', 'Pouto Point', 'Port Chalmers',
+    'Port Ōhope Wharf', 'Port Taranaki', 'Raglan', 'Rangatira Point', 'Rangitaiki River Entrance', 'Richmond Bay', 'Riverton - Aparima',
+    'Scott Base', 'Spit Wharf', 'Sumner Head', 'Tarakohe', 'Tauranga', 'Te Weka Bay', 'Thames', 'Timaru', 'Town Basin',
+    'Waihopai River Entrance', 'Waitangi - Chatham Island', 'Weiti River Entrance', 'Welcombe Bay', 'Wellington', 'Westport',
+    'Whakatāne', 'Whanganui River Entrance', 'Whangārei', 'Whangaroa', 'Whitianga', 'Wilson Bay']
 
-def get(url):
-    return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60).read()
 
-# LINZ: the places with daily prediction files, by the file names LINZ uses
-LINZ = ['Akaroa', 'Anakakata Bay', 'Anawhata', 'Auckland', 'Ben Gunn Wharf', 'Bluff', 'Castlepoint', 'Charleston',
-        'Deep Cove', 'Dargaville', 'Dog Island', 'Dunedin', 'Elaine Bay', 'Elie Bay', 'Fishing Rock - Raoul Island',
-        'Flour Cask Bay', 'Fresh Water Basin', 'Gisborne', 'Green Island', 'Halfmoon Bay - Oban', 'Havelock',
-        'Helensville', 'Huruhi Harbour', 'Jackson Bay', 'Kaikōura', 'Kaingaroa - Chatham Island', 'Kaiteriteri',
-        'Kaituna River Entrance', 'Kawhia', 'Korotiti Bay', 'Leigh', 'Long Island', 'Lottin Point - Wakatiri',
-        'Lyttelton', 'Mana Marina', 'Manu Bay', 'Māpua', 'Marsden Point', 'Motuara Island', 'Moturiki Island',
-        'Napier', 'Nelson', 'New Brighton Pier', 'North Cape - Otou', 'Oamaru', 'Ōkukari Bay', 'Omaha Bridge',
-        'Ōmokoroa', 'Onehunga', 'Opononi', 'Ōpōtiki Wharf', 'Opua', 'Owenga - Chatham Island', 'Paratutae Island',
-        'Picton', 'Pouto Point', 'Port Chalmers', 'Port Ōhope Wharf', 'Port Taranaki', 'Raglan', 'Rangatira Point',
-        'Rangitaiki River Entrance', 'Richmond Bay', 'Riverton - Aparima', 'Scott Base', 'Spit Wharf', 'Sumner Head',
-        'Tarakohe', 'Tauranga', 'Te Weka Bay', 'Thames', 'Timaru', 'Town Basin', 'Waihopai River Entrance',
-        'Waitangi - Chatham Island', 'Weiti River Entrance', 'Welcombe Bay', 'Wellington', 'Westport', 'Whakatāne',
-        'Whanganui River Entrance', 'Whangārei', 'Whangaroa', 'Whitianga', 'Wilson Bay']
-LINZ_URL = 'https://static.charts.linz.govt.nz/tide-tables/maj-ports/csv/'
+def download(url):
+    request = urllib.request.Request(url, headers={'User-Agent': 'LastLight-watchface-tools'})
+    with urllib.request.urlopen(request, timeout=60) as answer:
+        return answer.read()
 
-def dms(s):
-    m = re.match(r"(\d+)°([\d.]+)'?([NSEW])", s.strip())
-    v = int(m.group(1)) + float(m.group(2)) / 60
-    return -v if m.group(3) in 'SW' else v
 
-def linz(year):
-    out = []
-    for n in LINZ:
-        head = get(LINZ_URL + urllib.parse.quote('%s %d.csv' % (n, year))).decode('utf-8-sig').split('\n')[0]
-        f = head.split(',')
-        out.append([n, round(dms(f[2]) * 1000), round(dms(f[3]) * 1000)])
-    return out
+def station(name, latitude, longitude):
+    return [name, round(float(latitude) * 1000), round(float(longitude) * 1000)]
 
-def noaa():
-    d = json.loads(get('https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions'))
-    out = []
-    for s in d['stations']:
-        out += [int(s['id']) if s['id'].isdigit() else s['id'], round(float(s['lat']) * 1000), round(float(s['lng']) * 1000)]
-    return out
 
-def chs():
-    d = json.loads(get('https://api-iwls.dfo-mpo.gc.ca/api/v1/stations?time-series-code=wlp-hilo'))
-    out = []
-    for s in d:
-        if any(t['code'] == 'wlp-hilo' for t in s.get('timeSeries', [])):
-            out += [s['id'], round(s['latitude'] * 1000), round(s['longitude'] * 1000)]
-    return out
+def degrees(text):   # 45°52.7'S
+    whole, minutes, side = re.match(r"(\d+)°([\d.]+)'?([NSEW])", text.strip()).groups()
+    value = int(whole) + float(minutes) / 60
+    return -value if side in 'SW' else value
 
-def ireland():
-    d = json.loads(get('https://erddap.marine.ie/erddap/tabledap/IMI_TidePrediction_HighLow.json?stationID,longitude,latitude&distinct()'))
-    return [[r[0], round(r[2] * 1000), round(r[1] * 1000)] for r in d['table']['rows']]
+
+def linz_stations(year):
+    stations = []
+    for port in LINZ_PORTS:
+        text = download(LINZ_FILES + urllib.parse.quote('%s %d.csv' % (port, year))).decode('utf-8-sig')
+        fields = text.split('\n')[0].split(',')
+        stations.append(station(port, degrees(fields[2]), degrees(fields[3])))
+    return stations
+
+
+def noaa_stations():
+    return [station(int(each['id']) if each['id'].isdigit() else each['id'], each['lat'], each['lng'])
+            for each in json.loads(download(NOAA_LIST))['stations']]
+
+
+def canadian_stations():   # the ones with times of high and low water
+    return [station(each['id'], each['latitude'], each['longitude']) for each in json.loads(download(CANADA_LIST))
+            if any(series['code'] == 'wlp-hilo' for series in each.get('timeSeries', []))]
+
+
+def irish_stations():
+    return [station(name, latitude, longitude) for name, longitude, latitude in json.loads(download(IRELAND_LIST))['table']['rows']]
+
+
+def main():
+    linz, noaa, canada, ireland = linz_stations(datetime.date.today().year), noaa_stations(), canadian_stations(), irish_stations()
+    # The two long lists are flat, to keep the file small.
+    data = {'linz': linz, 'noaa': sum(noaa, []), 'chs': sum(canada, []), 'ie': ireland}
+    with open(os.path.join(ROOT, 'src', 'pkjs', 'tide_stations.js'), 'w', encoding='utf8') as file:
+        file.write('// Generated by tools/gen_tide_stations.py: official tide stations by service. Coordinates are\n'
+                   '// thousandths of a degree. noaa and chs are flat lists of [id, lat, lon] triples.\n'
+                   'module.exports = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n')
+    print('stations: LINZ %d, NOAA %d, Canada %d, Ireland %d' % (len(linz), len(noaa), len(canada), len(ireland)))
+
 
 if __name__ == '__main__':
-    import datetime
-    data = {'linz': linz(datetime.date.today().year), 'noaa': noaa(), 'chs': chs(), 'ie': ireland()}
-    js = ('// Generated by tools/gen_tide_stations.py: official tide stations by service. Coordinates are\n'
-          '// thousandths of a degree. noaa and chs are flat lists of [id, lat, lon] triples.\n'
-          'module.exports = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n')
-    p = os.path.join(ROOT, 'src', 'pkjs', 'tide_stations.js')
-    open(p, 'w', encoding='utf-8').write(js)
-    print(p, len(js), 'bytes;', {k: len(v) if k in ('linz', 'ie') else len(v) // 3 for k, v in data.items()})
+    main()

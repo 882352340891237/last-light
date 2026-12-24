@@ -1,582 +1,452 @@
 #!/usr/bin/env python3
-"""Generate the watchface's baked resources.
+"""Makes the watch's fonts, icons, colours and maps.
 
-Outputs (resources/data/):
-  fonts.bin    anti-aliased glyph atlases (2 bits per pixel, 4 levels)
-  icons.bin    icons as Pebble 8-bit ARGB2222 pixels (alpha 0 = transparent)
-  map_eq.bin   equirectangular map data (land, height tint, hillshade gradient, snow climatology)
-  map_rb.bin   the same for the Robinson projection
-  colours.bin  colour look-up table for map pixels
-and src/c/gen_layout.h with constants the C code needs.
+    python3 tools/gen_assets.py            fonts.bin, icons.bin, colours.bin and src/c/gen_layout.h
+    python3 tools/gen_assets.py FOLDER     also map_eq.bin, map_rb.bin (flat, Robinson), cities_eq.bin and cities_rb.bin
 
-Inputs: Natural Earth 50m land (public domain), ERA5 monthly snow climatology and surface
-elevation (Copernicus Climate Change Service, see README.md, Credits).
+Needs numpy and Pillow (pip install numpy pillow). Run gen_seasons.py after making the maps, and gen_icons3d.py after
+changing an icon in resources/icons. The inputs in FOLDER aren't in the repository, because they're large:
 
-Run with:  python3 -I tools/gen_assets.py <land50.json> <clim.npy> <elev.npy>
+    land.json           Natural Earth land, 1:50 million, as GeoJSON (public domain)
+    deserts.json        Natural Earth geography regions, ne_10m_geography_regions_polys, as GeoJSON
+    places.json         Natural Earth populated places, simple, as GeoJSON
+    snow.npy            12 x 721 x 1440: the share of years with snow on the 15th of each month (ERA5)
+    elevation.npy       721 x 1440, in metres (ERA5), and so are these, by the names that ERA5 gives them:
+    high_vegetation_cover.npy, low_vegetation_cover.npy, lake_cover.npy, model_bathymetry.npy, land_sea_mask.npy
+
+ERA5 is from the Copernicus Climate Change Service. Its grid is in map_grid.Grid.era5_cells().
 """
-import json, math, os, struct, sys
+import json
+import os
+import struct
+import sys
+
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RES = os.path.join(ROOT, 'resources')
-OUT = os.path.join(RES, 'data')
-FONTS = os.path.join(RES, 'fonts')
-TERM = os.path.join(FONTS, 'TerminessNerdFontMono-Bold.ttf')
-DSEG = os.path.join(FONTS, 'DSEG7ClassicMini-Bold.ttf')
-D2R = math.pi / 180
+import flat_icons
+import map_grid
+from map_grid import MAP_HEIGHT, MAP_WIDTH, Grid
+from pebble_colours import BLACK, DISPLAYED, OPAQUE, ROOT, nearest
 
-# ------------------------------------------------------------------ geometry shared with C
-MAP_X, MAP_Y, MAP_W, MAP_H = (int(os.environ.get(k, v)) for k, v in (('MAP_X', 34), ('MAP_Y', 0), ('MAP_W', 166), ('MAP_H', 69)))
-# face layout: row height, time box height, rows in the top-left block
-ROW_H, BOX_H, TL_ROWS = (int(os.environ.get(k, v)) for k, v in (('ROW_H', 17), ('BOX_H', 90), ('TL_ROWS', 3)))
-# inside the time box: where the time, the dividing line and the date go
-BOX_TIME_Y, BOX_LINE_Y, BOX_DATE_Y = (int(os.environ.get(k, v)) for k, v in (('BOX_TIME_Y', 4), ('BOX_LINE_Y', 66), ('BOX_DATE_Y', 71)))
-LATN, LATS = 80.0, -60.0
-# Robinson shows the whole globe; ROB_XS is the share of the box width the equator spans (0.786 = true shape)
-RLATN, RLATS = 90.0, -90.0
-ROB_XS = float(os.environ.get('ROB_XS', 0))   # set below from the map size when 0
-if not ROB_XS: ROB_XS = min(1.0, MAP_H * 1.9716 / MAP_W)   # Robinson's true width:height is 1.97
-CUT = -169.0                      # map's left edge, the Bering Strait
-CUT_K = round((CUT + 180) / 360 * MAP_W)
-CUT_EFF = -180 + CUT_K * 360 / MAP_W
+RESOURCES = os.path.join(ROOT, 'resources')
+OUTPUT = os.path.join(RESOURCES, 'data')
+HEADER = os.path.join(ROOT, 'src', 'c', 'gen_layout.h')
 
-# ------------------------------------------------------------------ palette
-DISP = json.load(open(os.path.join(ROOT, 'tools', 'displut.json')))   # palette index -> displayed RGB
+# Where the parts of the face are. The C code gets these through gen_layout.h.
+LAYOUT = {
+    'MAP_X': 34, 'MAP_Y': 0, 'ROW_H': 17, 'BOX_H': 90, 'TL_ROWS': 3,   # TL: the block to the left of the map
+    'BOX_TIME_Y': 4, 'BOX_LINE_Y': 66, 'BOX_DATE_Y': 71,               # in the time box
+}
+PLATE_SIZE = 87         # covers the map and the row under it
+SMALL_PLATE_SIZE = 79   # when the time box is right under the map
+SLOPE_SCALE = 64        # a slope in the map files, as a whole number
+SLOPE_EXAGGERATION = 70.0   # at the map's scale, real slopes are far too gentle to see
 
 
-def nearest(rgb):
-    return min(range(64), key=lambda i: sum((a - b) ** 2 for a, b in zip(DISP[i], rgb)))
+def write(name, data):
+    with open(os.path.join(OUTPUT, name), 'wb') as file:
+        file.write(data)
+    print(name, len(data), 'bytes')
 
 
-def argb(idx, alpha=3):
-    return (alpha << 6) | idx
+# ---- Fonts
+
+LETTERS = ''.join(chr(code) for code in range(32, 127)) + '°'
+TEXT_FONT, DIGIT_FONT = 'TerminessNerdFontMono-Bold.ttf', 'DSEG7ClassicMini-Bold.ttf'
+FONTS = (   # file, size, letters, the letter whose top is a line's y; gfx.h names them in the same order
+    (TEXT_FONT, 18.5, LETTERS, 'H'),
+    (TEXT_FONT, 14.5, LETTERS, 'H'),
+    (TEXT_FONT, 22.5, LETTERS, 'H'),
+    (DIGIT_FONT, 57, '0123456789: !', '8'),
+    (DIGIT_FONT, 16, '0123456789- ', '8'),
+)
 
 
-# ------------------------------------------------------------------ fonts
-CHARSET = ''.join(chr(c) for c in range(32, 127)) + '°'
+def render_font(name, size, letters, tallest):
+    """[(code, width in quarter pixels, left, top, width, height, pixels)], and how far below the font's own top capitals start."""
+    MARGIN, SHADE_STEP = 50, 255 / 3   # two bits for a pixel: clear, and three shades
+    font = ImageFont.truetype(os.path.join(RESOURCES, 'fonts', name), size)
 
+    def draw(letter):
+        picture = Image.new('L', (200, 200))
+        ImageDraw.Draw(picture).text((MARGIN, MARGIN), letter, font=font, fill=255)
+        return picture
 
-def render_font(path, size, chars, ref='H'):
-    f = ImageFont.truetype(path, size)
-    probe = Image.new('L', (200, 200))
-    ImageDraw.Draw(probe).text((50, 50), ref, font=f, fill=255)
-    cap_top = probe.getbbox()[1] - 50
-    d0 = ImageDraw.Draw(Image.new('L', (1, 1)))
+    capital_top = draw(tallest).getbbox()[1] - MARGIN
+    ruler = ImageDraw.Draw(Image.new('L', (1, 1)))
     glyphs = []
-    for ch in chars:
-        im = Image.new('L', (200, 200))
-        dd = ImageDraw.Draw(im); dd.fontmode = 'L'
-        dd.text((50, 50), ch, font=f, fill=255)
-        a = np.array(im)
-        lv = np.rint(a / 85.0).astype(np.uint8)          # 4 levels, as the mock-ups did
-        ys, xs = np.nonzero(lv)
-        adv_q = int(round(d0.textlength(ch, font=f) * 4))
-        if len(xs) == 0:
-            glyphs.append((ord(ch), adv_q, 0, 0, 0, 0, b''))
+    for letter in letters:
+        shades = np.rint(np.array(draw(letter)) / SHADE_STEP).astype(np.uint8)
+        advance = int(round(ruler.textlength(letter, font=font) * 4))
+        rows, columns = np.nonzero(shades)
+        if len(rows) == 0:
+            glyphs.append((ord(letter), advance, 0, 0, 0, 0, b''))
             continue
-        x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
-        sub = lv[y0:y1 + 1, x0:x1 + 1]
-        w, h = sub.shape[1], sub.shape[0]
-        rb = (w + 3) // 4
-        data = bytearray(rb * h)
-        for y in range(h):
-            for x in range(w):
-                data[y * rb + x // 4] |= int(sub[y, x]) << (6 - 2 * (x % 4))
-        glyphs.append((ord(ch), adv_q, x0 - 50, y0 - 50 - cap_top, w, h, bytes(data)))
-    return glyphs, cap_top
+        left, top = columns.min(), rows.min()
+        ink = shades[top:rows.max() + 1, left:columns.max() + 1]
+        height, width = ink.shape
+        row_bytes = (width + 3) // 4
+        pixels = bytearray(row_bytes * height)
+        for y in range(height):
+            for x in range(width):
+                pixels[y * row_bytes + x // 4] |= int(ink[y, x]) << (6 - 2 * (x % 4))
+        glyphs.append((ord(letter), advance, left - MARGIN, top - MARGIN - capital_top, width, height, bytes(pixels)))
+    return glyphs, capital_top
 
 
 def pack_fonts(fonts):
-    """fonts.bin: u8 nfonts; per font u16 offset. Font: u8 n; n x (u8 code, u8 adv_q, i8 x0, i8 y0,
-    u8 w, u8 h, u16 data_off); data. Codes are Latin-1."""
-    blobs = []
+    """u8 number of fonts, and a u16 offset for each. A font: u8 number of glyphs, for each u8 code (Latin-1), u8 advance,
+    i8 left, i8 top, u8 width, u8 height, u16 offset of its pixels; then the pixels."""
+    packed = []
     for glyphs in fonts:
-        hdr = bytearray([len(glyphs)])
-        data = bytearray()
-        for code, adv, x0, y0, w, h, d in glyphs:
-            hdr += struct.pack('<BBbbBBH', code, adv, x0, y0, w, h, len(data))
-            data += d
-        blobs.append(bytes(hdr) + bytes(data))
-    out = bytearray([len(blobs)])
-    off = 1 + 2 * len(blobs)
-    for b in blobs:
-        out += struct.pack('<H', off); off += len(b)
-    for b in blobs:
-        out += b
-    return bytes(out)
+        head, pixels = bytearray([len(glyphs)]), bytearray()
+        for *metrics, data in glyphs:
+            head += struct.pack('<BBbbBBH', *metrics, len(pixels))
+            pixels += data
+        packed.append(bytes(head + pixels))
+    file = bytearray([len(packed)])
+    offset = 1 + 2 * len(packed)
+    for font in packed:
+        file += struct.pack('<H', offset)
+        offset += len(font)
+    return bytes(file) + b''.join(packed)
 
 
-# ------------------------------------------------------------------ icons
-def grid(rows, col):
-    h = len(rows); w = max(len(r) for r in rows)
-    im = Image.new('RGBA', (w, h), (0, 0, 0, 0))
-    for y, r in enumerate(rows):
-        for x, c in enumerate(r):
-            if c != '.':
-                im.putpixel((x, y), (col[c] if isinstance(col, dict) else col) + (255,))
-    return im
+# ---- Icons
+
+ICON_FILES = ('sun_up', 'sun_down', 'globe', 'umbrella', 'tide_hi', 'tide_lo', 'walk', 'sleep', 'heart', 'bt')
 
 
-WH = (255, 255, 255); GR = (171, 171, 171); DG = (84, 84, 84)
-YE = tuple(DISP[nearest((255, 255, 85))]); BL = tuple(DISP[nearest((85, 170, 255))])
-CLOUD = ["....wwww....", "..ww....w...", ".w.......ww.", "w..........w", "w..........w", ".wwwwwwwwww."]
-
-
-def wx_icon(kind):
-    """12x12 condition icons in the style of the mock-up's cloud."""
-    c = Image.new('RGBA', (12, 12), (0, 0, 0, 0))
-    def put(im, x, y): c.alpha_composite(im, (x, y))
-    sun_rows = ["...y..y...", "..........", "y..yyyy..y", "...yyyy...", "..yyyyyy..", "..yyyyyy..", "...yyyy...", "y..yyyy..y", "..........", "...y..y..."]
-    if kind == 'sun':
-        put(grid([r.ljust(10, '.') for r in sun_rows], {'y': YE}), 1, 1)
-    elif kind == 'night':
-        put(grid(["...wwww.", ".www....", "www.....", "ww......", "ww......", "ww......", "www.....", ".www...w", "...wwww."], {'w': WH}), 2, 1)
-    elif kind in ('partly', 'partly_night'):
-        if kind == 'partly':
-            put(grid(["..y.y.", "......", "y.yyy.", "..yyyy", "y.yyyy"], {'y': YE}), 6, 0)
-        else:
-            put(grid(["..www", ".ww..", "ww...", "ww..."], {'w': GR}), 6, 1)
-        cl = grid(["...www....", ".ww...w...", "w......ww.", "w........w", ".wwwwwwww."], {'w': WH})
-        put(cl, 0, 6)
-    elif kind == 'cloudy':
-        put(grid(CLOUD, {'w': WH}), 0, 3)
-    elif kind in ('rain', 'heavy_rain', 'sleet'):
-        put(grid(CLOUD, {'w': WH}), 0, 1)
-        if kind == 'rain':
-            drops = ["b...b...b...", "..........", ".b...b...b.."]
-        elif kind == 'heavy_rain':
-            drops = ["b.b.b.b.b.b.", ".b.b.b.b.b.b", "b.b.b.b.b.b.", ".b.b.b.b.b.b"]
-        else:
-            drops = ["b...w...b...", "..........", ".w...b...w.."]
-        put(grid([r.ljust(12, '.') for r in drops], {'b': BL, 'w': WH}), 0, 8)
-    elif kind in ('snow', 'heavy_snow'):
-        flake = ["....w....", ".w..w..w.", "..w.w.w..", "...www...", "wwwwwwwww", "...www...", "..w.w.w..", ".w..w..w.", "....w...."]
-        if kind == 'snow':
-            put(grid(flake, {'w': WH}), 1, 1)
-        else:
-            small = ["..w..", "w.w.w", ".www.", "w.w.w", "..w.."]
-            put(grid(small, {'w': WH}), 0, 0); put(grid(small, {'w': WH}), 7, 3); put(grid(small, {'w': WH}), 2, 7)
-    elif kind == 'unknown':
-        put(grid(CLOUD, {'w': GR}), 0, 3)
-    return c
-
-
-def wind_icon(level):
-    c = Image.new('RGBA', (12, 12), (0, 0, 0, 0)); d = ImageDraw.Draw(c)
-    col = (GR if level == 0 else WH) + (255,)
-    lines = {0: ((5, 7), (8, 6)), 1: ((5, 7), (8, 6)), 2: ((3, 8), (6, 6), (9, 7)), 3: ((2, 8), (5, 9), (8, 6), (11, 7))}[level]
-    for y, L in lines:
-        d.line([(0, y), (L, y)], fill=col); d.point((L + 1, y - 1), fill=col); d.point((L + 1, y - 2), fill=col); d.point((L, y - 3), fill=col)
-    if level == 3:  # four lines need tighter hooks; trim anything that fell off
-        pass
-    return c
-
-
-def sun_marker():
-    """The map's sun: a radius-4 disc with eight single-pixel rays at distance 7 (diagonals 5,5)."""
-    c = Image.new('RGBA', (15, 15), (0, 0, 0, 0)); d = ImageDraw.Draw(c); s = tuple(DISP[nearest((255, 238, 171))]) + (255,)
-    d.ellipse((3, 3, 11, 11), fill=s)
-    for dx, dy in ((0, -7), (7, 0), (0, 7), (-7, 0), (5, -5), (5, 5), (-5, 5), (-5, -5)):
-        d.point((7 + dx, 7 + dy), fill=s)
-    return c
-
-
-PLATE_S = int(os.environ.get('PLATE_S', '87'))
-
-
-def compass_plate(s=79, ring=41):
-    """Static parts of the compass overlay (raised grey plate, bezel ring, rivets, sunken dial)."""
-    LG = (171, 171, 171)
-    im = Image.new('RGBA', (s, s), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    d.rounded_rectangle((-8, -8, s - 1, s - 1), radius=6, fill=LG + (255,))
-    d.line([(0, 0), (s - 3, 0)], fill=WH + (255,)); d.line([(0, 0), (0, s - 3)], fill=WH + (255,))
-    d.arc((s - 13, s - 13, s - 1, s - 1), 0, 90, fill=DG + (255,))
-    d.line([(s - 1, 0), (s - 1, s - 7)], fill=DG + (255,)); d.line([(0, s - 1), (s - 7, s - 1)], fill=DG + (255,))
-    cx = cy = (s - 1) // 2; r = (s - 1) // 2 - 3
-    lay = Image.new('L', (s, s), 0); ImageDraw.Draw(lay).ellipse((cx - ring, cy - ring, cx + ring, cy + ring), outline=255)
-    clip = Image.new('L', (s, s), 0); ImageDraw.Draw(clip).rectangle((1, 1, s - 3, s - 3), fill=255)
-    m = np.minimum(np.array(lay), np.array(clip))
-    a = np.array(im); a[m > 0] = DG + (255,); im = Image.fromarray(a); d = ImageDraw.Draw(im)
-    for x, y in ((5, 5), (s - 7, 5), (5, s - 7), (s - 7, s - 7)):
-        d.ellipse((x - 2, y - 2, x + 2, y + 2), outline=DG + (255,))
-        d.arc((x - 2, y - 2, x + 2, y + 2), 180, 270, fill=WH + (255,))
-    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(0, 0, 0, 255))
-    d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=WH + (255,))
-    d.polygon([(cx, cy - r + 5), (cx - 3, cy - r), (cx + 3, cy - r)], fill=tuple(DISP[nearest((255, 170, 0))]) + (255,))
-    return im, cx, r
+def make_icons():   # {name: picture}, in the order of their numbers
+    icons = {}
+    for name in ICON_FILES:
+        icons[name] = Image.open(os.path.join(RESOURCES, 'icons', name + '.png')).convert('RGBA')
+    for kind in flat_icons.WEATHER:
+        icons['wx_' + kind] = flat_icons.weather_icon(kind)
+    for strength in range(4):
+        icons['wind%d' % strength] = flat_icons.wind_icon(strength)
+    icons['sunmark'] = flat_icons.sun_marker()
+    icons['plate'] = flat_icons.compass_plate(PLATE_SIZE)[0]
+    icons['plate_small'] = flat_icons.compass_plate(SMALL_PLATE_SIZE)[0]
+    return icons
 
 
 def pack_icons(icons):
-    """icons.bin: u8 n; n x (u8 w, u8 h, u16 off); data = w*h bytes ARGB2222."""
-    hdr = bytearray([len(icons)]); data = bytearray()
-    for im in icons:
-        a = np.array(im.convert('RGBA'))
-        hdr += struct.pack('<BBH', im.width, im.height, len(data))
-        for y in range(im.height):
-            for x in range(im.width):
-                r, g, b, al = a[y, x]
-                data.append(0 if al < 128 else argb(nearest((int(r), int(g), int(b)))))
-    return bytes(hdr) + bytes(data)
+    """u8 number of icons, for each u8 width, u8 height, u16 offset; then a byte for each pixel, 0 for a clear one."""
+    head, pixels = bytearray([len(icons)]), bytearray()
+    for icon in icons:
+        head += struct.pack('<BBH', icon.width, icon.height, len(pixels))
+        for red, green, blue, alpha in np.array(icon).reshape(-1, 4).tolist():
+            pixels.append(OPAQUE | nearest((red, green, blue)) if alpha >= 128 else 0)
+    return bytes(head + pixels)
 
 
-# ------------------------------------------------------------------ map data
-def robinson_tables():
-    lat = np.arange(0, 95, 5.0)
-    X = np.array([1.0, 0.9986, 0.9954, 0.9900, 0.9822, 0.9730, 0.9600, 0.9427, 0.9216, 0.8962, 0.8679, 0.8350, 0.7986, 0.7597, 0.7186, 0.6732, 0.6213, 0.5722, 0.5322])
-    Y = np.array([0.0, 0.0620, 0.1240, 0.1860, 0.2480, 0.3100, 0.3720, 0.4340, 0.4958, 0.5571, 0.6176, 0.6769, 0.7346, 0.7903, 0.8435, 0.8936, 0.9394, 0.9761, 1.0])
-    return lat, X * ROB_XS, Y
+# ---- Colours of the map: for each way of showing night, what every kind of ground looks like in every light
+
+BANDS = 5     # of light: day, three of twilight, night
+HEIGHTS = 3   # low, high, very high
+SHADES = 3    # no slope, away from the sun, towards the sun
+NAVY = (0, 30, 65)
+NIGHTS = (   # the NIGHT setting: how far each band is from day (0) to night (1), and the colour of the sea at night
+    ((0, 0.35, 0.65, 0.85, 1), NAVY),
+    ((0, 0.5, 0.8, 0.95, 1), NAVY),
+    ((0, 0.35, 0.65, 0.85, 1), BLACK),
+    ((0, 0.5, 0.8, 0.95, 1), BLACK),
+    ((0, 0.42, 0.72, 0.9, 1), BLACK),
+    ((0, 0.5, 0.8, 0.95, 1), 'staged'),   # navy through twilight, then black
+)
+GREEN_BY_HEIGHT = ((142, 227, 145), (200, 200, 120), (170, 120, 70))   # as on a school map: green, khaki, brown
 
 
-class Proj:
-    """Pixel centre -> (lon, lat). Rows are parallels in both projections."""
-    def __init__(self, kind):
-        self.kind = kind
-        w, h = MAP_W, MAP_H
-        xs = np.arange(w) + 0.5; ys = np.arange(h) + 0.5
-        if kind == 'eq':
-            self.lat = np.repeat((LATN - ys / h * (LATN - LATS))[:, None], w, 1)
-            self.lon = np.repeat((((CUT_EFF + xs / w * 360 + 180) % 360) - 180)[None, :], h, 0)
-            self.inside = np.ones((h, w), bool)
-        else:
-            lt, X, Y = robinson_tables()
-            yN = np.interp(RLATN, lt, Y); yS = -np.interp(-RLATS, lt, Y)
-            yv = yN - ys / h * (yN - yS)                     # Robinson y of each row
-            latr = np.sign(yv) * np.interp(np.abs(yv), Y, lt)
-            xf = np.interp(np.abs(latr), lt, X)               # half-width factor of each row
-            u = (xs / w - 0.5) * 2                            # -1..1 across the box
-            frac = u[None, :] / xf[:, None]
-            self.inside = np.abs(frac) <= 1.0
-            self.lat = np.repeat(latr[:, None], w, 1)
-            self.lon = ((CUT_EFF + (frac + 1) * 180 + 180) % 360) - 180
-            self.row_lat = latr; self.row_xf = xf
-        self.w, self.h = w, h
+def mix(day, night, share):
+    return [a * (1 - share) + b * share for a, b in zip(day, night)]
 
 
-def rasterise_land(rings, proj, ss=4):
-    w, h = MAP_W * ss, MAP_H * ss
-    im = Image.new('L', (w, h), 0); d = ImageDraw.Draw(im)
-    if proj.kind == 'eq':
-        for r in rings:
-            lon = np.array([p[0] for p in r]); lat = np.array([p[1] for p in r])
-            d.polygon(list(zip((lon + 180) / 360 * w, (LATN - lat) / (LATN - LATS) * h)), fill=255)
-        a = np.array(im.resize((MAP_W, MAP_H), Image.BOX)) >= 110
-        return np.roll(a, -CUT_K, axis=1)
-    # Robinson: sample the equirectangular high-res land raster at each sub-pixel's lon/lat
-    hi = Image.new('L', (3600, 1800), 0); dh = ImageDraw.Draw(hi)
-    for r in rings:
-        lon = np.array([p[0] for p in r]); lat = np.array([p[1] for p in r])
-        dh.polygon(list(zip((lon + 180) / 360 * 3600, (90 - lat) / 180 * 1800)), fill=255)
-    hi = np.array(hi) > 127
-    sub = Proj.__new__(Proj); lat_, lon_, ins = sub_samples(proj, ss)
-    ii = np.clip(((90 - lat_) / 180 * 1800).astype(int), 0, 1799); jj = (((lon_ + 180) % 360) / 360 * 3600).astype(int) % 3600
-    v = hi[ii, jj] & ins
-    return v.reshape(MAP_H, ss, MAP_W, ss).mean(axis=(1, 3)) >= 110 / 255
+def scaled(colour, factor):
+    return [value * factor for value in colour]
 
 
-def sub_samples(proj, ss):
-    """lon/lat of ss x ss sub-samples per pixel, shape (H*ss, W*ss)."""
-    w, h = MAP_W, MAP_H
-    xs = (np.arange(w * ss) + 0.5) / ss; ys = (np.arange(h * ss) + 0.5) / ss
-    if proj.kind == 'eq':
-        lat = np.repeat((LATN - ys / h * (LATN - LATS))[:, None], w * ss, 1)
-        lon = np.repeat((((CUT_EFF + xs / w * 360 + 180) % 360) - 180)[None, :], h * ss, 0)
-        return lat, lon, np.ones_like(lat, bool)
-    lt, X, Y = robinson_tables()
-    yN = np.interp(RLATN, lt, Y); yS = -np.interp(-RLATS, lt, Y)
-    yv = yN - ys / h * (yN - yS); latr = np.sign(yv) * np.interp(np.abs(yv), Y, lt)
-    xf = np.interp(np.abs(latr), lt, X); u = (xs / w - 0.5) * 2; frac = u[None, :] / xf[:, None]
-    lat = np.repeat(latr[:, None], w * ss, 1); lon = ((CUT_EFF + (frac + 1) * 180 + 180) % 360) - 180
-    return lat, lon, np.abs(frac) <= 1
+def shaded_land(colour, shade):
+    if shade == 1:
+        return scaled(colour, 0.6)
+    if shade == 2:
+        return mix(colour, (255, 255, 255), 0.4)
+    return colour
 
 
-def grid_idx(lat, lon):
-    ii = np.clip(np.round((90 - lat) / 0.25).astype(int), 0, 720); jj = np.round((lon % 360) / 0.25).astype(int) % 1440
-    return ii, jj
+def plain_colours(night, has_height_colours):
+    """Sea, land and snow in colour: [surface][height][shade][band]. Snow has no colours by height, so that it stays white."""
+    shares, night_sea = night
+    is_staged = night_sea == 'staged'
+    sea = NAVY if is_staged else night_sea or (0, 0, 0)
+    colours = bytearray()
+    for surface in ('sea', 'land', 'snow'):
+        for height in range(HEIGHTS):
+            for shade in range(SHADES):
+                for band, share in enumerate(shares):
+                    if surface == 'sea':
+                        colour = mix((0, 67, 135), sea, share)
+                        if is_staged and band == BANDS - 1:
+                            colour = (0, 0, 0)
+                    elif surface == 'land':
+                        day = GREEN_BY_HEIGHT[height] if has_height_colours else GREEN_BY_HEIGHT[0]
+                        colour = mix(day, (43, 74, 44), share)
+                        if height and not has_height_colours:
+                            colour = scaled(colour, (0.8, 0.55)[height - 1])
+                        colour = shaded_land(colour, shade)
+                    else:
+                        colour = scaled(mix((255, 255, 255), (84, 84, 84), share), 0.67 if shade == 1 else 1)
+                    colours.append(OPAQUE | nearest([int(value) for value in colour]))
+    return bytes(colours)
 
 
-EX = 70.0      # hillshade exaggeration (user asked for stronger mountains)
-GSCALE = 64    # gradient stored as int8 = round(grad * EX * GSCALE)
+def grey_colours(night):
+    """The same without colour, from the four greys."""
+    GREYS = {0: 0b000000, 84: 0b010101, 171: 0b101010, 255: 0b111111}
+    LEVELS = {'sea': (0, 0), 'land': (171, 84), 'snow': (255, 171)}   # by day, at night
+    colours = bytearray()
+    for surface, (day, dark) in LEVELS.items():
+        for height in range(HEIGHTS):
+            for shade in range(SHADES):
+                for band, share in enumerate(night[0]):
+                    level = day * (1 - share) + dark * share
+                    if surface == 'land':
+                        if height and band == 0:
+                            level = 84
+                        level = level * (1, 0.45, 1.6)[shade]
+                    elif surface == 'snow' and shade == 1:
+                        level *= 0.67
+                    level = min(255, int(level))
+                    colours.append(OPAQUE | GREYS[min(GREYS, key=lambda grey, level=level: abs(grey - level))])
+    return bytes(colours)
 
 
-ERA = os.environ.get('ERA_DIR', 'era5/')   # ERA5 invariant fields (vegetation cover, lakes, wave-model bathymetry); set ERA_DIR
+DEEP, SHELF, GRASS, FOREST, ARID, TUNDRA, SNOW = range(7)
+ATLAS_DAY = {DEEP: (0, 67, 135), SHELF: (0, 120, 160), GRASS: (120, 190, 80), FOREST: (40, 120, 55), ARID: DISPLAYED[0b101000],
+             TUNDRA: (130, 160, 120), SNOW: (255, 255, 255)}
+DARKEST_GREEN, DARKEST_OLIVE = 0b000100, 0b010100
 
 
-def build_map(kind, rings, clim, elev):
-    p = Proj(kind)
-    land = rasterise_land(rings, p) & p.inside
-    # mean elevation per pixel (4x4 sub-samples)
-    lat4, lon4, ins4 = sub_samples(p, 4)
-    ii, jj = grid_idx(lat4, lon4)
-    mean = elev[ii, jj].reshape(MAP_H, 4, MAP_W, 4).mean(axis=(1, 3))
-    tint = np.where(mean > 2500, 2, np.where(mean > 1200, 1, 0)) * land
-    # gradient in metres per metre, with longitude spacing shrinking towards the poles
-    gy, gx = np.gradient(mean)
-    if kind == 'eq':
-        dx = (360 / MAP_W) * 111e3 * np.cos(p.lat * D2R)
+def atlas_colours(night):
+    """The atlas style: [surface][height][shade][band]. Lakes look like the shelf."""
+    shares, night_sea = night
+    is_staged = night_sea == 'staged'
+    sea = NAVY if is_staged else night_sea or (0, 0, 0)
+    dark = {surface: tuple(int(value * 0.3) for value in day) for surface, day in ATLAS_DAY.items()}
+    dark.update({DEEP: sea, SHELF: tuple(value + 12 for value in sea), SNOW: (84, 84, 84), ARID: (85, 85, 0)})
+    colours = bytearray()
+    for surface, day in ATLAS_DAY.items():
+        is_land = GRASS <= surface <= TUNDRA
+        for height in range(HEIGHTS):
+            for shade in range(SHADES):
+                for band, share in enumerate(shares):
+                    colour = mix(day, dark[surface], share)
+                    if surface <= SHELF and is_staged and band == BANDS - 1:
+                        colour = (0, 0, 0)
+                    if is_land:
+                        if height and band == 0:   # paler with height by day, darker at night
+                            colour = mix(colour, (150,) * 3, 0.15) if height == 1 else mix(colour, (140,) * 3, 0.4)
+                        elif height:
+                            colour = scaled(colour, 0.85 if height == 1 else 0.7)
+                        colour = shaded_land(colour, shade)
+                    elif surface == SNOW and shade == 1:
+                        colour = scaled(colour, 0.67)
+                    index = nearest([int(value) for value in colour])
+                    if is_land and index == BLACK:   # black land looks like a hole
+                        index = DARKEST_OLIVE if surface == ARID else DARKEST_GREEN
+                    colours.append(OPAQUE | index)
+    return bytes(colours)
+
+
+def make_colours(night):   # in the order of the MAP_STYLE setting
+    return plain_colours(night, False) + grey_colours(night) + atlas_colours(night) + plain_colours(night, True)
+
+
+# ---- The maps
+
+HIGH, VERY_HIGH, HILLS_FROM = 1200, 2500, 500   # metres
+IS_LAND, HEIGHT_SHIFT, HAS_SLOPE, IS_INSIDE, KIND_SHIFT = 1, 1, 8, 16, 5   # a pixel's flags: map_file.h
+SEA_DEEP, SEA_SHELF = 0, 1
+LAND_GRASS, LAND_FOREST, LAND_ARID, LAND_TUNDRA, LAND_LAKE = range(5)
+
+
+def read_features(folder, name):
+    with open(os.path.join(folder, name), encoding='utf8') as file:
+        return json.load(file)['features']
+
+
+def outlines(feature):
+    """The outer rings of a GeoJSON feature. Lakes and other holes don't matter at this size."""
+    geometry = feature['geometry']
+    polygons = geometry['coordinates'] if geometry['type'] == 'MultiPolygon' else [geometry['coordinates']]
+    return [polygon[0] for polygon in polygons]
+
+
+def draw_land(rings, grid):
+    """Which pixels are land: those with at least 43% of it, which keeps islands without closing straits."""
+    SHARE = 110
+    if grid.projection == 'flat':
+        north, south, samples = map_grid.FLAT_NORTH, map_grid.FLAT_SOUTH, 4
+        picture = Image.new('L', (MAP_WIDTH * samples, MAP_HEIGHT * samples), 0)
     else:
-        dx = (360 / (MAP_W * p.row_xf[:, None] / 1.0)) * 111e3 * np.cos(p.lat * D2R)
-    dy = ((LATN - LATS) / MAP_H) * 111e3
-    dzde = gx / np.maximum(dx, 1e3) * EX; dzdn = -gy / dy * EX
-    hs = land & (mean > 500)
-    ge = np.clip(np.round(dzde * GSCALE), -127, 127).astype(np.int8) * hs
-    gn = np.clip(np.round(dzdn * GSCALE), -127, 127).astype(np.int8) * hs
-    # snow: per month, count of 4x4 sub-samples whose 0.25 deg cell had snow on the 15th in >= half the years
-    snowfrac = np.zeros((12, MAP_H, MAP_W), np.uint8)
-    for m in range(12):
-        s = (clim[m][ii, jj] >= 0.5) & ins4
-        snowfrac[m] = s.reshape(MAP_H, 4, MAP_W, 4).sum(axis=(1, 3))
-    snowfrac *= land[None]
-    # atlas class (bits 5-7): sea 0 deep, 1 shelf; land 0 grass, 1 forest, 2 arid, 3 tundra, 4 lake
-    cvh = np.load(ERA + 'high_vegetation_cover.npy'); cvl = np.load(ERA + 'low_vegetation_cover.npy')
-    lake = np.load(ERA + 'lake_cover.npy'); bath = np.load(ERA + 'model_bathymetry.npy'); lsm = np.load(ERA + 'land_sea_mask.npy')
-    def px(a): return a[ii, jj].reshape(MAP_H, 4, MAP_W, 4).mean(axis=(1, 3))
-    hv, lv, lk = px(cvh), px(cvl), px(lake)
-    shallow = px(((bath < 200) | (lsm > 0.5)).astype(np.float32)) > 0.5
-    lm = px(lsm)
-    # ERA5 vegetation covers are fractions of the whole cell, so coasts and small islands looked bare:
-    # measure bare ground against the cell's land part, and only call it arid on mostly-land cells
-    bare = np.clip(1 - (hv + lv) / np.maximum(lm, 0.2), 0, 1)
-    cls = np.zeros((MAP_H, MAP_W), np.uint8)
-    cls[~land & shallow] = 1
-    lc = np.zeros_like(cls)
-    lc[hv > 0.45] = 1
-    lc[(bare > 0.6) & (hv <= 0.45) & (lm > 0.6)] = 2
-    lc[(px(desert_grid()) > 0.5) & (hv <= 0.45)] = 2   # named deserts (Australia, Atacama, Kalahari...) whose shrubs ERA5 counts as cover
-    lc[(np.abs(p.lat) > 60) & (hv <= 0.45)] = 3
-    lc[lk > 0.5] = 4
-    cls = np.where(land, lc, cls)
-    flags = (land.astype(np.uint8)) | (tint.astype(np.uint8) << 1) | (hs.astype(np.uint8) << 3) | (p.inside.astype(np.uint8) << 4) | (cls << 5)
-    ever = np.nonzero((snowfrac >= 1).any(0).ravel())[0]
-    # map_*.bin: u16 w, u16 h, u16 nsnow; flags[w*h]; ge[w*h]; gn[w*h]; nsnow x (u16 idx, u8 frac[12])
-    out = bytearray(struct.pack('<HHH', MAP_W, MAP_H, len(ever)))
-    out += flags.astype(np.uint8).tobytes(); out += ge.astype(np.int8).tobytes(); out += gn.astype(np.int8).tobytes()
-    sf = snowfrac.reshape(12, -1)
-    for i in ever:
-        out += struct.pack('<H', int(i)) + bytes(int(v) for v in sf[:, i])
-    return bytes(out), p
+        north, south = 90, -90
+        picture = Image.new('L', (3600, 1800), 0)
+    draw = ImageDraw.Draw(picture)
+    for ring in rings:
+        longitude, latitude = np.array([point[0] for point in ring]), np.array([point[1] for point in ring])
+        draw.polygon(list(zip((longitude + 180) / 360 * picture.width, (north - latitude) / (north - south) * picture.height)), fill=255)
+    if grid.projection == 'flat':
+        return np.roll(np.array(picture.resize((MAP_WIDTH, MAP_HEIGHT), Image.BOX)) >= SHARE, -map_grid.CUT_COLUMNS, axis=1)
+    fine = Grid('robinson', 4)
+    is_land = np.array(picture)[fine.raster_cells(picture.height, picture.width)] > 127
+    return fine.mean(is_land & fine.is_inside) >= SHARE / 255
 
 
-# Night darkness setting A-D: (how far each band is from day 0 to night 1, night sea colour)
-DARKNESS = [([0, 0.35, 0.65, 0.85, 1], (0, 30, 65)),     # A: version 1
-            ([0, 0.5, 0.8, 0.95, 1], (0, 30, 65)),       # B: darker twilight
-            ([0, 0.35, 0.65, 0.85, 1], (0, 0, 0)),       # C: black night sea
-            ([0, 0.5, 0.8, 0.95, 1], (0, 0, 0)),         # D: both
-            ([0, 0.42, 0.72, 0.9, 1], (0, 0, 0)),        # E: black night sea, twilight between C and D
-            ([0, 0.5, 0.8, 0.95, 1], 'staged')]          # F: sea goes navy through twilight, black at full night
-STAGED_TWILIGHT_SEA = (0, 30, 65)
-TWILIGHT_T, NIGHT_SEA = DARKNESS[1]
-TABLE = 135 * 2 + 315 + 135   # bytes per darkness: colour, no colour, atlas, height colours (P1)
+def slopes(heights, grid):
+    """How steep each pixel is towards the east and the north."""
+    METRES_PER_DEGREE = 111e3
+    southwards, eastwards = np.gradient(heights)
+    width = 360 / (MAP_WIDTH * grid.row_lengths[:, None]) * METRES_PER_DEGREE * np.cos(np.radians(grid.latitude))
+    height = (map_grid.FLAT_NORTH - map_grid.FLAT_SOUTH) / MAP_HEIGHT * METRES_PER_DEGREE
+
+    def pack(slope):
+        return np.clip(np.round(slope * SLOPE_EXAGGERATION * SLOPE_SCALE), -127, 127).astype(np.int8)
+    return pack(eastwards / np.maximum(width, 1e3)), pack(-southwards / height)
 
 
-def desert_grid():
-    """1 inside Natural Earth's named deserts on the ERA5 0.25 degree grid (721 x 1440, lon 0..360)."""
-    from PIL import Image as _I, ImageDraw as _D
-    g = json.load(open(ERA + '../ne2/ne_10m_geography_regions_polys.json'))
-    im = _I.new('L', (1440, 721), 0); d = _D.Draw(im)
-    skip = {'CAATINGAS', 'PUNJAB'}   # dry forest and farmland, not desert
-    for f in g['features']:
-        pr = f['properties']
-        if pr.get('FEATURECLA') != 'Desert' or pr.get('NAME') in skip: continue
-        geom = f['geometry']; polys = geom['coordinates'] if geom['type'] == 'MultiPolygon' else [geom['coordinates']]
-        for poly in polys:
-            d.polygon([((lo + 180) / 0.25, (90 - la) / 0.25) for lo, la in poly[0]], fill=1)
-    a = np.array(im, np.float32)
-    return np.roll(a, -720, axis=1)   # -180..180 columns to the grid's 0..360
+def draw_deserts(folder):
+    """Natural Earth's named deserts, as an ERA5 field. Their shrubs count as cover in ERA5, so it doesn't see them."""
+    NOT_DESERTS = {'CAATINGAS', 'PUNJAB'}   # dry forest and farmland
+    picture = Image.new('L', (1440, 721), 0)
+    draw = ImageDraw.Draw(picture)
+    for feature in read_features(folder, 'deserts.json'):
+        if feature['properties'].get('FEATURECLA') != 'Desert' or feature['properties'].get('NAME') in NOT_DESERTS:
+            continue
+        for ring in outlines(feature):
+            draw.polygon([((longitude + 180) / 0.25, (90 - latitude) / 0.25) for longitude, latitude in ring], fill=1)
+    return np.roll(np.array(picture, np.float32), -720, axis=1)
 
 
-def atlas_table(tt, night_sea):
-    """[surface 7][tint 3][shade 3][band 5]: surfaces deep sea, shelf, grass, forest, arid, tundra, snow (lakes use shelf)."""
-    day = [(0, 67, 135), (0, 120, 160), (120, 190, 80), (40, 120, 55), (215, 185, 120), (130, 160, 120), (255, 255, 255)]
-    out = bytearray()
-    day[4] = tuple(DISP[int(os.environ.get('ARID_IDX', 40))])   # deserts: olive (palette 170,170,0), user's pick
-    for si, d in enumerate(day):
-        if si < 2 and night_sea == 'staged': n = STAGED_TWILIGHT_SEA if si == 0 else (12, 42, 77)
-        elif si < 2: n = night_sea if si == 0 else tuple(min(255, v + 12) for v in night_sea)
-        elif si == 6: n = (84, 84, 84)
-        elif si == 4: n = (85, 85, 0)   # arid: 0.3x rounds to black on this palette, which reads as a hole
-        else: n = tuple(int(v * 0.3) for v in d)
-        for tint in range(3):
-            for shade in range(3):
-                for band in range(5):
-                    c = [d[i] * (1 - tt[band]) + n[i] * tt[band] for i in range(3)]
-                    if si < 2 and night_sea == 'staged' and band == 4: c = [0, 0, 0]
-                    if 2 <= si <= 5:
-                        if tint == 1: c = [v * 0.85 + 150 * 0.15 for v in c] if band == 0 else [v * 0.85 for v in c]
-                        if tint == 2: c = [v * 0.6 + 140 * 0.4 for v in c] if band == 0 else [v * 0.7 for v in c]
-                        if shade == 1: c = [v * 0.6 for v in c]
-                        if shade == 2: c = [v * 0.6 + 255 * 0.4 for v in c]
-                    elif si == 6 and shade == 1:
-                        c = [v * 0.67 for v in c]
-                    idx = nearest([int(v) for v in c])
-                    if 2 <= si <= 5 and idx == 0:   # land never goes pure black: it reads as a hole
-                        idx = 0b010100 if si == 4 else 0b000100   # (85,85,0) arid, (0,85,0) otherwise
-                    out.append(argb(idx))
-    return bytes(out)
+def ground_kinds(folder, is_land, grid, average):
+    """The kind of sea or land of each pixel, for the atlas style. average() makes an ERA5 field into pixels."""
+    def field(name):
+        return np.load(os.path.join(folder, name + '.npy'))
+    land_share = field('land_sea_mask')
+    high, low, lake, land = average(field('high_vegetation_cover')), average(field('low_vegetation_cover')), average(field('lake_cover')), average(land_share)
+    is_shallow = average(((field('model_bathymetry') < 200) | (land_share > 0.5)).astype(np.float32)) > 0.5
+    # The covers are shares of the whole cell, so coasts and small islands would look bare: compare with the land in it.
+    bare = np.clip(1 - (high + low) / np.maximum(land, 0.2), 0, 1)
+    is_forest = high > 0.45
+    kinds = np.where(is_forest, LAND_FOREST, LAND_GRASS)
+    kinds[(bare > 0.6) & ~is_forest & (land > 0.6)] = LAND_ARID
+    kinds[(average(draw_deserts(folder)) > 0.5) & ~is_forest] = LAND_ARID
+    kinds[(np.abs(grid.latitude) > 60) & ~is_forest] = LAND_TUNDRA
+    kinds[lake > 0.5] = LAND_LAKE
+    return np.where(is_land, kinds, np.where(is_shallow, SEA_SHELF, SEA_DEEP)).astype(np.uint8)
 
 
-def colour_table_all():
-    out = bytearray()
-    global TWILIGHT_T, NIGHT_SEA
-    for tt, ns in DARKNESS:
-        TWILIGHT_T, NIGHT_SEA = tt, ns
-        global LOOK
-        keep = LOOK; LOOK = 0
-        t = colour_table() + atlas_table(tt, ns)
-        LOOK = 1
-        t += colour_table()[:135]   # style 3: physical-map greens to khaki to brown by height
-        LOOK = keep
-        assert len(t) == TABLE
-        out += t
-    return bytes(out)
+def make_map(folder, projection, rings):
+    """u16 width, u16 height, u16 number of pixels with snow; for each pixel its flags, then its slope to the east, then to
+    the north; and for each pixel with snow u16 pixel, and how many of its 16 points have snow in each month."""
+    grid, fine = Grid(projection), Grid(projection, 4)
+    cells = fine.era5_cells()
+
+    def average(field):
+        return fine.mean(field[cells])
+    is_land = draw_land(rings, grid) & grid.is_inside
+    heights = average(np.load(os.path.join(folder, 'elevation.npy')).astype(np.float32))
+    band = np.where(heights > VERY_HIGH, 2, np.where(heights > HIGH, 1, 0)) * is_land
+    has_slope = is_land & (heights > HILLS_FROM)
+    flags = is_land * IS_LAND | band << HEIGHT_SHIFT | has_slope * HAS_SLOPE | grid.is_inside * IS_INSIDE
+    flags = flags.astype(np.uint8) | ground_kinds(folder, is_land, grid, average) << KIND_SHIFT
+    snow = np.stack([fine.count((month[cells] >= 0.5) & fine.is_inside) * is_land for month in np.load(os.path.join(folder, 'snow.npy'))])
+    snow = snow.reshape(12, -1).astype(np.uint8)
+    snowy = np.nonzero(snow.any(0))[0]
+
+    file = bytearray(struct.pack('<HHH', MAP_WIDTH, MAP_HEIGHT, len(snowy)))
+    file += flags.astype(np.uint8).tobytes()
+    for slope in slopes(heights, grid):
+        file += (slope * has_slope).astype(np.int8).tobytes()
+    for pixel in snowy:
+        file += struct.pack('<H', int(pixel)) + snow[:, pixel].tobytes()
+    return bytes(file)
 
 
-def cities():
-    """cities_eq/rb.bin: u16 n; n x (u8 x, u8 y, u8 big). Natural Earth populated places over 1.5 million."""
-    g = json.load(open(ERA + '../ne3/places.json'))
-    res = {}
-    for kind in ('eq', 'rb'):
-        p = Proj(kind); pts = set()
-        lt, X, Y = robinson_tables()
-        yN = np.interp(RLATN, lt, Y); yS = -np.interp(-RLATS, lt, Y)
-        for f in g['features']:
-            q = f['properties']
-            if q['pop_max'] < 1500000: continue
-            la, lo = q['latitude'], q['longitude']
-            if kind == 'eq' and not (LATS < la < LATN): continue
-            fr = ((lo - CUT_EFF) % 360) / 180 - 1
-            if kind == 'eq':
-                x = int((fr + 1) / 2 * MAP_W); y = int((LATN - la) / (LATN - LATS) * MAP_H)
-            else:
-                yv = np.sign(la) * np.interp(abs(la), lt, Y); y = int((yN - yv) / (yN - yS) * MAP_H)
-                y = min(max(y, 0), MAP_H - 1); x = int((fr * p.row_xf[y] + 1) / 2 * MAP_W)
-            if 0 <= x < MAP_W and 0 <= y < MAP_H: pts.add((x, y, 1 if q['pop_max'] > 8e6 else 0))
-        pts = sorted(pts)
-        res[kind] = struct.pack('<H', len(pts)) + b''.join(struct.pack('<BBB', *t) for t in pts)
-    return res
+def make_cities(folder, projection):
+    """The city lights: u16 number of them, then u8 column, u8 row and u8 whether it's one of the largest."""
+    SMALLEST, LARGE = 1.5e6, 8e6   # people
+    row_lengths = Grid(projection).row_lengths
+    lights = set()
+    for feature in read_features(folder, 'places.json'):
+        place = feature['properties']
+        latitude, people = place['latitude'], place['pop_max']
+        if people < SMALLEST:
+            continue
+        across = ((place['longitude'] - map_grid.CUT_LONGITUDE) % 360) / 180 - 1   # -1 to 1
+        if projection == 'flat':
+            if not map_grid.FLAT_SOUTH < latitude < map_grid.FLAT_NORTH:
+                continue
+            row = int((map_grid.FLAT_NORTH - latitude) / (map_grid.FLAT_NORTH - map_grid.FLAT_SOUTH) * MAP_HEIGHT)
+        else:
+            row = min(max(int(map_grid.robinson_row(latitude)), 0), MAP_HEIGHT - 1)
+        column = int((across * row_lengths[row] + 1) / 2 * MAP_WIDTH)
+        if 0 <= column < MAP_WIDTH and 0 <= row < MAP_HEIGHT:
+            lights.add((column, row, 1 if people > LARGE else 0))
+    return struct.pack('<H', len(lights)) + b''.join(struct.pack('<BBB', *light) for light in sorted(lights))
 
 
-# land colour by height: 0 = darker with height (the first look), 1 = physical-map greens to khaki to brown
-LOOK = int(os.environ.get('LOOK', 0))
-PHYS = [(142, 227, 145), tuple(int(v) for v in os.environ.get('PHYS1', '200,200,120').split(',')), tuple(int(v) for v in os.environ.get('PHYS2', '170,120,70').split(','))]
+# ---- What the C code has to know
+
+def write_header(icon_names, font_tops, colour_bytes):
+    lines = ['// Generated by tools/gen_assets.py. Do not edit.', '#pragma once']
+
+    def define(name, value, comment=''):
+        lines.append('#define %s %d%s' % (name, value, comment and '  // ' + comment))
+    for number, name in enumerate(icon_names):
+        define('IC_' + name.upper(), number)
+    define('NUM_ICONS', len(icon_names))
+    define('MAP_X', LAYOUT['MAP_X'])
+    define('MAP_Y', LAYOUT['MAP_Y'])
+    define('MAP_W', MAP_WIDTH)
+    define('MAP_H', MAP_HEIGHT)
+    define('MAP_LATN', map_grid.FLAT_NORTH)
+    define('MAP_LATS', map_grid.FLAT_SOUTH)
+    define('ROB_LATN', map_grid.ROBINSON_NORTH)
+    define('ROB_LATS', map_grid.ROBINSON_SOUTH)
+    define('MAP_CUT_E6', round(map_grid.CUT_LONGITUDE * 1e6), 'effective left-edge longitude, micro-degrees')
+    define('GRAD_SCALE', SLOPE_SCALE)
+    for name in ('ROW_H', 'BOX_H', 'TL_ROWS', 'BOX_TIME_Y', 'BOX_LINE_Y', 'BOX_DATE_Y'):
+        define(name, LAYOUT[name])
+    for prefix, size in (('PLATE', PLATE_SIZE), ('PLATE_SMALL', SMALL_PLATE_SIZE)):
+        _, centre, radius = flat_icons.compass_plate(size)
+        define(prefix + '_CX', centre)
+        define(prefix + '_R', radius)
+        define(prefix + '_SIZE', size)
+    for name, values, scale in zip(('ROB_LAT_E4', 'ROB_XF_Q16'), map_grid.robinson_rows(np.arange(MAP_HEIGHT) + 0.5), (1e4, 65536)):
+        lines.append('static const int32_t %s[MAP_H] = {%s};' % (name, ','.join(str(int(round(value * scale))) for value in values)))
+    for number, top in enumerate(font_tops):
+        lines.append('// font %d: cap_top=%d' % (number, top))
+    define('COLOUR_TABLE', colour_bytes)
+    with open(HEADER, 'w', encoding='utf8') as file:
+        file.write('\n'.join(lines) + '\n')
 
 
-def colour_table():
-    """colours.bin: [style][surface][tint][shade][band] palette bytes. style 0 colour, 1 no colour.
-    surface 0 sea, 1 land, 2 snow; tint 0 low, 1 high, 2 very high; shade 0 none, 1 dark, 2 lit;
-    band 0 day .. 4 night. Snow keeps its whiteness: it ignores the height tint and only shows
-    shading as light grey, so mountains and snow are both visible."""
-    staged = NIGHT_SEA == 'staged'
-    STY = {0: dict(land=((142, 227, 145), (43, 74, 44)), sea=((0, 67, 135), STAGED_TWILIGHT_SEA if staged else NIGHT_SEA), snow=((255, 255, 255), (84, 84, 84))),
-           1: dict(land=((171, 171, 171), (84, 84, 84)), sea=((0, 0, 0), (0, 0, 0)), snow=((255, 255, 255), (171, 171, 171)))}
-    GREYS = {0: 0, 84: 21, 171: 42, 255: 63}
-    def grey(c):   # no-colour map: nearest of the four greys
-        l = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]
-        return GREYS[min(GREYS, key=lambda g: abs(g - l))]
-    tt = TWILIGHT_T
-    out = bytearray()
-    for st in (0, 1):
-        for surf in ('sea', 'land', 'snow'):
-            a, b = STY[st][surf]
-            for tint in range(3):
-                for shade in range(3):
-                    for band in range(5):
-                        a0 = a
-                        if surf == 'land' and st == 0 and LOOK == 1: a0 = PHYS[tint]   # physical-map colours by height
-                        c = [a0[i] * (1 - tt[band]) + b[i] * tt[band] for i in range(3)]
-                        if staged and st == 0 and surf == 'sea' and band == 4: c = [0, 0, 0]
-                        if surf == 'land':
-                            if st == 0:
-                                if LOOK == 0 and tint == 1: c = [v * 0.8 for v in c]
-                                if LOOK == 0 and tint == 2: c = [v * 0.55 for v in c]
-                                if shade == 1: c = [v * 0.6 for v in c]
-                                if shade == 2: c = [v * 0.6 + 255 * 0.4 for v in c]
-                            else:
-                                if tint and band == 0: c = [84] * 3            # high ground darker by day
-                                if shade == 1: c = [v * 0.45 for v in c]
-                                if shade == 2: c = [min(255, v * 1.6) for v in c]
-                        elif surf == 'snow':
-                            if shade == 1: c = [v * 0.67 for v in c]           # shadowed snow: light grey
-                        c = [int(v) for v in c]
-                        out.append(argb(grey(c) if st == 1 else nearest(c)))
-    return bytes(out)
-
-
-# ------------------------------------------------------------------ main
 def main():
-    land_path, clim_path, elev_path = sys.argv[1:4]
-    os.makedirs(OUT, exist_ok=True)
-    geo = json.load(open(land_path)); rings = []
-    for f in geo['features']:
-        g = f['geometry']; polys = g['coordinates'] if g['type'] == 'MultiPolygon' else [g['coordinates']]
-        for p in polys: rings.append(p[0])
-    clim = np.load(clim_path).astype(np.float32); elev = np.load(elev_path).astype(np.float32)
-
-    # fonts: 0 row text, 1 small labels, 2 date, 3 time digits, 4 small LCD digits
-    fonts = [render_font(TERM, 18.5, CHARSET), render_font(TERM, 14.5, CHARSET), render_font(TERM, 22.5, CHARSET),
-             render_font(DSEG, 57, '0123456789: !', ref='8'), render_font(DSEG, 16, '0123456789- ', ref='8')]   # 4: small LCD digits (compass)
-    open(os.path.join(OUT, 'fonts.bin'), 'wb').write(pack_fonts([g for g, _ in fonts]))
-
-    ic = {}
-    for n in ('sun_up', 'sun_down', 'globe', 'umbrella', 'tide_hi', 'tide_lo', 'walk', 'sleep', 'heart', 'bt'):
-        ic[n] = Image.open(os.path.join(RES, 'icons', n + '.png')).convert('RGBA')
-    for k in ('sun', 'night', 'partly', 'partly_night', 'cloudy', 'rain', 'heavy_rain', 'sleet', 'snow', 'heavy_snow', 'unknown'):
-        ic['wx_' + k] = wx_icon(k)
-    for lv in range(4):
-        ic['wind%d' % lv] = wind_icon(lv)
-    ic['sunmark'] = sun_marker()
-    plate, pc, pr = compass_plate(PLATE_S, PLATE_S // 2 + 2)   # covers the map block and the row under it (87 px)
-    ic['plate'] = plate
-    plate_s, pcs, prs = compass_plate(79, 41)   # when the time box sits right under the map block
-    ic['plate_small'] = plate_s
-    names = list(ic)
-    open(os.path.join(OUT, 'icons.bin'), 'wb').write(pack_icons([ic[n] for n in names]))
-    preview = Image.new('RGBA', (sum(ic[n].width + 3 for n in names if not n.startswith('plate')), 16), (40, 40, 40, 255)); x = 0
-    for n in names:
-        if n.startswith('plate'): continue
-        preview.alpha_composite(ic[n], (x, 1)); x += ic[n].width + 3
-    os.makedirs(os.path.join(ROOT, 'build'), exist_ok=True)
-    preview.resize((preview.width * 6, preview.height * 6), Image.NEAREST).save(os.path.join(ROOT, 'build', 'icons_preview.png'))
-
-    eq, _ = build_map('eq', rings, clim, elev)
-    rb, _ = build_map('rb', rings, clim, elev)
-    open(os.path.join(OUT, 'map_eq.bin'), 'wb').write(eq)
-    open(os.path.join(OUT, 'map_rb.bin'), 'wb').write(rb)
-    open(os.path.join(OUT, 'colours.bin'), 'wb').write(colour_table_all())
-    for k, v in cities().items():
-        open(os.path.join(OUT, 'cities_%s.bin' % k), 'wb').write(v)
-
-    lt, X, Y = robinson_tables()
-    yN = float(np.interp(RLATN, lt, Y)); yS = -float(np.interp(-RLATS, lt, Y))
-    h = []
-    h.append('// Generated by tools/gen_assets.py. Do not edit.')
-    h.append('#pragma once')
-    for i, n in enumerate(names):
-        h.append('#define IC_%s %d' % (n.upper(), i))
-    h.append('#define NUM_ICONS %d' % len(names))
-    h.append('#define MAP_X %d\n#define MAP_Y %d\n#define MAP_W %d\n#define MAP_H %d' % (MAP_X, MAP_Y, MAP_W, MAP_H))
-    h.append('#define MAP_LATN %d\n#define MAP_LATS %d' % (LATN, LATS))
-    h.append('#define ROB_LATN %d\n#define ROB_LATS %d' % (RLATN, RLATS))
-    h.append('#define MAP_CUT_E6 %d  // effective left-edge longitude, micro-degrees' % round(CUT_EFF * 1e6))
-    h.append('#define GRAD_SCALE %d' % GSCALE)
-    h.append('#define ROW_H %d\n#define BOX_H %d\n#define TL_ROWS %d' % (ROW_H, BOX_H, TL_ROWS))
-    h.append('#define BOX_TIME_Y %d\n#define BOX_LINE_Y %d\n#define BOX_DATE_Y %d' % (BOX_TIME_Y, BOX_LINE_Y, BOX_DATE_Y))
-    h.append('#define PLATE_CX %d\n#define PLATE_R %d\n#define PLATE_SIZE %d' % (pc, pr, plate.size[1]))
-    h.append('#define PLATE_SMALL_CX %d\n#define PLATE_SMALL_R %d\n#define PLATE_SMALL_SIZE %d' % (pcs, prs, plate_s.size[1]))
-    h.append('#define TIME_CAP_H %d' % (57))
-    # Robinson row tables (Q16 half-width factor and latitude in micro-degrees per row)
-    ys = np.arange(MAP_H) + 0.5
-    yv = yN - ys / MAP_H * (yN - yS); latr = np.sign(yv) * np.interp(np.abs(yv), Y, lt); xf = np.interp(np.abs(latr), lt, X)
-    h.append('static const int32_t ROB_LAT_E4[MAP_H] = {%s};' % ','.join(str(int(round(v * 1e4))) for v in latr))
-    h.append('static const int32_t ROB_XF_Q16[MAP_H] = {%s};' % ','.join(str(int(round(v * 65536))) for v in xf))
-    # glyph metrics needed for layout
-    for fi, (g, cap) in enumerate(fonts):
-        h.append('// font %d: cap_top=%d' % (fi, cap))
-    open(os.path.join(ROOT, 'src', 'c', 'gen_layout.h'), 'w').write('\n'.join(h) + '\n')
-    h.append('#define COLOUR_TABLE %d' % TABLE)
-    open(os.path.join(ROOT, 'src', 'c', 'gen_layout.h'), 'w').write('\n'.join(h) + '\n')
-    for n in ('fonts.bin', 'icons.bin', 'map_eq.bin', 'map_rb.bin', 'colours.bin', 'cities_eq.bin', 'cities_rb.bin'):
-        print(n, os.path.getsize(os.path.join(OUT, n)))
+    fonts = [render_font(*font) for font in FONTS]
+    write('fonts.bin', pack_fonts([glyphs for glyphs, _ in fonts]))
+    icons = make_icons()
+    write('icons.bin', pack_icons(icons.values()))
+    colours = [make_colours(night) for night in NIGHTS]
+    write('colours.bin', b''.join(colours))
+    write_header(list(icons), [top for _, top in fonts], len(colours[0]))
+    if len(sys.argv) < 2:
+        return
+    folder = sys.argv[1]
+    rings = [ring for feature in read_features(folder, 'land.json') for ring in outlines(feature)]
+    for projection, suffix in (('flat', 'eq'), ('robinson', 'rb')):
+        write('map_%s.bin' % suffix, make_map(folder, projection, rings))
+        write('cities_%s.bin' % suffix, make_cities(folder, projection))
 
 
 if __name__ == '__main__':
