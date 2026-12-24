@@ -23,6 +23,7 @@ var NUMBERS = [
 
 var CUSTOM_ROW_ITEMS = [1, 5, 7, 6, 9, 10, 11, 12, 13, 17, 14, 0, 18, 8, 16, 0];   // the defaults, row by row
 var MAP_POPUPS = 8;
+var RESET_KEY = 'll-reset';   // true from a reset until the watch has taken it
 
 // What the watch confirmed last for each value, as JSON, so that a live change only sends what differs.
 var confirmed = {};
@@ -79,6 +80,17 @@ function forWatch(settings) {
 // All the settings in one message come close to what the watch's inbox holds (1,024 bytes), and it could refuse them.
 var MOST_IN_A_MESSAGE = 45;
 
+// A reset has to come before the settings, which leave out what's at its default. When the watch is out of reach it goes
+// with the next ones instead, even if that's another day.
+function sendReset() {
+  confirmed = {};
+  watch.send({ RESET: 1 }, function (hasArrived) {
+    if (!hasArrived) return;
+    confirmed = {};   // also what was still on its way when this was asked for
+    store.write(RESET_KEY, false);
+  });
+}
+
 // done, if given, is called with whether the watch took everything.
 function sendValues(values, done) {
   var names = Object.keys(values), haveAllArrived = true;
@@ -100,9 +112,13 @@ function sendValues(values, done) {
   });
 }
 
-function sendAll(settings) { sendValues(forWatch(settings)); }
+function sendAll(settings) {
+  if (store.read(RESET_KEY)) sendReset();
+  sendValues(forWatch(settings));
+}
 
 function sendChanged(settings, done) {
+  if (store.read(RESET_KEY)) sendReset();
   var values = forWatch(settings), changed = {};
   Object.keys(values).forEach(function (name) {
     if (confirmed[name] !== JSON.stringify(values[name])) changed[name] = values[name];
@@ -110,9 +126,7 @@ function sendChanged(settings, done) {
   sendValues(changed, done);
 }
 
-function reset() {   // to the watch's own defaults, which it has too
-  watch.send({ RESET: 1 });
-  confirmed = {};
-}
+// Back to the defaults, which the watch has too. Goes out with the settings, which are always sent after it.
+function reset() { store.write(RESET_KEY, true); }
 
 module.exports = { sendAll: sendAll, sendChanged: sendChanged, reset: reset };
