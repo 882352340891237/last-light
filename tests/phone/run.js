@@ -1,4 +1,4 @@
-// Tests for the phone script (src/pkjs). Needs node_modules, which `pebble build` or `npm install` fetches.
+// Tests for the phone script (src/pkjs). They need one `pebble build` first: it unpacks Clay in node_modules.
 //
 //   node tests/phone/run.js            run everything
 //   node tests/phone/run.js --accept   write expected.txt again, after reading what changed with git diff

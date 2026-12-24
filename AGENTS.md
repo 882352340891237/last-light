@@ -17,7 +17,7 @@ pebble sdk install latest
 npm install
 
 npm run build                      # both: build/*.pbw and build-app/build/build-app.pbw
-npm test                           # all the tests, about a minute
+npm test                           # all the tests, about a minute; needs one build first, which unpacks Clay
 npm run preview                    # after any change in src/c or resources/data
 pebble install --emulator emery    # add --vnc on a machine without a display
 ```

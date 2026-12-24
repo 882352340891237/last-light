@@ -1,4 +1,4 @@
-// Tests for the settings page, in a real browser. Needs node_modules and Playwright with Chromium.
+// Tests for the settings page, in a real browser. Needs one `pebble build`, which unpacks Clay, and Playwright with Chromium.
 //
 //   node tests/page/run.js                    what it must do (behaviour.js)
 //   node tests/page/run.js --against FOLDER   also goes all over the page (tour.js), and compares every picture and
