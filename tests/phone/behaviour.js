@@ -59,6 +59,17 @@ module.exports = {
     at(24 + 12, '3'); at(24 + 18, '3');
     at(48 + 9, '2'); save({ SCHED_ON: false }); at(48 + 18, '2');           // schedule turned off: nothing moves
   },
+  'every setting on the page reaches the watch': function () {
+    const config = require(path.join(SOURCE, 'config')), values = {};
+    // These work on the phone, or go to the watch in another form.
+    const other = /^(PRESET_|SCHED_|R\d_|SAVE_|LOC_|HOL_|WORLD\d|APP\d|CR\d\d|MAP_ITEM\d|CD_|SECOND_TZ|PAGE_MINI|RESET)/;
+    config.forEach((section) => (section.items || []).forEach((item) => {
+      if (item.messageKey && !other.test(item.messageKey)) values[item.messageKey] = item.defaultValue;
+    }));
+    const phone = startPhone({ position: null, store: { 'clay-settings': JSON.stringify(values) } });
+    phone.advance(5);
+    assert.deepStrictEqual(Object.keys(values).filter((name) => phone.last(name) === undefined), []);
+  },
   'live settings: only what changed is sent, and a watch out of reach gets it later': function () {
     const phone = startPhone({ position: null, store: { 'clay-settings': JSON.stringify({ PRESET_ACTIVE: '1', ROW1: '1', ROW2: '2' }) } });
     const change = (values) => phone.askPage({ type: 'settings', response: pageAnswer(values) });

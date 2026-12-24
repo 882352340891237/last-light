@@ -4,6 +4,12 @@ Each stage below is a commit in this repository's history. Two earlier snapshots
 
 Versions 0.5.1, 0.5.4, 0.8.9, 0.8.10, 0.8.14, 0.8.15, 0.8.18 and 0.8.19 went to the Pebble store. The ones between them were test builds.
 
+## Not released yet
+
+Fixes:
+
+- The setting "Seasons: sea ice, dry grass, autumn leaves" never reached the watch, so turning it off did nothing.
+
 ## v0.8.19 (24 December 2026)
 
 Permissions: each website now has its own entry in the permission list, with a short reason that names who runs it and what it's used for. Nothing else changed.

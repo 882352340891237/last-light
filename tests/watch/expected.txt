@@ -3880,3 +3880,57 @@ saved 4: 4 bytes, fb69b604
 saved 8: 4 bytes, 5730e33f
 saved 10: 56 bytes, de1b5f4a
 
+== face map_settings_one_by_one
+shot before 76c4e42dd8b0
+shot seasons 45f74725b2da
+shot snow d19be57046a4
+shot pop_corner d19be57046a4
+shot map_round b159c9f9c33f
+shot map_border 8cb336786b62
+shot relief c44ff9336d86
+shot night 2107bcf78b04
+shot twilight_line 35565abfeb16
+shot cross acbabd0dbc0a
+saved 1: 140 bytes, ffbdba6d
+saved 2: 160 bytes, d4b0cb1d
+saved 3: 12 bytes, 06da841b
+saved 4: 4 bytes, fb69b604
+saved 5: 172 bytes, e516082a
+saved 7: 56 bytes, 81b635a5
+saved 8: 4 bytes, 5730e33f
+saved 9: 28 bytes, c98b7086
+saved 11: 108 bytes, 483b05c4
+saved 12: 252 bytes, fea8d06d
+saved 13: 228 bytes, 18d30e72
+saved 19: 4 bytes, ab3d76f3
+saved 20: 168 bytes, 5f6edc86
+saved 30: 144 bytes, b929e2d4
+
+== app map_settings_one_by_one
+compass on
+compass off
+shot before 76c4e42dd8b0
+shot seasons 45f74725b2da
+shot snow d19be57046a4
+shot pop_corner d19be57046a4
+shot map_round b159c9f9c33f
+shot map_border 8cb336786b62
+shot relief c44ff9336d86
+shot night 2107bcf78b04
+shot twilight_line 35565abfeb16
+shot cross acbabd0dbc0a
+saved 1: 140 bytes, e536215c
+saved 2: 160 bytes, d4b0cb1d
+saved 3: 12 bytes, 06da841b
+saved 4: 4 bytes, fb69b604
+saved 5: 172 bytes, e516082a
+saved 7: 56 bytes, 81b635a5
+saved 8: 4 bytes, 5730e33f
+saved 9: 28 bytes, c98b7086
+saved 11: 108 bytes, 483b05c4
+saved 12: 252 bytes, fea8d06d
+saved 13: 228 bytes, 18d30e72
+saved 19: 4 bytes, ab3d76f3
+saved 20: 168 bytes, 5f6edc86
+saved 30: 144 bytes, b929e2d4
+

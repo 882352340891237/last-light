@@ -67,7 +67,7 @@ static const Rule RULES[] = {
     {&MESSAGE_KEY_MAP_ROUND, FIELD(map_rounded), true, 0, 1},
     {&MESSAGE_KEY_RELIEF, FIELD(relief), true, 0, 2},
     {&MESSAGE_KEY_SNOW, FIELD(snow), true, 0, 1},
-    {&MESSAGE_KEY_SEASONS, FIELD(seasons), false, 0, 1},
+    {&MESSAGE_KEY_SEASONS, FIELD(seasons), true, 0, 1},
     {&MESSAGE_KEY_TWILIGHT_LINE, FIELD(twilight_line), true, 0, TWILIGHT_LINE_AUTO},
     {&MESSAGE_KEY_ROW1, FIELD(rows[0]), false, 0, ROW_COUNT - 1},
     {&MESSAGE_KEY_ROW2, FIELD(rows[1]), false, 0, ROW_COUNT - 1},

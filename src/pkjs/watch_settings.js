@@ -7,7 +7,7 @@ var timeZones = require('./time_zones');
 // watch still follows them for people who set them before that.
 var NUMBERS = [
   // the map
-  'BIG_MAP', 'BIG_STATUS', 'MAP_STYLE', 'MAP_PROJ', 'MAP_BORDER', 'MAP_ROUND', 'RELIEF', 'SNOW', 'TWILIGHT_LINE', 'NIGHT',
+  'BIG_MAP', 'BIG_STATUS', 'MAP_STYLE', 'MAP_PROJ', 'MAP_BORDER', 'MAP_ROUND', 'RELIEF', 'SNOW', 'SEASONS', 'TWILIGHT_LINE', 'NIGHT',
   'CLOUDS', 'CLOUD_STYLE', 'CROSS', 'POP_ORDER', 'POP_STYLE', 'POP_BOX', 'POP_CORNER',
   // rows, time and date
   'ROW1', 'ROW2', 'ROW3', 'ROW4', 'POS_MAP', 'POS_TIME', 'TLA', 'TLB', 'SUN_MID', 'STATUS_X', 'TIDE_GRAPH', 'TIDE_HTS',

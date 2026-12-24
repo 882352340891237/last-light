@@ -198,6 +198,14 @@ def map_items(is_app):
     return script
 
 
+def map_settings_one_by_one(is_app):
+    """Each setting has to redraw the map by itself."""
+    script = start() + everything() + ['time %d' % (NOW + 270 * DAY), 'advance 60', message(MAP_ROUND=1, POP_STYLE=0), 'shot before']
+    for change in ({'SEASONS': 0}, {'SNOW': 0}, {'POP_CORNER': 1}, {'MAP_ROUND': 0}, {'MAP_BORDER': 1}, {'RELIEF': 0}, {'NIGHT': 1}, {'TWILIGHT_LINE': 0}, {'CROSS': 0}):
+        script += [message(**change), 'shot ' + next(iter(change)).lower()]
+    return script
+
+
 def map_looks(is_app):
     script = start() + everything()
     for style in range(4):
@@ -427,7 +435,7 @@ def reopened_after_timer(is_app):
     return launch('time %d' % (NOW + 900)) + ['press back', 'flick', 'shot done']
 
 
-SCENARIOS = [empty_start, all_views, views_around_the_world, rows, items, map_items, map_looks, colours, wide_values, health_states, old_data, weather_kinds, battery,
+SCENARIOS = [empty_start, all_views, views_around_the_world, rows, items, map_items, map_settings_one_by_one, map_looks, colours, wide_values, health_states, old_data, weather_kinds, battery,
              world_time, touch_and_views, compass, sky_map, chimes, clocks, timer_wakeup, app_grid, odd_messages]
 # pairs that share the watch's storage: the first leaves something behind for the second
 RESTARTS = [(saved_state, reopened), (timer_after_restart, reopened),
