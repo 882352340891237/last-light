@@ -3,11 +3,13 @@
 // user's Pebble favourites 1-5 (Settings > Plugins > Complications in the Pebble app). A reading gets its id
 // the first time the settings page lists it, and keeps it, so a saved choice survives the plugin being removed
 // and put back. The watch only ever gets a short label and text for each chosen id (message key PLUGS).
+var send = require('./watch').send;
+
 var FIRST = 200, LAST = 239, FAV = 240, FAVS = 5, WATCH_MAX = 12;
 var SHAPES = ['shortText', 'numericValue'];   // what a row item can draw
 var STORE = 'plug-slots';
 
-var subs = [], favSubs = [], readings = {}, errors = {}, favourites = [], chosen = [], sendTimer = null, sendFn = null;
+var subs = [], favSubs = [], readings = {}, errors = {}, favourites = [], chosen = [], sendTimer = null;
 
 function has() { return typeof Pebble !== 'undefined' && typeof Pebble.enumeratePlugins === 'function' && typeof Pebble.subscribeToSource === 'function'; }
 function load() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
@@ -114,7 +116,7 @@ function bytes() {
 }
 function push() {
   if (sendTimer) clearTimeout(sendTimer);
-  sendTimer = setTimeout(function () { sendTimer = null; var b = bytes(); if (sendFn) sendFn({ PLUGS: b.length ? b : [0] }); }, 1000);   // readings arrive in bursts
+  sendTimer = setTimeout(function () { sendTimer = null; var b = bytes(); send({ PLUGS: b.length ? b : [0] }); }, 1000);   // readings arrive in bursts
 }
 
 function watchReading(id, r, index) {
@@ -136,8 +138,7 @@ function watchReading(id, r, index) {
 function stopAll() { subs.concat(favSubs).forEach(function (s) { try { s.unsubscribe(); } catch (e) {} }); subs = []; favSubs = []; }
 
 // Called with the settings whenever they're sent: follows the readings chosen in the rows and pop-ups.
-function update(s, send) {
-  sendFn = send;
+function update(s) {
   var want = {};
   for (var r = 1; r <= 4; r++) for (var k = 1; k <= 4; k++) want[parseInt(s['CR' + r + k], 10)] = 1;
   for (var m = 1; m <= 8; m++) want[parseInt(s['MAP_ITEM' + m], 10)] = 1;

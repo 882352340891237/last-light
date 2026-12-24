@@ -4,6 +4,8 @@
 //
 // Stored in localStorage 'll-presets': { active: 1-4, snaps: { '1': {...page values...}, ... }, places: { work: [lat, lon], home: [lat, lon] }, lastRule: '...', back: 1-4 }
 
+var distanceKm = require('./geo').distanceKm;
+
 var GLOBAL = /^(PRESET_|SCHED_|R[1-4]_|SAVE_WORK|SAVE_HOME|RESET$|PAGE_MINI$)/;   // page items that belong to all presets
 var NAMES = ['Main', 'Work', 'Travel', 'Beach'];
 // Starting looks for the other presets: the first time one is opened (and after a reset) it starts as a
@@ -85,7 +87,7 @@ function minutes(hhmm) {
 }
 
 // Which rule applies now: the first one (1-4) that matches, or null.
-function ruleNow(page, now, here, seaKm, distKm) {
+function ruleNow(page, now, here, seaKm) {
   if (!page.SCHED_ON) return null;
   var p = load(), day = now.getDay(), min = now.getHours() * 60 + now.getMinutes();
   for (var i = 1; i <= 4; i++) {
@@ -100,7 +102,7 @@ function ruleNow(page, now, here, seaKm, distKm) {
       else ok = (dayOk && min >= a) || (min < b && (when === 1 || (when === 2 ? day >= 2 && day <= 6 : day === 0 || day === 1)));   // past midnight: the day it started
     } else if (when === 4 || when === 5) {
       var pl = p.places[when === 4 ? 'work' : 'home'];
-      ok = !!(pl && here && distKm(here[0], here[1], pl[0], pl[1]) <= PLACE_KM);
+      ok = !!(pl && here && distanceKm(here[0], here[1], pl[0], pl[1]) <= PLACE_KM);
     } else if (COAST_KM[when]) {
       var holding = (p.lastRule || '') === 'R' + i + ':' + preset;
       ok = isFinite(seaKm) && seaKm <= COAST_KM[when] + (holding ? COAST_MARGIN_KM : 0);
@@ -113,8 +115,8 @@ function ruleNow(page, now, here, seaKm, distKm) {
 // Called every minute: switches only when the matching rule changes, so a preset you pick by hand
 // stays until the schedule next moves on. When a rule ends and no other one matches, it goes back to the
 // preset from before the rule (p.back). Returns the new page values, or null for no change.
-function tick(page, now, here, seaKm, distKm) {
-  var p = load(), r = ruleNow(page, now, here, seaKm, distKm), id = r ? r.id : '';
+function tick(page, now, here, seaKm) {
+  var p = load(), r = ruleNow(page, now, here, seaKm), id = r ? r.id : '';
   if (id === (p.lastRule || '')) return null;
   var was = parseInt((p.lastRule || '').split(':')[1], 10) || 0;   // the preset of the rule that just ended
   p.lastRule = id;

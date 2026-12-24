@@ -3,6 +3,8 @@
 // this. The holidays come from holidays/holidays.json in the public repo (made by tools/gen_holidays.js from
 // date-holidays). Everyone downloads the same whole file, about once a month, so the request says nothing
 // about where you are. The watch gets only the next few dates, and keeps them while the phone is away.
+var getText = require('./web').getText;
+var send = require('./watch').send;
 var places = require('./holplaces');
 var URL = 'https://raw.githubusercontent.com/882352340891237/last-light/main/holidays/holidays.json';
 var MAX = 20;
@@ -40,7 +42,7 @@ function cached() {
   try { var d = JSON.parse(localStorage.getItem('hol-list')); return valid(d) ? d : null; } catch (e) { return null; }
 }
 // The list: the saved copy, fetched again when a month old (or missing, or about to run out of years)
-function withList(getText, cb) {
+function withList(cb) {
   var have = cached(), age = Date.now() - (+localStorage.getItem('hol-time') || 0);
   if (have && age < 30 * 86400000 && have.y1 > new Date().getFullYear()) { cb(have); return; }
   getText(URL, function (txt) {
@@ -90,10 +92,10 @@ function message(list, d) {
 }
 // Works out the place and sends the watch its holidays when they've changed.
 // mode: '0' for where you are, '1' the country typed in (hand), '2' none at all
-function update(lat, lon, getText, send, mode, hand) {
+function update(lat, lon, mode, hand) {
   var place = String(mode) === '1' && /^[A-Za-z]{2}(-[A-Za-z0-9]{1,3})?$/.test(String(hand || '').trim())
     ? String(hand).trim().toUpperCase() : placeOf(lat, lon);
-  withList(getText, function (d) {
+  withList(function (d) {
     var list = d ? daysFor(d, place) : null;
     var msg = String(mode) === '2' ? none() : list ? message(list, d) : message(null, null);
     var key = ymd(new Date()) + JSON.stringify(msg);   // at least once a day, in case the watch lost it
