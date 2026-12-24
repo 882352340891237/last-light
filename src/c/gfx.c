@@ -46,6 +46,8 @@ uint8_t gfx_get(int x, int y) {
 }
 
 uint8_t gfx_blend(uint8_t under, uint8_t over, int thirds) {
+  if (thirds <= 0) return under;
+  if (thirds >= 3) return over;  // most of a letter
   uint8_t blended = 0xC0;
   for (int shift = 0; shift < 6; shift += 2) {
     int from = under >> shift & 3, to = over >> shift & 3;
@@ -57,7 +59,10 @@ uint8_t gfx_blend(uint8_t under, uint8_t over, int thirds) {
 // ---- Shapes
 
 void gfx_hline(int x0, int x1, int y, uint8_t colour) {
-  for (int x = x0; x <= x1; x++) gfx_pixel(x, y, colour);
+  x0 = MAX(x0, s_clip_x0);
+  x1 = MIN(x1, s_clip_x1);
+  uint8_t *pixel = pixel_at(x0, y);
+  if (pixel && x0 <= x1) memset(pixel, g_gfx_force >= 0 ? g_gfx_force : colour, x1 - x0 + 1);
 }
 
 void gfx_vline(int x, int y0, int y1, uint8_t colour) {
@@ -155,8 +160,9 @@ static void draw_letter(const Font *font, const Letter *letter, int x, int y, ui
   for (int row = 0; row < letter->height; row++) {
     for (int column = 0; column < letter->width; column++) {
       int thirds = s_picture[row * row_bytes + column / 4] >> (6 - column % 4 * 2) & 3;
+      if (!thirds) continue;
       uint8_t *pixel = pixel_at(x + column, y + row);
-      if (!thirds || !pixel) continue;
+      if (!pixel) continue;
       if (g_gfx_force < 0)
         *pixel = gfx_blend(*pixel, colour, thirds);
       else if (thirds >= 2)
