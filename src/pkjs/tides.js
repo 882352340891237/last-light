@@ -63,8 +63,9 @@ function fetchTides(latitude, longitude, failed) {
     };
   }
   function useModel() { model.fetch(latitude, longitude, keep('Open-Meteo'), failed); }
-  var station = null, DAY_MS = 24 * 3600 * 1000;
-  try { station = services.choose(latitude, longitude); } catch (error) { log('tide station lookup ' + error); }
+  // By the rounded place, because which station is asked for also says something about where you are.
+  var station = null, DAY_MS = 24 * 3600 * 1000, cell = geo.snapToGrid(latitude, longitude);
+  try { station = services.choose(cell[0], cell[1]); } catch (error) { log('tide station lookup ' + error); }
   if (!station) {
     useModel();
     return;
