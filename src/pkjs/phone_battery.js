@@ -37,11 +37,13 @@ function sendLevel(isForced) {
   send({ PHONE_BAT: percent, PHONE_LEFT: left });
 }
 
-// Whether anything picked in settings shows it: the top-left lines, the battery row's third place, or an item.
+// Whether anything picked in settings shows it: the top-left lines, the battery row's third place, an item, or the date
+// row, where items count from 100.
 function isShown(settings) {
   function isItem(value) { return String(value) === '3' || String(value) === '4'; }   // the level, the time left
   if (!(parseInt(settings.TLA, 10) < 2 && parseInt(settings.TLB, 10) < 2)) return true;
   if (settings.STATUS_X === undefined || String(settings.STATUS_X) === '0') return true;   // "the other battery"
+  if (isItem(settings.DATE_L - 100) || isItem(settings.DATE_R - 100)) return true;
   return Object.keys(settings).some(function (key) {
     return /^(CR[1-4][1-4]|MAP_ITEM[1-8])$/.test(key) && isItem(settings[key]);
   });

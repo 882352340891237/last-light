@@ -77,6 +77,18 @@ module.exports = {
       assert.deepStrictEqual(requests(cell[0]), requests(cell[1]));
     });
   },
+  'the phone battery is sent when anything shows it': function () {
+    const nowhere = { TLA: '0', TLB: '1', STATUS_X: '1' };
+    const isSent = (changes) => {
+      const phone = startPhone({ position: null, store: { 'clay-settings': JSON.stringify(Object.assign({}, nowhere, changes)) } });
+      phone.advance(5);
+      return phone.last('PHONE_BAT') !== undefined;
+    };
+    assert.strictEqual(isSent({}), false);
+    [{ TLA: '2' }, { STATUS_X: '0' }, { CR23: '3' }, { MAP_ITEM8: '4' }, { DATE_L: '103' }, { DATE_R: '104' }].forEach((changes) => {
+      assert.ok(isSent(changes), JSON.stringify(changes));
+    });
+  },
   'live settings: only what changed is sent, and a watch out of reach gets it later': function () {
     const phone = startPhone({ position: null, store: { 'clay-settings': JSON.stringify({ PRESET_ACTIVE: '1', ROW1: '1', ROW2: '2' }) } });
     const change = (values) => phone.askPage({ type: 'settings', response: pageAnswer(values) });
