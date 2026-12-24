@@ -139,6 +139,8 @@ var tests = {
       assert.strictEqual(back.presets[3].ROW1, '2');
       assert.strictEqual(back.presets[2], undefined);
     });
+    setup.plugins = { 200: 'Home: Temperature' };   // plugin readings are named, because ids differ between phones
+    assert.strictEqual(codec.decode(codec.encode(setup)).plugins[200], 'Home: Temperature');
     for (i = 0; i < code.length; i++) assert.strictEqual(codec.decode(code.slice(0, i)), null);   // cut off anywhere
     assert.strictEqual(codec.decode(code.replace(/.{5}$/, function (end) { return (end.charAt(0) === 'A' ? 'B' : 'A') + end.slice(1); })), null);
     // A code from the first version must always come back the same.

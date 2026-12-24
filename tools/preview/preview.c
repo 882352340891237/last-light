@@ -70,7 +70,7 @@ static const struct { const char *n; uint32_t *k; } KEYS[] = {
 #define K(n) {#n, &MESSAGE_KEY_##n},
 #include "keys.h"
 };
-static union { Tuple t; uint8_t b[64]; } s_tuple[sizeof KEYS / sizeof *KEYS + 2];
+static union { Tuple t; uint8_t b[256]; } s_tuple[sizeof KEYS / sizeof *KEYS + 2];
 static bool s_got[sizeof KEYS / sizeof *KEYS + 2];
 Tuple *dict_find(const DictionaryIterator *it, const uint32_t key) { return s_got[key] ? &s_tuple[key].t : NULL; }
 
@@ -118,7 +118,7 @@ static void settings_in(void) {
     if (*e == 'b' || *e == 'c') {   // b: bytes, c: the letters of a text
       int n = 0;
       char *q = e;
-      while ((*q == 'b' || *q == 'c' || *q == ',') && n < 40) t->value->data[n++] = strtol(q + 1, &q, 10);
+      while ((*q == 'b' || *q == 'c' || *q == ',') && n < 240) t->value->data[n++] = strtol(q + 1, &q, 10);
       t->value->data[n] = 0;
       t->type = *e == 'c' ? TUPLE_CSTRING : TUPLE_BYTE_ARRAY; t->length = n;
     } else { t->type = TUPLE_INT; t->length = 4; t->value->int32 = atoi(e); }

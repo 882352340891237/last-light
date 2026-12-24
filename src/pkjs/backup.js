@@ -69,9 +69,11 @@ function makeCodec(table) {
 
   return {
     // setup: { active: 1-4, shared: {...}, presets: { 1: {...}, 2: {...} } }; a preset never used is left out.
+    // setup.plugins: { id: name } of the plugin readings in use, whose ids differ from phone to phone.
     encode: function (setup) {
       var first = setup.presets[1], data = { a: +setup.active, s: difference(setup.shared, original), p: [difference(first, original)] }, n;
       for (n = 2; n <= 4; n++) data.p.push(setup.presets[n] ? difference(setup.presets[n], first) : 0);
+      if (setup.plugins && Object.keys(setup.plugins).length) data.g = setup.plugins;
       var body = btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
       return 'LL1-' + body + check(body);
     },
@@ -85,7 +87,7 @@ function makeCodec(table) {
         if (!data || !data.p || !data.p[0]) return;
         presets[1] = addDifference(original, data.p[0]);
         for (n = 2; n <= 4; n++) if (data.p[n - 1]) presets[n] = addDifference(presets[1], data.p[n - 1]);
-        found = { active: data.a >= 1 && data.a <= 4 ? data.a : 1, shared: addDifference(original, data.s), presets: presets };
+        found = { active: data.a >= 1 && data.a <= 4 ? data.a : 1, shared: addDifference(original, data.s), presets: presets, plugins: data.g || {} };
       });
       return found;
     }

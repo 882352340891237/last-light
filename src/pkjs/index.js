@@ -1066,7 +1066,7 @@ try {
     if (msg.type === 'open') {
       openLivePage();
       if (livePage.failed) pushLive();   // the watch may be back
-      e.respond({ ok: true });
+      e.respond({ ok: true, plugins: plugins.forPage() });   // with readings that came in since the page opened
       return;
     }
     if (msg.type !== 'settings') { e.respond({ error: 'unknown message' }); return; }
