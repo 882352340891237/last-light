@@ -105,6 +105,10 @@ function save(response) {
 }
 
 function closed(event) {
+  if (session && !(event && event.response)) {   // after live changes, which may not have reached the watch yet
+    endSession();
+    return;
+  }
   if (session) clearInterval(session.timer);
   session = null;
   schedule.setPaused(false);
