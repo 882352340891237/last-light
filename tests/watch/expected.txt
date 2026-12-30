@@ -3630,7 +3630,7 @@ shot own-screen 215828f8d830
 light off
 light on
 light off
-shot settings-open 22c640dd9c27
+shot settings-open 135008331ae9
 closed
 saved 1: 140 bytes, 10bf9d3a
 saved 2: 160 bytes, d4b0cb1d
@@ -4170,6 +4170,52 @@ compass on
 shot oldest_settings-face b4ec81a76412
 compass off
 saved 1: 140 bytes, 93919d22
+saved 2: 160 bytes, d4b0cb1d
+saved 3: 12 bytes, 06da841b
+saved 4: 4 bytes, fb69b604
+saved 5: 172 bytes, e516082a
+saved 7: 56 bytes, 81b635a5
+saved 8: 4 bytes, 5730e33f
+saved 9: 28 bytes, c98b7086
+saved 11: 108 bytes, 483b05c4
+saved 12: 252 bytes, fea8d06d
+saved 13: 228 bytes, 18d30e72
+saved 19: 4 bytes, ab3d76f3
+saved 20: 168 bytes, 5f6edc86
+saved 30: 144 bytes, b929e2d4
+
+== face closing_time
+light on
+light off
+shot view-time-over 505bf961e6b2
+shot nearly 505bf961e6b2
+light on
+shot opened-again b5d3b89a7da0
+light off
+saved 1: 140 bytes, 5da85ff9
+saved 2: 160 bytes, d4b0cb1d
+saved 3: 12 bytes, 06da841b
+saved 4: 4 bytes, fb69b604
+saved 5: 172 bytes, e516082a
+saved 7: 56 bytes, 81b635a5
+saved 8: 4 bytes, 5730e33f
+saved 9: 28 bytes, c98b7086
+saved 11: 108 bytes, 483b05c4
+saved 12: 252 bytes, fea8d06d
+saved 13: 228 bytes, 18d30e72
+saved 19: 4 bytes, ab3d76f3
+saved 20: 168 bytes, 5f6edc86
+saved 30: 144 bytes, b929e2d4
+
+== app closing_time
+compass on
+compass off
+light on
+shot view-time-over 215828f8d830
+shot nearly 215828f8d830
+closed
+light off
+saved 1: 140 bytes, fc6aaf94
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604

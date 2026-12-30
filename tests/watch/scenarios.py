@@ -412,6 +412,12 @@ def timer_after_restart(is_app):
     return start() + [message(FLICK1=TIMER, APP_QUIT=30), 'flick', 'tap 50 200', 'advance 40']
 
 
+def closing_time(is_app):
+    """The face closes a view after VIEW_SECS. In the app APP_QUIT decides, and a view stays until the app closes."""
+    script = start() + everything() + [message(VIEW_SECS=5, APP_QUIT=20, FLICK1=SUN), 'flick', 'advance 6', 'shot view-time-over', 'advance 13', 'shot nearly']
+    return script + (['advance 2'] if is_app else ['flick', 'shot opened-again'])
+
+
 def app_grid(is_app):
     script = start() + everything() + [message(FLICK1=APPS, APP_QUIT=20), 'flick', 'shot grid']
     for x, y in ((30, 30), (100, 30), (170, 100), (100, 190)):
@@ -462,7 +468,7 @@ def reopened_after_timer(is_app):
 
 
 SCENARIOS = [empty_start, all_views, views_around_the_world, rows, items, map_items, map_settings_one_by_one, places_past_the_map, map_looks, colours, wide_values, health_states, old_data, weather_kinds, battery,
-             world_time, touch_and_views, taps_on_rows, compass, sky_map, chimes, clocks, timer_wakeup, app_grid, odd_messages]
+             world_time, touch_and_views, taps_on_rows, compass, sky_map, chimes, clocks, timer_wakeup, closing_time, app_grid, odd_messages]
 # pairs that share the watch's storage: the first leaves something behind for the second
 RESTARTS = [(saved_state, reopened), (saved_state, older_settings), (saved_state, oldest_settings), (timer_after_restart, reopened),
             (timer_after_restart, reopened_timer_running), (timer_after_restart, reopened_after_timer)]

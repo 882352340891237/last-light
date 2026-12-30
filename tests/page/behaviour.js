@@ -168,6 +168,19 @@ module.exports = {
     await test.settle(500);
     assert.strictEqual(test.settings().NIGHT, '2');
   } },
+  'the app has one closing time, and a second one for views only when it stays open': { open: { app: true }, async run(test) {
+    const isShown = (label) => test.page.evaluate((text) => [...document.querySelectorAll('.component')].some((box) => {
+      return !box.closest('.ll-hide') && !box.classList.contains('ll-hide') && box.textContent.includes(text);
+    }), label);
+    assert.deepStrictEqual([await isShown('Close the app after'), await isShown('Views stay open for')], [true, false]);
+    await test.page.evaluate((text) => {
+      const box = [...document.querySelectorAll('.component-select')].find((each) => each.textContent.includes(text)), select = box.querySelector('select');
+      select.value = '0';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    }, 'Close the app after');
+    await test.settle();
+    assert.ok(await isShown('Views stay open for'));
+  } },
   'dragging the parts of the face': { open: {}, async run(test) {
     const handle = '.card .handle', start = 'Map, Sun, Time and date, Tides, Weather, Health';
     assert.strictEqual(await cards(test), start);

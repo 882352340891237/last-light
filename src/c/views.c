@@ -49,7 +49,13 @@ static int place_in_rotation(void) {  // -1 on the face
 static AppTimer *s_light_timer;
 static time_t s_used_at;
 
-static uint32_t view_ms(void) { return (g_settings.view_secs ? g_settings.view_secs : 60) * 1000; }
+// When the app closes by itself, that also ends the view, so there's one time to set and not two.
+static bool closes_with_app(void) { return LL_APP && g_settings.app_close_secs; }
+
+static uint32_t view_ms(void) {
+  if (closes_with_app()) return g_settings.app_close_secs * 1000;
+  return (g_settings.view_secs ? g_settings.view_secs : 60) * 1000;
+}
 
 static void stop_light(void *context) {
   s_light_timer = NULL;
@@ -115,7 +121,10 @@ void close_everything(void) {
 bool anything_is_open(void) { return g_view != VIEW_NONE || g_compass_on || g_weeks_shown; }
 
 void keep_view_open(void) {
-  timer_restart(&s_view_timer, view_ms(), on_view_timer);
+  if (closes_with_app())
+    timer_stop(&s_view_timer);
+  else
+    timer_restart(&s_view_timer, view_ms(), on_view_timer);
   screen_redraw();
 }
 

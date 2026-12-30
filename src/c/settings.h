@@ -157,7 +157,7 @@ typedef struct {
   uint8_t rows[4];  // rows[0] is the row above the time
   uint8_t gestures[GESTURE_COUNT];
   uint8_t tap_rows;  // tapping a row opens its screen
-  uint8_t view_secs;  // how long a screen stays open
+  uint8_t view_secs;  // how long a screen stays open. In the app only when app_close_secs is 0
   uint8_t world_rows[3];
   uint8_t big_map;
   uint8_t cloud_style;  // 0 dithered, 1 light veil, 2 checkered, 3 soft

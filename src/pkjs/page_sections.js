@@ -107,6 +107,7 @@ module.exports = function (page) {
     LOC_LAT: hasTypedPlace, LOC_LON: hasTypedPlace,
     SAVE_WORK: hasSchedule, SAVE_HOME: hasSchedule,
     APP_START: onlyInApp, APP_QUIT: onlyInApp,
+    VIEW_SECS: function () { return !isApp || !page.number('APP_QUIT'); },   // otherwise they close with the app
     HOUR_BUZZ: onlyOnFace, MOVE_BUZZ: onlyOnFace, CHIME_TUNE: onlyOnFace,
     CHIME_VOL: function () { return !isApp && page.number('CHIME_TUNE'); }
   };
