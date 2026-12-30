@@ -4,6 +4,10 @@ Why Last Light is the way it is, where the code alone doesn't tell. If you undo 
 
 ## The watch
 
+**The flat map leaves out the poles.** It goes from 80° north to 60° south, so the places where people live are bigger.
+
+**One closing time to set.** The face closes a view after a while, and the app closes itself, which ends the view too. The app only offers the time for views when it's set to never close.
+
 **Our own drawing, not Pebble's.** Pebble draws custom fonts without grey edges and only at whole pixels. `gfx.c` writes to the frame buffer itself, from glyphs with four shades, placed to a quarter pixel.
 
 **Icons and letters stay in flash.** They're read as they're drawn. When the 14 KB font file was kept in memory, the app version could run out after an update and all the text vanished.
@@ -32,6 +36,10 @@ Why Last Light is the way it is, where the code alone doesn't tell. If you undo 
 
 **One message at a time.** Pebble refuses a message while another is on its way.
 
+**The weather comes from the Pebble app first**, so people choose their own weather source there. Open-Meteo only fills in what that doesn't have.
+
+**The holiday list leaves out the Falkland Islands.** They weren't in the list of places this was built from, and catching every exception isn't worth the work. The pictures use them only as a sample place.
+
 ## The settings page
 
 **Clay stays underneath.** It stores the settings and knows how to get them to and from the phone. `page.js` moves its controls around and adds its own, but never saves anything itself. If it fails, a plain page with all the settings is left.
@@ -56,6 +64,5 @@ Why Last Light is the way it is, where the code alone doesn't tell. If you undo 
 
 They work, and changing one needs no more than a good reason:
 
-- The weather comes from the Pebble app's own weather plugin, and only what it lacks from Open-Meteo.
-- The flat map goes from 80° north to 60° south, and is cut at the Bering Strait.
-- A view closes after 60 seconds on the face, and the app goes back to the face after 30.
+- The flat map is cut at the Bering Strait.
+- By default a view closes after 60 seconds on the face, and the app closes after 30.

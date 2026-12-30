@@ -4,9 +4,9 @@ Read this before you change anything. [docs/code-map.md](docs/code-map.md) says 
 
 ## Where it stands
 
-- Last Light is a watchface for the **Pebble Time 2** (platform `emery`: 200×228 pixels, 64 colours, touch), and an app from the same source. Both are in the Pebble store, at version 0.8.19.
-- After 0.8.19 the code was reorganised, with the same features and a few fixes. That's on `main` but in no release yet: see "Not released yet" in [CHANGELOG.md](CHANGELOG.md).
-- Next: try that version on a real watch, then release it. The tests can't check the compass, touch, buzzes, sound, light, or the settings page inside the real Pebble app.
+- Last Light is a watchface for the **Pebble Time 2** (platform `emery`: 200×228 pixels, 64 colours, touch), and an app from the same source. Both are in the Pebble store.
+- `package.json` has the version on `main`, and `download/` holds the version in the store. When `package.json` is ahead, that version is still to be tried on a real watch and released. [CHANGELOG.md](CHANGELOG.md) says what's in each.
+- 0.8.20 is the first version since the code was reorganised. The tests can't check the compass, touch, buzzes, sound, light, or the settings page inside the real Pebble app.
 - Waiting for others: touch for watchfaces in PebbleOS. The face's taps and swipes are ready for it.
 
 ## Build and test
@@ -34,6 +34,7 @@ Look at a changed picture before you accept it. A bug fix needs a test that fail
 
 ## Rules
 
+- **Keep it tidy as you go.** The author doesn't want a pile of quick fixes and then a big clean-up. With each change: put it in the file whose job it is, take out what it replaces, add its test, and update these documents.
 - **Never break an update.** People have settings and data saved by every version since 0.5.1. Don't rename a message key, a resource, a `localStorage` name or an option's value, don't reorder `messageKeys`, don't give a storage number another use, and don't change the table in `backup.js`. New ones go at the end.
 - **Keep the UUIDs** in `package.json` and `app/app.json`. With another one, the store and the watches see another program.
 - **Privacy.** Only the rounded place goes into a web request, and a request with several points starts from the middle of the cell. No analytics. Every website is in the README's table and in `usesPermissions`.
