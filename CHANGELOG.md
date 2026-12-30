@@ -4,7 +4,11 @@ Each stage below is a commit in this repository's history. Two earlier snapshots
 
 Versions 0.5.1, 0.5.4, 0.8.9, 0.8.10, 0.8.14, 0.8.15, 0.8.18 and 0.8.19 went to the Pebble store. The ones between them were test builds.
 
-## Not released yet
+## v0.8.20 (30 December 2026)
+
+Mostly fixes, two of them for privacy, and the code is tidied up.
+
+- App: one closing time. A view now stays open until the app closes. The time for views only shows when the app is set to never close.
 
 Fixes:
 
