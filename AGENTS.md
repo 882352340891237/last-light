@@ -6,7 +6,7 @@ Read this before you change anything. [docs/code-map.md](docs/code-map.md) says 
 
 - Last Light is a watchface for the **Pebble Time 2** (platform `emery`: 200×228 pixels, 64 colours, touch), and an app from the same source. Both are in the Pebble store.
 - `package.json` has the version on `main`, and `download/` holds the version in the store. When `package.json` is ahead, that version is still to be tried on a real watch and released. [CHANGELOG.md](CHANGELOG.md) says what's in each.
-- 0.8.20 is the first version since the code was reorganised. The tests can't check the compass, touch, buzzes, sound, light, or the settings page inside the real Pebble app.
+- 0.8.20 was the first version since the code was reorganised. The tests can't check the compass, touch, buzzes, sound, light, or the settings page inside the real Pebble app.
 - Waiting for others: touch for watchfaces in PebbleOS. The face's taps and swipes are ready for it.
 
 ## Build and test
