@@ -4,8 +4,8 @@
     python3 tools/gen_assets.py            fonts.bin, icons.bin, colours.bin and src/c/gen_layout.h
     python3 tools/gen_assets.py FOLDER     also map_eq.bin, map_rb.bin (flat, Robinson), cities_eq.bin and cities_rb.bin
 
-Needs numpy and Pillow (pip install numpy pillow). Run gen_seasons.py after making the maps, and gen_icons3d.py after
-changing an icon in resources/icons. The inputs in FOLDER aren't in the repository, because they're large:
+Needs numpy and Pillow (pip install numpy pillow). Run gen_seasons.py and then gen_antarctica.py after making the maps, and
+gen_icons3d.py after changing an icon in resources/icons. The inputs in FOLDER aren't in the repository, because they're large:
 
     land.json           Natural Earth land, 1:50 million, as GeoJSON (public domain)
     deserts.json        Natural Earth geography regions, ne_10m_geography_regions_polys, as GeoJSON
@@ -25,12 +25,13 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 import flat_icons
+import map_data
 import map_grid
 from map_grid import MAP_HEIGHT, MAP_WIDTH, Grid
 from pebble_colours import BLACK, DISPLAYED, OPAQUE, ROOT, nearest
 
 RESOURCES = os.path.join(ROOT, 'resources')
-OUTPUT = os.path.join(RESOURCES, 'data')
+OUTPUT = map_data.FOLDER
 HEADER = os.path.join(ROOT, 'src', 'c', 'gen_layout.h')
 
 # Where the parts of the face are. The C code gets these through gen_layout.h.
@@ -266,9 +267,9 @@ def make_colours(night):   # in the order of the MAP_STYLE setting
 # ---- The maps
 
 HIGH, VERY_HIGH, HILLS_FROM = 1200, 2500, 500   # metres
-IS_LAND, HEIGHT_SHIFT, HAS_SLOPE, IS_INSIDE, KIND_SHIFT = 1, 1, 8, 16, 5   # a pixel's flags: map_file.h
+IS_LAND, HEIGHT_SHIFT, HAS_SLOPE, IS_INSIDE, KIND_SHIFT = 1, 1, map_data.HAS_SLOPE, 16, 5   # a pixel's flags: map_file.h
 SEA_DEEP, SEA_SHELF = 0, 1
-LAND_GRASS, LAND_FOREST, LAND_ARID, LAND_TUNDRA, LAND_LAKE = range(5)
+LAND_GRASS, LAND_FOREST, LAND_ARID, LAND_TUNDRA, LAND_LAKE, LAND_ICE = range(6)
 
 
 def read_features(folder, name):
@@ -298,7 +299,7 @@ def draw_land(rings, grid):
         draw.polygon(list(zip((longitude + 180) / 360 * picture.width, (north - latitude) / (north - south) * picture.height)), fill=255)
     if grid.projection == 'flat':
         return np.roll(np.array(picture.resize((MAP_WIDTH, MAP_HEIGHT), Image.BOX)) >= SHARE, -map_grid.CUT_COLUMNS, axis=1)
-    fine = Grid('robinson', 4)
+    fine = Grid(grid.projection, 4)
     is_land = np.array(picture)[fine.raster_cells(picture.height, picture.width)] > 127
     return fine.mean(is_land & fine.is_inside) >= SHARE / 255
 
@@ -346,9 +347,14 @@ def ground_kinds(folder, is_land, grid, average):
     return np.where(is_land, kinds, np.where(is_shallow, SEA_SHELF, SEA_DEEP)).astype(np.uint8)
 
 
+def pixel_flags(heights, is_land, grid):
+    band = np.where(heights > VERY_HIGH, 2, np.where(heights > HIGH, 1, 0)) * is_land
+    flags = is_land * IS_LAND | band << HEIGHT_SHIFT | (is_land & (heights > HILLS_FROM)) * HAS_SLOPE | grid.is_inside * IS_INSIDE
+    return flags.astype(np.uint8)
+
+
 def make_map(folder, projection, rings):
-    """u16 width, u16 height, u16 number of pixels with snow; for each pixel its flags, then its slope to the east, then to
-    the north; and for each pixel with snow u16 pixel, and how many of its 16 points have snow in each month."""
+    """The map without seasons, which gen_seasons.py adds."""
     grid, fine = Grid(projection), Grid(projection, 4)
     cells = fine.era5_cells()
 
@@ -356,21 +362,9 @@ def make_map(folder, projection, rings):
         return fine.mean(field[cells])
     is_land = draw_land(rings, grid) & grid.is_inside
     heights = average(np.load(os.path.join(folder, 'elevation.npy')).astype(np.float32))
-    band = np.where(heights > VERY_HIGH, 2, np.where(heights > HIGH, 1, 0)) * is_land
-    has_slope = is_land & (heights > HILLS_FROM)
-    flags = is_land * IS_LAND | band << HEIGHT_SHIFT | has_slope * HAS_SLOPE | grid.is_inside * IS_INSIDE
-    flags = flags.astype(np.uint8) | ground_kinds(folder, is_land, grid, average) << KIND_SHIFT
+    flags = pixel_flags(heights, is_land, grid) | ground_kinds(folder, is_land, grid, average) << KIND_SHIFT
     snow = np.stack([fine.count((month[cells] >= 0.5) & fine.is_inside) * is_land for month in np.load(os.path.join(folder, 'snow.npy'))])
-    snow = snow.reshape(12, -1).astype(np.uint8)
-    snowy = np.nonzero(snow.any(0))[0]
-
-    file = bytearray(struct.pack('<HHH', MAP_WIDTH, MAP_HEIGHT, len(snowy)))
-    file += flags.astype(np.uint8).tobytes()
-    for slope in slopes(heights, grid):
-        file += (slope * has_slope).astype(np.int8).tobytes()
-    for pixel in snowy:
-        file += struct.pack('<H', int(pixel)) + snow[:, pixel].tobytes()
-    return bytes(file)
+    return map_data.MapData(flags, *slopes(heights, grid), snow, np.zeros_like(snow, bool))
 
 
 def make_cities(folder, projection):
@@ -410,6 +404,7 @@ def write_header(icon_names, font_tops, colour_bytes):
     define('MAP_Y', LAYOUT['MAP_Y'])
     define('MAP_W', MAP_WIDTH)
     define('MAP_H', MAP_HEIGHT)
+    define('MAP_SOUTH_H', map_grid.SOUTH_HEIGHT, 'the rows below those, on the huge flat map')
     define('MAP_LATN', map_grid.FLAT_NORTH)
     define('MAP_LATS', map_grid.FLAT_SOUTH)
     define('ROB_LATN', map_grid.ROBINSON_NORTH)
@@ -445,7 +440,7 @@ def main():
     folder = sys.argv[1]
     rings = [ring for feature in read_features(folder, 'land.json') for ring in outlines(feature)]
     for projection, suffix in (('flat', 'eq'), ('robinson', 'rb')):
-        write('map_%s.bin' % suffix, make_map(folder, projection, rings))
+        map_data.write('map_%s.bin' % suffix, make_map(folder, projection, rings))
         write('cities_%s.bin' % suffix, make_cities(folder, projection))
 
 

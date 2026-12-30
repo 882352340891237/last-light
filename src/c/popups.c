@@ -35,6 +35,9 @@ static const Space BIG_ROBINSON[] = {{0, 70, 66}, {77, 70, 123}, {0, 53, 56},   
 static const Space TRUE_SHAPE[] = {{TOP_LEFT_WIDTH, 70, 85 - TOP_LEFT_WIDTH}, {86, 70, 114},
                                    {TOP_LEFT_WIDTH, 53, 80 - TOP_LEFT_WIDTH}, {TOP_LEFT_WIDTH, 36, 71 - TOP_LEFT_WIDTH},
                                    {180, 36, 20}, {172, 19, 28}, {176, 2, 24}};
+// The one at the bottom is over Antarctica, and the ones above it are the big map's that touch a side.
+static const Space HUGE_FLAT[] = {{0, 87, 200}, {0, 70, 53}, {0, 53, 51},  {0, 36, 37},
+                                  {168, 36, 32}, {0, 19, 25}, {176, 19, 24}};
 static const Space HUGE_ROBINSON[] = {{0, 87, 200},  {0, 70, 56}, {0, 53, 49},   {176, 53, 24}, {0, 36, 37},
                                       {164, 36, 36}, {0, 19, 31}, {167, 19, 33}, {0, 2, 25},    {172, 2, 28}};
 
@@ -80,7 +83,7 @@ static const Space *spaces_on_map(int *count) {
   case BIG_MAP_OFF: return is_robinson ? USE(SMALL_ROBINSON) : USE(SMALL_FLAT);
   case BIG_MAP_BIG: return is_robinson ? USE(BIG_ROBINSON) : USE(BIG_FLAT);
   case BIG_MAP_TRUE_SHAPE: return USE(TRUE_SHAPE);
-  default: return USE(HUGE_ROBINSON);
+  default: return is_robinson ? USE(HUGE_ROBINSON) : USE(HUGE_FLAT);
   }
 }
 #undef USE

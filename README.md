@@ -63,8 +63,8 @@ Four colour styles, four sizes, flat or Robinson. It shows twilight, the seasons
 
 | <img src="docs/screenshots/face.png" width="150"><br>Atlas, Robinson | <img src="docs/screenshots/map-colour.png" width="150"><br>Colour | <img src="docs/screenshots/map-height.png" width="150"><br>Height colours | <img src="docs/screenshots/map-no-colour.png" width="150"><br>No colour |
 |---|---|---|---|
-| <img src="docs/features/map-flat.png" width="150"><br>Flat map | <img src="docs/features/map-big.png" width="150"><br>Big map | <img src="docs/features/map-huge.png" width="150"><br>Huge map | <img src="docs/features/map-bigright.png" width="150"><br>Big map on the right |
-| <img src="docs/features/popups.png" width="150"><br>Pop-ups over the map | | | |
+| <img src="docs/features/map-flat.png" width="150"><br>Flat map | <img src="docs/features/map-big.png" width="150"><br>Big map | <img src="docs/features/map-huge.png" width="150"><br>Huge map, Robinson | <img src="docs/features/map-bigright.png" width="150"><br>Big map on the right |
+| <img src="docs/features/popups.png" width="150"><br>Pop-ups over the map | <img src="docs/features/map-huge-flat.png" width="150"><br>Huge map, flat | | |
 
 ### The time box
 

@@ -1,8 +1,8 @@
 #pragma once
 #include <pebble.h>
 
-// Where a place is on the small map, and which place a pixel is. The flat map covers MAP_LATN to MAP_LATS, and the
-// Robinson map the whole world. Both start at the same longitude at the left edge, in the Pacific.
+// Where a place is on the small map, and which place a pixel is. The flat map covers MAP_LATN to MAP_LATS in
+// MAP_H rows, and goes on to about 86 south when it has Antarctica. The Robinson map covers the whole world. Both start at the same longitude at the left edge, in the Pacific.
 
 #define NOT_ON_MAP (-1000)
 

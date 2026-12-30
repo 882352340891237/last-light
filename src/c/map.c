@@ -13,6 +13,13 @@ static MapOptions s_options;
 
 static bool is_robinson(void) { return s_options.projection == MAP_ROBINSON; }
 
+// Where a place is on the part of the map that's in use.
+static GPoint find_place(double latitude, double longitude) {
+  GPoint place = place_on_map(is_robinson(), latitude, longitude);
+  if (place.y >= map_rows()) place.y = NOT_ON_MAP;
+  return place;
+}
+
 void map_set_options(const MapOptions *options) {
   s_options = *options;
   map_shading_set_options(options);
@@ -40,15 +47,16 @@ int map_equator_width(int *first_column) {
 
 static GRect s_frame;
 static int s_first_column, s_columns;
+static int s_usual_height;  // of MAP_H rows on the screen
 
 static int to_map_x(int x) { return s_first_column + (x - s_frame.origin.x) * s_columns / s_frame.size.w; }
-static int to_map_y(int y) { return (y - s_frame.origin.y) * MAP_H / s_frame.size.h; }
+static int to_map_y(int y) { return (y - s_frame.origin.y) * MAP_H / s_usual_height; }
 
 // The middle of a small map's pixel.
 static int to_screen_x(int x) {
   return s_frame.origin.x + (2 * (x - s_first_column) + 1) * s_frame.size.w / (2 * s_columns);
 }
-static int to_screen_y(int y) { return s_frame.origin.y + (2 * y + 1) * s_frame.size.h / (2 * MAP_H); }
+static int to_screen_y(int y) { return s_frame.origin.y + (2 * y + 1) * s_usual_height / (2 * MAP_H); }
 
 static void draw_ground(void) {
   int right = s_frame.origin.x + s_frame.size.w, bottom = s_frame.origin.y + s_frame.size.h;
@@ -63,9 +71,9 @@ static void draw_ground(void) {
 int g_sun_x = SUN_NOT_SHOWN, g_sun_y;
 
 static void draw_sun(const AstroState *astro) {
-  GPoint place = place_on_map(is_robinson(), astro->sun_latitude, astro->sun_longitude);
+  GPoint place = find_place(astro->sun_latitude, astro->sun_longitude);
   g_sun_x = s_frame.origin.x + (place.x - s_first_column) * s_frame.size.w / s_columns;
-  g_sun_y = s_frame.origin.y + place.y * s_frame.size.h / MAP_H;
+  g_sun_y = s_frame.origin.y + place.y * s_usual_height / MAP_H;
   int left = g_sun_x - gfx_icon_w(IC_SUNMARK) / 2, top = g_sun_y - gfx_icon_w(IC_SUNMARK) / 2;
   gfx_icon(IC_SUNMARK, left, top);
   if (is_robinson()) return;
@@ -78,8 +86,8 @@ static void draw_moon(const AstroState *astro) {
   enum { REACH = 4, POINTS = 4, FEWEST_POINTS = 6 };
   const double RADIUS = 3;
   static const uint8_t GREYS[] = {DARK_GREY, LIGHT_GREY, WHITE};
-  GPoint sun = place_on_map(is_robinson(), astro->sun_latitude, astro->sun_longitude);
-  GPoint moon = place_on_map(is_robinson(), astro->moon_latitude, astro->moon_longitude);
+  GPoint sun = find_place(astro->sun_latitude, astro->sun_longitude);
+  GPoint moon = find_place(astro->moon_latitude, astro->moon_longitude);
   double to_sun_x = sun.x - moon.x, to_sun_y = sun.y - moon.y;
   double distance = square_root(to_sun_x * to_sun_x + to_sun_y * to_sun_y);
   to_sun_x = distance ? to_sun_x / distance : 1;
@@ -108,8 +116,8 @@ static void draw_moon(const AstroState *astro) {
 
 static void draw_dots(const MapDot *dots, int count) {
   for (int i = 0; i < count; i++) {
-    GPoint place = place_on_map(is_robinson(), dots[i].latitude_e2 / 100.0, dots[i].longitude_e2 / 100.0);
-    if (place.y < 0 || place.y >= MAP_H || place.x < 0 || place.x >= MAP_W) continue;
+    GPoint place = find_place(dots[i].latitude_e2 / 100.0, dots[i].longitude_e2 / 100.0);
+    if (place.y < 0 || place.x < 0 || place.x >= MAP_W) continue;
     int x = to_screen_x(place.x), y = to_screen_y(place.y);
     gfx_hline(x - 1, x + 1, y, GColorRedARGB8);
     gfx_vline(x, y - 1, y + 1, GColorRedARGB8);
@@ -133,7 +141,7 @@ static void draw_cross_pixel(int x, int y, int map_x, int map_y) {
 }
 
 static void draw_cross(double latitude, double longitude) {
-  GPoint place = place_on_map(is_robinson(), latitude, longitude);
+  GPoint place = find_place(latitude, longitude);
   int centre_x = to_screen_x(place.x), centre_y = to_screen_y(place.y);
   int right = s_frame.origin.x + s_frame.size.w, bottom = s_frame.origin.y + s_frame.size.h;
   bool bends = is_robinson() && s_options.cross == CROSS_ON;
@@ -183,11 +191,16 @@ void map_draw(const MapPicture *picture) {
   s_frame = picture->frame;
   s_first_column = picture->first_column;
   s_columns = picture->columns ? picture->columns : MAP_W;
+  s_usual_height = picture->usual_height ? picture->usual_height : s_frame.size.h;
   gfx_clip(s_frame.origin.x, s_frame.origin.y, s_frame.origin.x + s_frame.size.w - 1, s_frame.origin.y + s_frame.size.h - 1);
   draw_ground();
   // On the small map the lights, sun and moon may cover the cross; the scaled ones have room for it on top.
   if (picture->has_cross && !is_scaled()) draw_cross(picture->latitude, picture->longitude);
-  if (s_options.style == MAP_STYLE_ATLAS) city_lights_draw(s_frame, s_first_column, s_columns);
+  if (s_options.style == MAP_STYLE_ATLAS) {
+    GRect usual_part = s_frame;
+    usual_part.size.h = s_usual_height;
+    city_lights_draw(usual_part, s_first_column, s_columns);
+  }
   draw_sun(picture->astro);
   draw_moon(picture->astro);
   draw_dots(picture->dots, picture->dot_count);

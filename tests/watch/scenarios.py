@@ -214,6 +214,21 @@ def places_past_the_map(is_app):
     return script
 
 
+def flat_map_with_antarctica(is_app):
+    """The huge flat map goes on past 60 south: its ice, sea ice by month, and places down there."""
+    script = start() + everything() + [message(MAP_PROJ=0, BIG_MAP=2, MAP_ITEMS='hex:' + '00' * 8)]
+    for style in range(4):
+        script += [message(MAP_STYLE=style, CLOUDS=style % 2, MAP_BORDER=style % 3), 'shot style%d' % style]
+    for change in ({'MAP_STYLE': 2, 'CLOUDS': 0, 'SNOW': 0}, {'SEASONS': 0}, {'SNOW': 1}, {'SEASONS': 1}):
+        script += [message(**change), 'shot ' + '-'.join('%s%d' % pair for pair in change.items()).lower()]
+    script += show(WORLD, 'world')  # without Antarctica, and back
+    for month in range(0, 12, 2):
+        script += ['time %d' % (NOW + month * 30 * DAY), 'advance 60', 'shot month%d' % month]
+    for latitude in (-59, -61, -78, -86, -88, 82):
+        script += [place(latitude, 40), 'shot latitude%d' % latitude]
+    return script
+
+
 def map_looks(is_app):
     script = start() + everything()
     for style in range(4):
@@ -467,7 +482,7 @@ def reopened_after_timer(is_app):
     return launch('time %d' % (NOW + 900)) + ['press back', 'flick', 'shot done']
 
 
-SCENARIOS = [empty_start, all_views, views_around_the_world, rows, items, map_items, map_settings_one_by_one, places_past_the_map, map_looks, colours, wide_values, health_states, old_data, weather_kinds, battery,
+SCENARIOS = [empty_start, all_views, views_around_the_world, rows, items, map_items, map_settings_one_by_one, places_past_the_map, flat_map_with_antarctica, map_looks, colours, wide_values, health_states, old_data, weather_kinds, battery,
              world_time, touch_and_views, taps_on_rows, compass, sky_map, chimes, clocks, timer_wakeup, closing_time, app_grid, odd_messages]
 # pairs that share the watch's storage: the first leaves something behind for the second
 RESTARTS = [(saved_state, reopened), (saved_state, older_settings), (saved_state, oldest_settings), (timer_after_restart, reopened),

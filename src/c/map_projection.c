@@ -2,7 +2,9 @@
 #include "map_projection.h"
 #include "astro.h"
 #include "gen_layout.h"
+#include "map_file.h"
 
+#define FLAT_SOUTH_END (MAP_LATN - (double)(MAP_LATN - MAP_LATS) * MOST_ROWS / MAP_H)  // with Antarctica
 #define ONE_Q16 65536
 #define HALF_TURN_E4 1800000
 #define LEFT_EDGE_E4 (MAP_CUT_E6 / 100)
@@ -42,7 +44,7 @@ int meridian_x(bool is_robinson, int y, double longitude) {
 }
 
 GPoint place_on_map(bool is_robinson, double latitude, double longitude) {
-  int north = is_robinson ? ROB_LATN : MAP_LATN, south = is_robinson ? ROB_LATS : MAP_LATS;
+  double north = is_robinson ? ROB_LATN : MAP_LATN, south = is_robinson ? ROB_LATS : FLAT_SOUTH_END;
   if (latitude > north || latitude < south) return GPoint(meridian_x(is_robinson, MAP_H / 2, longitude), NOT_ON_MAP);
   int y = 0;
   if (is_robinson) {

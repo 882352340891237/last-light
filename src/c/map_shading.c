@@ -9,13 +9,15 @@
 #include "settings.h"
 
 static MapOptions s_options;
-static uint8_t s_colours[MAP_PIXELS];
+static uint8_t s_colours[MOST_PIXELS];
 static uint8_t s_is_inside[BITMAP_BYTES];
 
 uint8_t map_pixel_colour(int x, int y) { return s_colours[y * MAP_W + x]; }
 
+int map_rows(void) { return s_options.has_antarctica ? MOST_ROWS : MAP_H; }
+
 bool is_on_map(int x, int y) {
-  return x >= 0 && y >= 0 && x < MAP_W && y < MAP_H && get_bit(s_is_inside, y * MAP_W + x);
+  return x >= 0 && y >= 0 && x < MAP_W && y < map_rows() && get_bit(s_is_inside, y * MAP_W + x);
 }
 
 static bool is_robinson(void) { return s_options.projection == MAP_ROBINSON; }
@@ -30,7 +32,7 @@ static uint8_t s_colour_table[COLOUR_TABLE];
 static int s_loaded_night = -1;
 
 void map_shading_set_options(const MapOptions *options) {
-  if (options->projection != s_options.projection) s_seasons_day = -1;
+  if (options->projection != s_options.projection || options->has_antarctica != s_options.has_antarctica) s_seasons_day = -1;
   s_options = *options;
   if (s_loaded_night == options->night) return;
   s_loaded_night = options->night;
@@ -128,7 +130,9 @@ static const uint8_t *style_colours(void) {
 
 static bool shows_snow(int pixel, uint8_t flags) {
   enum { TREES_SHOWING = 72 };  // of 256: in snowy forest some trees show through, as seen from space
-  if (!s_options.snow || !pixel_has_snow(pixel)) return false;
+  if (!s_options.snow) return false;
+  if (pixel_cover(flags) == COVER_ICE) return true;
+  if (!pixel_has_snow(pixel)) return false;
   return pixel_cover(flags) != COVER_FOREST || pixel_hash(pixel, SALT_TREES) >= TREES_SHOWING;
 }
 
@@ -137,6 +141,7 @@ static uint8_t ground_colour(int pixel, uint8_t flags, int light, int slope) {
   bool is_off_season = s_options.seasons && has_colours && pixel_is_off_season(pixel);
   bool is_snow = is_land ? shows_snow(pixel, flags) : is_off_season;  // sea ice starts from the colour of snow
   int height = is_land && s_options.relief ? pixel_height(flags) : 0, cover = pixel_cover(flags), surface;
+  if (cover == COVER_ICE) cover = COVER_TUNDRA;  // without snow, as on the Robinson map
   if (s_options.style == MAP_STYLE_ATLAS) {
     bool is_water = !is_land || cover == COVER_LAKE;
     if (is_snow)
@@ -228,26 +233,39 @@ static void update_seasons(ResHandle map_file, time_t now) {
   if (g_preview_day_of_year >= 0) day_of_year = g_preview_day_of_year;
 #endif
   if ((!s_options.snow && !s_options.seasons) || day_of_year == s_seasons_day) return;
-  map_seasons_update(map_file, day_of_year);
+  map_seasons_update(map_file, map_rows(), day_of_year);
   s_seasons_day = day_of_year;
+}
+
+// The slopes are in the order of the pixels, so this takes the row's from slopes_at, and moves it on to the next row's.
+static void read_row(ResHandle file, int y, size_t *slopes_at, uint8_t *flags, MapSlope *slopes) {
+  resource_load_byte_range(file, sizeof(MapFileHeader) + y * MAP_W, flags, MAP_W);
+  int count = 0;
+  for (int x = 0; x < MAP_W; x++) count += (flags[x] & MAP_PIXEL_HAS_SLOPE) != 0;
+  if (count) resource_load_byte_range(file, *slopes_at, (uint8_t *)slopes, count * sizeof *slopes);
+  *slopes_at += count * sizeof *slopes;
 }
 
 void map_shading_update(time_t now, const AstroState *astro) {
   ResHandle file = resource_get_handle(is_robinson() ? RESOURCE_ID_MAP_RB : RESOURCE_ID_MAP_EQ);
   update_seasons(file, now);
   uint8_t line_colour = s_options.style == MAP_STYLE_NO_COLOUR ? WHITE : PALE_YELLOW;
-  uint8_t flags[MAP_W], sides_above[MAP_W];
-  int8_t slopes_east[MAP_W], slopes_north[MAP_W];
+  uint8_t row_flags[MAP_W], sides_above[MAP_W];
+  MapSlope row_slopes[MAP_W];
+  MapFileHeader header;
+  resource_load_byte_range(file, 0, (uint8_t *)&header, sizeof header);
+  size_t slopes_at = map_slopes_at(&header);
   memset(sides_above, SIDE_NONE, sizeof sides_above);
-  for (int y = 0; y < MAP_H; y++) {
-    resource_load_byte_range(file, MAP_FLAGS_AT + y * MAP_W, flags, MAP_W);
-    resource_load_byte_range(file, MAP_SLOPES_EAST_AT + y * MAP_W, (uint8_t *)slopes_east, MAP_W);
-    resource_load_byte_range(file, MAP_SLOPES_NORTH_AT + y * MAP_W, (uint8_t *)slopes_north, MAP_W);
+  for (int y = 0; y < map_rows(); y++) {
+    read_row(file, y, &slopes_at, row_flags, row_slopes);
+    const MapSlope *next_slope = row_slopes;
     RowSun sun = sun_from_row(astro, y);
     uint8_t side_left = SIDE_NONE;
     for (int x = 0; x < MAP_W; x++) {
       int pixel = y * MAP_W + x;
-      bool is_inside = flags[x] & MAP_PIXEL_INSIDE;
+      uint8_t flags = row_flags[x];
+      const MapSlope *ground = flags & MAP_PIXEL_HAS_SLOPE ? next_slope++ : NULL;
+      bool is_inside = flags & MAP_PIXEL_INSIDE;
       set_bit(s_is_inside, pixel, is_inside);
       if (!is_inside) {
         s_colours[pixel] = BLACK;
@@ -257,11 +275,10 @@ void map_shading_update(time_t now, const AstroState *astro) {
       int32_t hour_angle = trig_angle(pixel_longitude_e4(is_robinson(), x, y) - sun.sun_longitude_e4);
       int32_t sin_altitude = sun.sin_lat_sin_dec + multiply_q16(sun.cos_lat_cos_dec, cos_lookup(hour_angle));
       int light = light_at(sin_altitude), slope = SLOPE_FLAT;
-      bool lights_hills = s_options.relief == 2 && sin_altitude > 0;
-      if (lights_hills && flags[x] & MAP_PIXEL_LAND && flags[x] & MAP_PIXEL_HAS_SLOPE) {
-        slope = slope_light(&sun, hour_angle, sin_altitude, slopes_east[x], slopes_north[x]);
+      if (ground && s_options.relief == 2 && sin_altitude > 0) {
+        slope = slope_light(&sun, hour_angle, sin_altitude, ground->east, ground->north);
       }
-      uint8_t colour = ground_colour(pixel, flags[x], light, slope);
+      uint8_t colour = ground_colour(pixel, flags, light, slope);
       if (s_options.clouds && s_has_clouds) colour = with_clouds(colour, x, y, light);
       uint8_t side = sin_altitude < SIN_MID_TWILIGHT ? SIDE_NIGHT : SIDE_DAY;
       bool is_on_line = is_other_side(side, side_left) || is_other_side(side, sides_above[x]);

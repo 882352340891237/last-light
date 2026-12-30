@@ -4,7 +4,9 @@ Why Last Light is the way it is, where the code alone doesn't tell. If you undo 
 
 ## The watch
 
-**The flat map leaves out the poles.** It goes from 80° north to 60° south, so the places where people live are bigger.
+**The flat map leaves out the poles.** It goes from 80° north to 60° south, so the places where people live are bigger. The huge size has room for more, so it goes on to 86° south, at the same scale: a map that shrank to fit would lose what the size is for. The far north stays cut off, because there's only sea ice.
+
+**The flat and the Robinson map are stored apart.** One could be worked out from the other, which would save about 50 KB, but about 1 land pixel in 10 then lands somewhere else and the coasts get rougher. A finer map to make both from would be larger than the two together, because the snow and the seasons are stored by pixel. There's about 44 KB free of the store's 256, so it isn't needed.
 
 **One closing time to set.** The face closes a view after a while, and the app closes itself, which ends the view too. The app only offers the time for views when it's set to never close.
 

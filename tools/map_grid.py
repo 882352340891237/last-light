@@ -1,8 +1,9 @@
-"""The small map's pixels: where on Earth each one is, in both projections. For gen_assets.py and gen_seasons.py."""
+"""The small map's pixels: where on Earth each one is, in both projections. For the tools that make the maps."""
 import numpy as np
 
 MAP_WIDTH, MAP_HEIGHT = 166, 69
 FLAT_NORTH, FLAT_SOUTH = 80.0, -60.0
+SOUTH_HEIGHT = 13   # rows of the same size below that, for the huge flat map: down to 86.4 south
 ROBINSON_NORTH, ROBINSON_SOUTH = 90.0, -90.0
 ROBINSON_SHAPE = 1.9716   # its true width for a height of 1
 # The left edge is at 169 degrees west, in the Bering Strait, moved to the nearest whole pixel.
@@ -42,13 +43,17 @@ def robinson_rows(rows):
 class Grid:
     """The places of the map's pixels, or of samples x samples points in each.
 
+    The projection is 'flat', 'robinson', or 'south' for the rows below the flat map.
+
     latitude, longitude and is_inside (False beside the Robinson globe) have a row for each row of points."""
 
     def __init__(self, projection, samples=1):
         self.projection, self.samples = projection, samples
-        width, height = MAP_WIDTH * samples, MAP_HEIGHT * samples
+        self.height = SOUTH_HEIGHT if projection == 'south' else MAP_HEIGHT
+        width, height = MAP_WIDTH * samples, self.height * samples
         columns, rows = (np.arange(width) + 0.5) / samples, (np.arange(height) + 0.5) / samples
-        if projection == 'flat':
+        if projection != 'robinson':
+            rows += MAP_HEIGHT if projection == 'south' else 0
             latitudes = FLAT_NORTH - rows / MAP_HEIGHT * (FLAT_NORTH - FLAT_SOUTH)
             longitudes = wrap_longitude(CUT_LONGITUDE + columns / MAP_WIDTH * 360)
             self.row_lengths = np.ones(height)
@@ -62,7 +67,7 @@ class Grid:
         self.latitude = np.repeat(latitudes[:, None], width, 1)
 
     def _by_pixel(self, values):
-        return values.reshape(MAP_HEIGHT, self.samples, MAP_WIDTH, self.samples)
+        return values.reshape(self.height, self.samples, MAP_WIDTH, self.samples)
 
     def mean(self, values):
         """The mean of each pixel's points."""

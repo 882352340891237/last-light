@@ -19,6 +19,7 @@ typedef struct {
   uint8_t clouds;
   uint8_t cloud_style;
   uint8_t cross;  // CROSS_
+  bool has_antarctica;  // works out the rows below the flat map's 60 south too
 } MapOptions;
 
 void map_set_options(const MapOptions *options);
@@ -30,6 +31,7 @@ typedef struct { int16_t latitude_e2, longitude_e2; } MapDot;
 typedef struct {
   GRect frame;                // where on the screen
   int first_column, columns;  // the part of the small map to show; 0 columns for all of it
+  int usual_height;           // of the MAP_H rows in the frame, when Antarctica goes on below them; 0 for all of it
   const AstroState *astro;
   bool has_cross;  // drawn at this place
   double latitude, longitude;

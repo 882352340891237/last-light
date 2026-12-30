@@ -8,8 +8,8 @@ Run it once after gen_assets.py: it can't be run again on its own result. In ord
   - corrects the snow along coasts and on small islands, where ERA5's cells are mostly sea
   - keeps glaciers white all year, so ranges that look white from space do here too. They come out a little larger than
     they are.
-  - adds a list of pixels with an "off season": u16 number of them, and for each u16 pixel and u16 months, with bit 0 for
-    January. For sea that's when it's frozen, for forest when its leaves turn, and for other land when it's dry or dormant.
+  - adds the pixels with an "off season", and its months. For sea that's when it's frozen, for forest when its leaves
+    turn, and for other land when it's dry or dormant.
 
 The inputs in FOLDER aren't in the repository, because they're large. ERA5 is from the Copernicus Climate Change Service.
 
@@ -22,13 +22,13 @@ The inputs in FOLDER aren't in the repository, because they're large. ERA5 is fr
 import collections
 import os
 import re
-import struct
 import sys
 import warnings
 
 import numpy as np
 
-from gen_assets import IS_INSIDE, IS_LAND, KIND_SHIFT, LAND_ARID, LAND_FOREST, OUTPUT
+import map_data
+from gen_assets import IS_INSIDE, IS_LAND, KIND_SHIFT, LAND_ARID, LAND_FOREST
 from map_grid import MAP_HEIGHT, MAP_WIDTH, Grid
 
 PIXELS = MAP_WIDTH * MAP_HEIGHT
@@ -37,7 +37,6 @@ POINTS = SAMPLES * SAMPLES   # in a pixel; the snow list counts how many are whi
 FROZEN_POINTS = 0.35 * POINTS   # a pixel is drawn as ice from here on, by the watch's own rule for snow
 NORTHERN_AUTUMN, SOUTHERN_AUTUMN = (8, 9, 10), (2, 3, 4)   # months from 0
 LEAF_DROPPING = (3, 5, 18)   # ERA5's kinds of trees: deciduous needleleaf and broadleaf, and mixed
-SNOW_ENTRY = 14   # bytes: u16 pixel, 12 months
 
 
 class Climate:
@@ -72,25 +71,16 @@ class Climate:
         self.glaciers = np.load(os.path.join(folder, 'glacier_hi.npy'))
 
 
-MapFile = collections.namedtuple('MapFile', 'pixels is_land is_sea kinds snow')   # pixels: the bytes for each pixel, as they are
+MapFile = collections.namedtuple('MapFile', 'data is_land is_sea kinds snow')   # snow: 12 x PIXELS, and the others PIXELS
 
 
-def read_map(path):   # snow: 12 x PIXELS, and which pixels have any
-    with open(path, 'rb') as file:
-        data = file.read()
-    width, height, count = struct.unpack('<HHH', data[:6])
-    if (width, height) != (MAP_WIDTH, MAP_HEIGHT):
-        raise SystemExit(path + ' has another size than map_grid.py')
-    snow_at = 6 + 3 * PIXELS
-    if len(data) != snow_at + count * SNOW_ENTRY:
-        raise SystemExit(path + ' already has seasons: make the maps again with gen_assets.py first')
-    flags = np.frombuffer(data, np.uint8, PIXELS, 6)
+def read_map(name):
+    data = map_data.read(name)
+    if data.flags.shape != (MAP_HEIGHT, MAP_WIDTH) or data.is_off.any():
+        raise SystemExit(name + ' already has seasons: make the maps again with gen_assets.py first')
+    flags = data.flags.reshape(-1)
     is_land = (flags & IS_LAND) != 0
-    snow = np.zeros((12, PIXELS), int)
-    for entry in range(count):
-        at = snow_at + entry * SNOW_ENTRY
-        snow[:, struct.unpack_from('<H', data, at)[0]] = list(data[at + 2:at + SNOW_ENTRY])
-    return MapFile(data[6:snow_at], is_land, ((flags & IS_INSIDE) != 0) & ~is_land, flags >> KIND_SHIFT, snow)
+    return MapFile(data, is_land, ((flags & IS_INSIDE) != 0) & ~is_land, flags >> KIND_SHIFT, data.snow.reshape(12, -1))
 
 
 def around(values, counts, has_middle, is_open_edge):
@@ -171,24 +161,14 @@ def find_off_seasons(map_file, fine, climate):
     return np.where(is_forest, is_turning & is_deciduous, is_dry & (map_file.kinds != LAND_ARID)) & map_file.is_land
 
 
-def add_seasons(path, projection, climate):
-    map_file, fine = read_map(path), Grid(projection, SAMPLES)
+def add_seasons(name, projection, climate):
+    map_file, fine = read_map(name), Grid(projection, SAMPLES)
     cells = fine.era5_cells()
     ice_points = np.stack([fine.count(month[cells] & fine.is_inside) for month in climate.is_frozen]).reshape(12, -1)
     snow = correct_snow(map_file, fine, ice_points, climate)
-    is_glacier = map_file.is_land & find_glaciers(projection, climate)
-    snow[:, is_glacier] = POINTS
+    snow[:, map_file.is_land & find_glaciers(projection, climate)] = POINTS
     is_off = find_off_seasons(map_file, fine, climate) | ((ice_points >= FROZEN_POINTS) & map_file.is_sea)
-    months = (is_off * (1 << np.arange(12))[:, None]).sum(0)
-
-    snowy, seasonal = np.nonzero(snow.any(0))[0], np.nonzero(months)[0]
-    data = struct.pack('<HHH', MAP_WIDTH, MAP_HEIGHT, len(snowy)) + map_file.pixels
-    data += b''.join(struct.pack('<H12B', pixel, *snow[:, pixel]) for pixel in snowy)
-    data += struct.pack('<H', len(seasonal)) + b''.join(struct.pack('<HH', pixel, months[pixel]) for pixel in seasonal)
-    with open(path, 'wb') as file:
-        file.write(data)
-    print('%s: %d pixels with snow (%d of them glaciers), %d with an off season, %d bytes' %
-          (os.path.basename(path), len(snowy), is_glacier.sum(), len(seasonal), len(data)))
+    map_data.write(name, map_file.data._replace(snow=snow, is_off=is_off))
 
 
 def main():
@@ -196,7 +176,7 @@ def main():
     np.seterr(divide='ignore', invalid='ignore')
     climate = Climate(sys.argv[1])
     for projection, name in (('flat', 'map_eq.bin'), ('robinson', 'map_rb.bin')):
-        add_seasons(os.path.join(OUTPUT, name), projection, climate)
+        add_seasons(name, projection, climate)
 
 
 if __name__ == '__main__':

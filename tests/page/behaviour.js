@@ -249,9 +249,16 @@ module.exports = {
     await test.settle(SENT);
     assert.strictEqual(popups(), '1,9,6,0');
     await test.press('popdel', '0');
+    const projection = () => test.settings().MAP_PROJ;
+    await test.press('set', 'BIG_MAP:3');
+    await test.settle(SENT);
+    assert.deepStrictEqual([popups(), projection()], ['9,6,0,0', '1'], 'a size that only Robinson has');
+    await test.press('set', 'MAP_PROJ:0');
+    await test.settle(SENT);
+    assert.strictEqual(test.settings().BIG_MAP, '1');
     await test.press('set', 'BIG_MAP:2');
     await test.settle(SENT);
-    assert.deepStrictEqual([popups(), test.settings().MAP_PROJ], ['9,6,0,0', '1']);
+    assert.strictEqual(projection(), '0', 'huge can be flat');
     assert.match(await cards(test), /Battery/);
     await test.press('fold', '1');
     await test.press('set', 'BIG_STATUS:');

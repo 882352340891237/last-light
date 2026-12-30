@@ -566,12 +566,12 @@ shot map1-1-2 47e431876270
 shot map1-1-3 0f2f51990055
 shot map1-1-4 7decb5483c99
 shot map1-1-5 f0227e18b599
-shot map2-0-0 44825a517e40
-shot map2-0-1 4b35ac8c2eee
-shot map2-0-2 f55d0c4ea26a
-shot map2-0-3 fa6544822364
-shot map2-0-4 02737f0ed136
-shot map2-0-5 285cf475dc8d
+shot map2-0-0 7b30b50104d2
+shot map2-0-1 e0bf6d21d6ff
+shot map2-0-2 67a9a7a1fa0f
+shot map2-0-3 e93acc67aada
+shot map2-0-4 2af07750c628
+shot map2-0-5 22ac7b4bb9eb
 shot map2-1-0 5dc013565fa1
 shot map2-1-1 eb5bf5bb72da
 shot map2-1-2 725806a3c12b
@@ -691,16 +691,16 @@ shot paper0 505bf961e6b2
 shot ink0 505bf961e6b2
 shot paper1 855f102787d4
 shot ink1 0cd0d40ebb76
-shot paper2 18ceb85bd191
-shot ink2 c513ba4065a2
+shot paper2 77cc6a625af1
+shot ink2 5fc0a4c00cd2
 shot paper3 cdac25fd1206
 shot ink3 1bb22b63e1b6
 shot paper4 7014468a0d33
 shot ink4 272097e864ae
 shot paper5 3ecd157d70fd
 shot ink5 0daa49416904
-shot paper6 6e007dfa1613
-shot ink6 ffaeea23b71e
+shot paper6 b98ea51745c9
+shot ink6 d644ac412d17
 shot paper7 5f82d4b85efb
 shot ink7 f276dfe91e78
 shot paper8 7e5b648f5b00
@@ -808,15 +808,15 @@ shot rows1a 7d1dd4f46e94
 shot rows1b 3ef7c2a2b449
 shot items1-0 3ef7c2a2b449
 shot items1-4 54e033f02eb0
-shot items1-8 8d724e83db41
+shot items1-8 bd3ce5b37462
 shot items1-12 fa1e402d1be2
 shot items1-16 12139f685fe2
 shot items1-20 3a42919154bc
-shot items1-24 ab6439b67557
+shot items1-24 5a2084e984dd
 shot items1-28 4a9dde6ae9bc
 shot items1-32 12139f685fe2
 shot items1-36 24caa4f86f70
-shot items1-40 2285d8ee2dde
+shot items1-40 1e9f629a6f7d
 shot items1-44 47fb56a5c8c3
 shot items1-48 3ef7c2a2b449
 saved 1: 140 bytes, 4c488e72
@@ -2466,12 +2466,12 @@ shot map1-1-2 47e431876270
 shot map1-1-3 0f2f51990055
 shot map1-1-4 7decb5483c99
 shot map1-1-5 f0227e18b599
-shot map2-0-0 44825a517e40
-shot map2-0-1 4b35ac8c2eee
-shot map2-0-2 f55d0c4ea26a
-shot map2-0-3 fa6544822364
-shot map2-0-4 02737f0ed136
-shot map2-0-5 285cf475dc8d
+shot map2-0-0 7b30b50104d2
+shot map2-0-1 e0bf6d21d6ff
+shot map2-0-2 67a9a7a1fa0f
+shot map2-0-3 e93acc67aada
+shot map2-0-4 2af07750c628
+shot map2-0-5 22ac7b4bb9eb
 shot map2-1-0 5dc013565fa1
 shot map2-1-1 eb5bf5bb72da
 shot map2-1-2 725806a3c12b
@@ -2603,16 +2603,16 @@ shot paper0 505bf961e6b2
 shot ink0 505bf961e6b2
 shot paper1 855f102787d4
 shot ink1 0cd0d40ebb76
-shot paper2 18ceb85bd191
-shot ink2 c513ba4065a2
+shot paper2 77cc6a625af1
+shot ink2 5fc0a4c00cd2
 shot paper3 cdac25fd1206
 shot ink3 1bb22b63e1b6
 shot paper4 7014468a0d33
 shot ink4 272097e864ae
 shot paper5 3ecd157d70fd
 shot ink5 0daa49416904
-shot paper6 6e007dfa1613
-shot ink6 ffaeea23b71e
+shot paper6 b98ea51745c9
+shot ink6 d644ac412d17
 shot paper7 5f82d4b85efb
 shot ink7 f276dfe91e78
 shot paper8 7e5b648f5b00
@@ -2707,15 +2707,15 @@ shot rows0a d52aac9676cc
 shot rows0b 552f8f6731b4
 shot items0-0 7fe104b89893
 shot items0-4 f9279846e4aa
-shot items0-8 a675f364c01b
+shot items0-8 5a7a9855659f
 shot items0-12 1d7f538373b6
 shot items0-16 552f8f6731b4
 shot items0-20 6f36caa0b7b1
-shot items0-24 4821d4472682
+shot items0-24 e47e001c8d2b
 shot items0-28 cb82a0d94a26
 shot items0-32 552f8f6731b4
 shot items0-36 ace21c30fa59
-shot items0-40 f14b4dc1d617
+shot items0-40 7716e6bb0a06
 shot items0-44 f3bd73f7b65d
 shot items0-48 7fe104b89893
 shot view1-1 71b4b7b3f164
@@ -2766,15 +2766,15 @@ shot rows1a 7d1dd4f46e94
 shot rows1b 3ef7c2a2b449
 shot items1-0 3ef7c2a2b449
 shot items1-4 54e033f02eb0
-shot items1-8 8d724e83db41
+shot items1-8 bd3ce5b37462
 shot items1-12 fa1e402d1be2
 shot items1-16 12139f685fe2
 shot items1-20 3a42919154bc
-shot items1-24 ab6439b67557
+shot items1-24 5a2084e984dd
 shot items1-28 4a9dde6ae9bc
 shot items1-32 12139f685fe2
 shot items1-36 24caa4f86f70
-shot items1-40 2285d8ee2dde
+shot items1-40 1e9f629a6f7d
 shot items1-44 47fb56a5c8c3
 shot items1-48 3ef7c2a2b449
 saved 1: 140 bytes, 7eee6e8e
@@ -4217,6 +4217,86 @@ closed
 light off
 saved 1: 140 bytes, fc6aaf94
 saved 2: 160 bytes, d4b0cb1d
+saved 3: 12 bytes, 06da841b
+saved 4: 4 bytes, fb69b604
+saved 5: 172 bytes, e516082a
+saved 7: 56 bytes, 81b635a5
+saved 8: 4 bytes, 5730e33f
+saved 9: 28 bytes, c98b7086
+saved 11: 108 bytes, 483b05c4
+saved 12: 252 bytes, fea8d06d
+saved 13: 228 bytes, 18d30e72
+saved 19: 4 bytes, ab3d76f3
+saved 20: 168 bytes, 5f6edc86
+saved 30: 144 bytes, b929e2d4
+
+== face flat_map_with_antarctica
+shot style0 53944acf6a95
+shot style1 80cb58a316c7
+shot style2 c8971701f935
+shot style3 a4213b037a15
+shot map_style2-clouds0-snow0 9715e757aa4d
+shot seasons0 c4b74280fb7b
+shot snow1 a37559aa67f2
+shot seasons1 5652ef2d95ac
+light on
+shot world 27cea70bbb29
+shot month0 0ac8e43661ed
+light off
+shot month2 0014849d47e8
+shot month4 2a61c0616e27
+shot month6 dcbe1752cb21
+shot month8 545bb6c03edf
+shot month10 95f4da108490
+shot latitude-59 68349de288bf
+shot latitude-61 82cef98d30db
+shot latitude-78 49fe3ba7905a
+shot latitude-86 4a4d29bcfb4d
+shot latitude-88 0d693a322097
+shot latitude82 0d693a322097
+saved 1: 140 bytes, c66776e3
+saved 2: 160 bytes, 7893771d
+saved 3: 12 bytes, 06da841b
+saved 4: 4 bytes, fb69b604
+saved 5: 172 bytes, e516082a
+saved 7: 56 bytes, 81b635a5
+saved 8: 4 bytes, 5730e33f
+saved 9: 28 bytes, c98b7086
+saved 11: 108 bytes, 483b05c4
+saved 12: 252 bytes, fea8d06d
+saved 13: 228 bytes, 18d30e72
+saved 19: 4 bytes, ab3d76f3
+saved 20: 168 bytes, 5f6edc86
+saved 30: 144 bytes, b929e2d4
+
+== app flat_map_with_antarctica
+compass on
+compass off
+shot style0 53944acf6a95
+shot style1 80cb58a316c7
+shot style2 c8971701f935
+shot style3 a4213b037a15
+shot map_style2-clouds0-snow0 9715e757aa4d
+shot seasons0 c4b74280fb7b
+shot snow1 a37559aa67f2
+shot seasons1 5652ef2d95ac
+light on
+shot world 27cea70bbb29
+light off
+shot month0 af12b15d4d51
+shot month2 0014849d47e8
+shot month4 2a61c0616e27
+shot month6 dcbe1752cb21
+shot month8 545bb6c03edf
+shot month10 95f4da108490
+shot latitude-59 68349de288bf
+shot latitude-61 82cef98d30db
+shot latitude-78 49fe3ba7905a
+shot latitude-86 4a4d29bcfb4d
+shot latitude-88 0d693a322097
+shot latitude82 0d693a322097
+saved 1: 140 bytes, cd124066
+saved 2: 160 bytes, 7893771d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a

@@ -33,6 +33,7 @@
 #define MAP_Y 0
 #define MAP_W 166
 #define MAP_H 69
+#define MAP_SOUTH_H 13  // the rows below those, on the huge flat map
 #define MAP_LATN 80
 #define MAP_LATS -60
 #define ROB_LATN 90

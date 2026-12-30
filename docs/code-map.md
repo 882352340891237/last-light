@@ -57,7 +57,7 @@ Data, not code: `coast_data.js`, `holplaces.js`, `tide_stations.js`, `pics.js` (
 
 | Generated file | Made by |
 |---|---|
-| `gen_layout.h`, `fonts.bin`, `icons.bin`, `colours.bin`, `map_*.bin`, `cities_*.bin` | `tools/gen_assets.py`, then `tools/gen_seasons.py` for the maps |
+| `gen_layout.h`, `fonts.bin`, `icons.bin`, `colours.bin`, `map_*.bin`, `cities_*.bin` | `tools/gen_assets.py`, then `tools/gen_seasons.py` and `tools/gen_antarctica.py` for the maps |
 | `gen_icons3d.h`, `icons3d.bin` | `tools/gen_icons3d.py` |
 | `gen_sky.h` | `tools/gen_sky.py` |
 | `gen_tzmap.h`, `tzmap.bin` | `tools/gen_tzmap.py`, which runs `sample_time_zones.js` |

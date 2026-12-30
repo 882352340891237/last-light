@@ -129,7 +129,8 @@ enum { MAP_FLAT, MAP_ROBINSON };
 enum { MAP_STYLE_RELIEF, MAP_STYLE_NO_COLOUR, MAP_STYLE_ATLAS, MAP_STYLE_HEIGHTS };
 enum { CROSS_OFF, CROSS_ON, CROSS_STRAIGHT };  // straight: the up-down line doesn't bend with the Robinson map
 enum { TWILIGHT_LINE_OFF, TWILIGHT_LINE_ON, TWILIGHT_LINE_AUTO };  // auto: only on the map without colours
-// Big: across the whole screen, taking the top row. Huge: two rows. True shape: huge's shape at big's height.
+// Big: across the whole screen, taking the top row. Huge: two rows, which gives the flat map
+// room for Antarctica. True shape: huge's shape at big's height.
 enum { BIG_MAP_OFF, BIG_MAP_BIG, BIG_MAP_HUGE, BIG_MAP_TRUE_SHAPE };
 enum { TOP_LEFT_WATCH_BATTERY, TOP_LEFT_WATCH_TIME, TOP_LEFT_PHONE_BATTERY, TOP_LEFT_PHONE_TIME };
 enum { POPUPS_LEFT_TO_RIGHT, POPUPS_RIGHT_TO_LEFT, POPUPS_LEFT_FIRST, POPUPS_RIGHT_FIRST, POPUPS_SMART, POPUPS_BOTH_SIDES };

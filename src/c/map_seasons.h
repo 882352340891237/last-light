@@ -3,7 +3,7 @@
 
 // Snow, sea ice, dry grass and autumn leaves, from averages for each month of the year.
 
-void map_seasons_update(ResHandle map_file, int day_of_year);
+void map_seasons_update(ResHandle map_file, int rows, int day_of_year);
 bool pixel_has_snow(int pixel);
 // Sea that is frozen, open land that is brown, or forest in autumn colours.
 bool pixel_is_off_season(int pixel);

@@ -8,6 +8,7 @@ module.exports = function (page) {
     DATE_L: 'Left of the date line', DATE_R: 'Right of the date line', FACE_COL: 'Rows: background', FACE_INK: 'Rows: text colour'
   };
   var MAP_SIZES = ['Normal', 'Big', 'Huge', 'Big Robinson'];
+  var ROBINSON_SIZE = '3';   // the one size that a flat map doesn't have
   var DATE_FORMAT_NOTE = 'For the sky view and other dates with a month. The date under the time is set in Time and date.';
 
   Object.keys(LABELS).forEach(function (key) {
@@ -69,11 +70,11 @@ module.exports = function (page) {
   function sunRowPicture(changes) { return pictureHtml(page.rowPicture(1, changes)); }
 
   var PICTURES = {   // by setting: value -> html
-    BIG_MAP: function (value) { return mapPicture(+value >= 2 ? { BIG_MAP: value, MAP_PROJ: '1' } : { BIG_MAP: value }); },
+    BIG_MAP: function (value) { return mapPicture(value === ROBINSON_SIZE ? { BIG_MAP: value, MAP_PROJ: '1' } : { BIG_MAP: value }); },
     MAP_STYLE: function (value) { return mapPicture({ MAP_STYLE: value }); },
     NIGHT: function (value) { return mapPicture({ NIGHT: value }); },
     CLOUD_STYLE: function (value) { return mapPicture({ CLOUD_STYLE: value, CLOUDS: true }); },
-    MAP_PROJ: function (value) { return mapPicture(value === '0' && page.number('BIG_MAP') >= 2 ? { MAP_PROJ: value, BIG_MAP: '1' } : { MAP_PROJ: value }); },
+    MAP_PROJ: function (value) { return mapPicture(value === '0' && page.value('BIG_MAP') === ROBINSON_SIZE ? { MAP_PROJ: value, BIG_MAP: '1' } : { MAP_PROJ: value }); },
     POP_STYLE: function (value) { return popupPicture({ POP_STYLE: value }); },
     POP_BOX: function (value) { return popupPicture({ POP_BOX: value }); },
     BOX_COL: function (value) { return timePicture({ BOX_COL: value }); },
@@ -136,8 +137,8 @@ module.exports = function (page) {
   page.actions.set = function (target) {   // "KEY:value", with nothing for off
     var colon = target.indexOf(':'), key = target.slice(0, colon), value = target.slice(colon + 1);
     page.set(key, page.configs[key].type === 'toggle' ? !!value : value);
-    if (key === 'BIG_MAP' && +value >= 2) page.set('MAP_PROJ', '1');   // the true-shape sizes are Robinson only
-    if (key === 'MAP_PROJ' && value === '0' && page.number('BIG_MAP') >= 2) page.set('BIG_MAP', '1');
+    if (key === 'BIG_MAP' && value === ROBINSON_SIZE) page.set('MAP_PROJ', '1');
+    if (key === 'MAP_PROJ' && value === '0' && page.value('BIG_MAP') === ROBINSON_SIZE) page.set('BIG_MAP', '1');
   };
   page.actions.step = function (target) {
     var parts = target.split(':'), key = parts[0], config = page.configs[key];

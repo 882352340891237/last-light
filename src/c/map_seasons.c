@@ -41,16 +41,6 @@ static int between(Months months, int first, int second) {
 
 #define PIXELS_AT_ONCE 32
 
-typedef struct __attribute__((packed)) {
-  uint16_t pixel;
-  uint8_t cover[12];  // sixteenths of the pixel with snow, for each month
-} SnowRecord;
-
-typedef struct __attribute__((packed)) {
-  uint16_t pixel;
-  uint16_t months;  // one bit for each month off season, January the lowest
-} SeasonRecord;
-
 // About half a pixel must have snow to be white. With less, the map had far more white than satellite pictures. Each
 // pixel has its own limit between 35% and 65%, so the snow line is ragged, and moves a little each day instead of
 // jumping from month to month.
@@ -83,17 +73,17 @@ static void read_seasons(ResHandle file, size_t at, int count, Months months) {
 
 // Drops some of the pixels with few neighbours like them, so that an area fades out instead of ending in a hard line.
 // The neighbours are counted as they were before, from copies of the rows above and here.
-static void thin_season_edges(void) {
+static void thin_season_edges(int rows) {
   static bool s_above[MAP_W + 2], s_here[MAP_W + 2];  // with an empty column either side
   memset(s_here, 0, sizeof s_here);
-  for (int y = 0; y < MAP_H; y++) {
+  for (int y = 0; y < rows; y++) {
     memcpy(s_above, s_here, sizeof s_above);
     for (int x = 0; x < MAP_W; x++) s_here[x + 1] = pixel_is_off_season(y * MAP_W + x);
     for (int x = 0; x < MAP_W; x++) {
       if (!s_here[x + 1]) continue;
       int pixel = y * MAP_W + x;
       int neighbours = s_above[x] + s_above[x + 1] + s_above[x + 2] + s_here[x] + s_here[x + 2];
-      for (int below = MAX(x - 1, 0); y + 1 < MAP_H && below <= MIN(x + 1, MAP_W - 1); below++) {
+      for (int below = MAX(x - 1, 0); y + 1 < rows && below <= MIN(x + 1, MAP_W - 1); below++) {
         neighbours += pixel_is_off_season((y + 1) * MAP_W + below);
       }
       if ((pixel_hash(pixel, SALT_SEASON_EDGE) & 7) > neighbours) set_bit(s_off_season, pixel, false);
@@ -101,16 +91,16 @@ static void thin_season_edges(void) {
   }
 }
 
-void map_seasons_update(ResHandle map_file, int day_of_year) {
+void map_seasons_update(ResHandle map_file, int rows, int day_of_year) {
   memset(s_snow, 0, sizeof s_snow);
   memset(s_off_season, 0, sizeof s_off_season);
   Months months = months_around(day_of_year);
   MapFileHeader header;
   resource_load_byte_range(map_file, 0, (uint8_t *)&header, sizeof header);
-  read_snow(map_file, MAP_SNOW_AT, header.snow_count, months);
-  size_t seasons_at = MAP_SNOW_AT + header.snow_count * sizeof(SnowRecord);
+  read_snow(map_file, map_snow_at(&header), header.snow_count, months);
+  size_t seasons_at = map_snow_at(&header) + header.snow_count * sizeof(SnowRecord);
   uint16_t season_count = 0;
   resource_load_byte_range(map_file, seasons_at, (uint8_t *)&season_count, sizeof season_count);
   read_seasons(map_file, seasons_at + sizeof season_count, season_count, months);
-  thin_season_edges();
+  thin_season_edges(rows);
 }

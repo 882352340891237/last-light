@@ -3,13 +3,12 @@
 module.exports = function (page) {
   var ROWS = 4;
   var BATTERY_ROW = 8, TALL_GRAPH_ROW = 10;
-  var BIG = 1, HUGE = 2;   // map modes: 0 is small, 1 full width, 2 huge Robinson, 3 full-width Robinson
+  var BIG = 1, HUGE = 2;   // map modes: 0 is small, 1 full width, 2 huge, 3 full-width Robinson
 
   page.mapMode = function (changes) {
     function value(key) { return changes && changes[key] !== undefined ? +changes[key] : page.number(key); }
     var size = value('BIG_MAP');
-    if (size >= HUGE && value('MAP_PROJ')) return size;
-    return size ? BIG : 0;
+    return size > HUGE && !value('MAP_PROJ') ? BIG : size;
   };
   page.isSmallMap = function (mode) { return mode % 3 === 0; };   // with room beside it
   page.mapHeight = function (mode) { return [70, 87, 104, 87][mode]; };   // with the line or two under it

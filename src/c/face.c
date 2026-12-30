@@ -36,6 +36,7 @@ void apply_map_settings(void) {
       .clouds = g_settings.clouds,
       .cloud_style = g_settings.cloud_style,
       .cross = g_settings.cross,
+      .has_antarctica = g_settings.map_projection == MAP_FLAT && big_map_shown() == BIG_MAP_HUGE,
   };
   map_set_options(&options);
 }
@@ -51,8 +52,9 @@ void refresh_map(bool force) {
 }
 
 int big_map_shown(void) {
-  // Only the Robinson map can be made taller than the big one: a flat map would lose its left and right ends.
-  return g_settings.map_projection == MAP_FLAT ? MIN(g_settings.big_map, BIG_MAP_BIG) : g_settings.big_map;
+  // a flat map has no other shape: wider would lose its left and right ends
+  bool has_size = g_settings.map_projection == MAP_ROBINSON || g_settings.big_map != BIG_MAP_TRUE_SHAPE;
+  return has_size ? g_settings.big_map : BIG_MAP_BIG;
 }
 
 int map_block_height(void) {
@@ -126,7 +128,9 @@ static void draw_map_block(void) {
       .latitude = place_latitude(),
       .longitude = place_longitude(),
   };
-  if (big_map == BIG_MAP_HUGE || big_map == BIG_MAP_TRUE_SHAPE) {
+  if (big_map == BIG_MAP_HUGE && g_settings.map_projection == MAP_FLAT) {
+    picture.usual_height = BIG_MAP_HEIGHT - 2;  // the big map as it is, with Antarctica in the room it gains
+  } else if (big_map == BIG_MAP_HUGE || big_map == BIG_MAP_TRUE_SHAPE) {
     picture.columns = map_equator_width(&picture.first_column);
   }
   map_draw(&picture);
