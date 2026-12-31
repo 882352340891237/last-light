@@ -141,6 +141,8 @@ static const Rule RULES[] = {
     {&MESSAGE_KEY_FACE_INK, FIELD(face_ink), false, 0, 7},
     {&MESSAGE_KEY_TEMP_UNIT, FIELD(temp_unit), false, 0, 2},
     {&MESSAGE_KEY_MOVE_BUZZ, FIELD(move_reminder_choice), false, 0, 5},
+    {&MESSAGE_KEY_AMPM_RIGHT, FIELD(ampm_on_right), false, 0, 1},
+    {&MESSAGE_KEY_SECONDS, FIELD(seconds), false, 0, SECONDS_ALWAYS},
 };
 
 static int32_t field_get(const Settings *settings, const Rule *rule) {
@@ -181,7 +183,7 @@ static void keep_in_range(void) {
 }
 
 // Bytes of Settings up to the last field's end, without the padding after it.
-#define NEWEST_FIELD move_reminder_choice
+#define NEWEST_FIELD seconds
 #define SETTINGS_LENGTH ((int)(offsetof(Settings, NEWEST_FIELD) + sizeof g_settings.NEWEST_FIELD))
 
 static void save(void) {

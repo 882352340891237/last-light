@@ -8,6 +8,7 @@
 #include "gfx.h"
 #include "row_parts.h"
 #include "screen.h"
+#include "seconds.h"
 #include "settings.h"
 #include "time_format.h"
 #include "timers.h"
@@ -96,6 +97,7 @@ static void on_view_timer(void *context) {
   }
   sky_map_follow_tilt(false);
   g_view = VIEW_NONE;
+  seconds_update();
   if (s_light_timer) {
     timer_stop(&s_light_timer);
     stop_light(NULL);
@@ -135,6 +137,7 @@ static void open_full_screen(int view) {
   if (follows_compass(g_view) && !follows_compass(view)) compass_stop();
   sky_map_follow_tilt(view == VIEW_SKY_MAP);
   g_view = view;
+  seconds_update();
   s_used_at = time(NULL);
   keep_light_on();
   keep_view_open();

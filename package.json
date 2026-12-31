@@ -231,7 +231,9 @@
       "HOL_PLACE",
       "PLUGS",
       "TEMP_UNIT",
-      "MOVE_BUZZ"
+      "MOVE_BUZZ",
+      "AMPM_RIGHT",
+      "SECONDS"
     ],
     "resources": {
       "media": [

@@ -433,6 +433,21 @@ def closing_time(is_app):
     return script + (['advance 2'] if is_app else ['flick', 'shot opened-again'])
 
 
+def seconds(is_app):
+    """The ticks each second must only run while the seconds can be seen."""
+    script = start() + everything() + [message(FLICK1=0, APP_QUIT=0), 'flick', message(SECONDS=1), 'advance 5']
+    script += ['flick', 'advance 7', 'flick', 'advance 7', 'shot flicked', 'advance 2', 'backlight 1', 'advance 70', 'flick', 'backlight 0', 'advance 9', 'shot dark']
+    script += [message(FLICK1=SUN), 'flick', 'shot view-opened', 'backlight 1', 'advance 3', 'flick', 'shot view-closed', 'backlight 0', 'advance 9']
+    # a chime on the hour, once, whether the watch ticks by the second or the minute
+    script += [message(SECONDS=2, HOUR_BUZZ=1), 'advance 7300', 'flick', 'advance 3', 'flick', message(SECONDS=0), 'advance 3600', 'flick', 'flick']
+    return script
+
+
+def ampm(is_app):
+    script = start() + everything() + [message(CLOCK24=0, AMPM_RIGHT=1), 'shot narrow', 'time %d' % (NOW + 3 * HOUR), 'advance 60', 'shot wide', message(CLOCK24=1), 'shot 24-hour']
+    return script + [message(CLOCK24=0)] + show(WORLD, 'world')
+
+
 def app_grid(is_app):
     script = start() + everything() + [message(FLICK1=APPS, APP_QUIT=20), 'flick', 'shot grid']
     for x, y in ((30, 30), (100, 30), (170, 100), (100, 190)):
@@ -483,7 +498,7 @@ def reopened_after_timer(is_app):
 
 
 SCENARIOS = [empty_start, all_views, views_around_the_world, rows, items, map_items, map_settings_one_by_one, places_past_the_map, flat_map_with_antarctica, map_looks, colours, wide_values, health_states, old_data, weather_kinds, battery,
-             world_time, touch_and_views, taps_on_rows, compass, sky_map, chimes, clocks, timer_wakeup, closing_time, app_grid, odd_messages]
+             world_time, touch_and_views, taps_on_rows, compass, sky_map, chimes, clocks, timer_wakeup, closing_time, seconds, ampm, app_grid, odd_messages]
 # pairs that share the watch's storage: the first leaves something behind for the second
 RESTARTS = [(saved_state, reopened), (saved_state, older_settings), (saved_state, oldest_settings), (timer_after_restart, reopened),
             (timer_after_restart, reopened_timer_running), (timer_after_restart, reopened_after_timer)]

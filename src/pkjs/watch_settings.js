@@ -11,7 +11,7 @@ var NUMBERS = [
   'CLOUDS', 'CLOUD_STYLE', 'CROSS', 'POP_ORDER', 'POP_STYLE', 'POP_BOX', 'POP_CORNER',
   // rows, time and date
   'ROW1', 'ROW2', 'ROW3', 'ROW4', 'POS_MAP', 'POS_TIME', 'TLA', 'TLB', 'SUN_MID', 'STATUS_X', 'TIDE_GRAPH', 'TIDE_HTS',
-  'DATE_L', 'DATE_R', 'CLOCK24', 'ICON_STYLE', 'GREY_LBL', 'BOX_COL', 'BOX_SUN', 'BOX_INK', 'FACE_COL', 'FACE_INK',
+  'DATE_L', 'DATE_R', 'CLOCK24', 'AMPM_RIGHT', 'SECONDS', 'ICON_STYLE', 'GREY_LBL', 'BOX_COL', 'BOX_SUN', 'BOX_INK', 'FACE_COL', 'FACE_INK',
   // units
   'UNITS', 'TEMP_UNIT', 'WIND_UNIT', 'PRESS_UNIT', 'DAY_FMT', 'FEELS',
   // full-screen views

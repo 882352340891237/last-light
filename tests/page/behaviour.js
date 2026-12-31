@@ -173,6 +173,10 @@ module.exports = {
       return !box.closest('.ll-hide') && !box.classList.contains('ll-hide') && box.textContent.includes(text);
     }), label);
     assert.deepStrictEqual([await isShown('Close the app after'), await isShown('Views stay open for')], [true, false]);
+    assert.ok(!await isShown('AM/PM on the right'));
+    await tick(test, '24-hour time');
+    await test.settle();
+    assert.ok(await isShown('AM/PM on the right'));
     await test.page.evaluate((text) => {
       const box = [...document.querySelectorAll('.component-select')].find((each) => each.textContent.includes(text)), select = box.querySelector('select');
       select.value = '0';

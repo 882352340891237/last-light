@@ -32,10 +32,15 @@ static void draw_big_time(int box_y, const struct tm *when) {
   int hour = g_settings.clock24 ? when->tm_hour : when->tm_hour % 12 ? when->tm_hour % 12 : 12;
   snprintf(text, sizeof text, "%02d:%02d", hour, when->tm_min);
   if (!g_settings.clock24 && hour < 10) text[0] = '!';  // a blank as wide as a digit in this font
-  int right = gfx_text_ink_right(FONT_TIME, "88:88");
-  gfx_text(FONT_TIME, (BOX_TEXT_RIGHT - right) * 4, box_y + BOX_TIME_Y, text, BLACK);
+  // The digits touch one end of the box, and AM or PM stands in what's left at the other.
+  bool ampm_on_right = !g_settings.clock24 && g_settings.ampm_on_right;
+  int time_x = ampm_on_right ? BOX_TEXT_LEFT - gfx_text_ink_left(FONT_TIME, "1")  // they start with a 1 or a blank
+                             : BOX_TEXT_RIGHT - gfx_text_ink_right(FONT_TIME, "88:88");
+  gfx_text(FONT_TIME, time_x * 4, box_y + BOX_TIME_Y, text, BLACK);
   if (!g_settings.clock24) {
-    gfx_text(FONT_ROW, BOX_TEXT_LEFT * 4, box_y + BOX_TIME_Y + 1, when->tm_hour < 12 ? "AM" : "PM", BLACK);
+    const char *half = when->tm_hour < 12 ? "AM" : "PM";
+    int half_x = ampm_on_right ? BOX_TEXT_RIGHT - gfx_text_ink_right(FONT_ROW, half) : BOX_TEXT_LEFT;
+    gfx_text(FONT_ROW, half_x * 4, box_y + BOX_TIME_Y + 1, half, BLACK);
   }
 }
 

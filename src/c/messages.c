@@ -11,6 +11,7 @@
 #include "phone_data.h"
 #include "plugin_readings.h"
 #include "screen.h"
+#include "seconds.h"
 #include "settings.h"
 #include "time_zones.h"
 #include "timers.h"
@@ -57,6 +58,7 @@ static void on_message(DictionaryIterator *message, void *context) {
   SettingsChange change = settings_receive(message);
   if (change.any) {
     apply_input_settings();
+    seconds_update();
     auto_close_restart();  // its time may have changed
   }
   holidays_receive(message);

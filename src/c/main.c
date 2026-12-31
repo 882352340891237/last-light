@@ -19,6 +19,7 @@
 #include "plugin_readings.h"
 #include "saved.h"
 #include "screen.h"
+#include "seconds.h"
 #include "settings.h"
 #include "time_zones.h"
 #include "timers.h"
@@ -48,7 +49,7 @@ static void on_connection_change(bool is_connected) {
 
 // ---- Each minute
 
-static void on_minute(struct tm *now, TimeUnits changed) {
+static void on_minute(struct tm *now) {
   chime(now);
   move_reminder();
   // After an hour out of reach the phone's battery is anyone's guess. It's sent again when the phone is back.
@@ -87,7 +88,7 @@ static void init(void) {
   window_set_window_handlers(s_window, (WindowHandlers){.load = on_window_load, .unload = on_window_unload});
   if (LL_APP) window_set_click_config_provider(s_window, set_up_buttons);
   window_stack_push(s_window, false);
-  tick_timer_service_subscribe(MINUTE_UNIT, on_minute);
+  seconds_init(on_minute);
   battery_state_service_subscribe(battery_changed);
   connection_service_subscribe((ConnectionHandlers){.pebble_app_connection_handler = on_connection_change});
   health_service_events_subscribe(health_event, NULL);
@@ -100,7 +101,7 @@ static void init(void) {
 
 static void deinit(void) {
   light_enable(false);
-  tick_timer_service_unsubscribe();
+  seconds_deinit();
   battery_state_service_unsubscribe();
   connection_service_unsubscribe();
   accel_tap_service_unsubscribe();

@@ -32,7 +32,7 @@ compass off
 saved 1: 140 bytes, 0fe58b12
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 
 == face all_views
 shot face 08c6587ebf42
@@ -136,7 +136,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -306,7 +306,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, a78430bd
 saved 11: 108 bytes, 7ea1e351
 saved 12: 252 bytes, fea8d06d
@@ -382,7 +382,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -532,7 +532,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -619,7 +619,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -677,7 +677,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -733,7 +733,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -825,7 +825,7 @@ saved 3: 12 bytes, 647e38e5
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 225fb729
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, 0b21cdc0
 saved 11: 108 bytes, 12d1466f
 saved 12: 252 bytes, fea8d06d
@@ -857,7 +857,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -958,7 +958,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -1049,7 +1049,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, b8077025
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, 348a0de8
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -1090,7 +1090,7 @@ shot estimate 03deb634459e
 saved 1: 140 bytes, f9b8b603
 saved 3: 12 bytes, 69ef388c
 saved 4: 4 bytes, fb69b604
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 
 == face world_time
 light on
@@ -1121,7 +1121,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -1234,7 +1234,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -1303,7 +1303,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -1357,7 +1357,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -1402,7 +1402,7 @@ buzz 90 105 90
 saved 1: 140 bytes, 3de3ed86
 saved 3: 12 bytes, 48910ce2
 saved 4: 4 bytes, fb69b604
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 
 == face clocks
 shot zero 08c6587ebf42
@@ -1549,7 +1549,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -1563,7 +1563,7 @@ shot woken 50676cd895af
 saved 1: 140 bytes, 587ac375
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 
 == face app_grid
 shot grid 08c6587ebf42
@@ -1583,7 +1583,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -1612,7 +1612,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, 49e57511
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 37c1b32e
 saved 12: 252 bytes, 5d470f75
@@ -1629,7 +1629,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -1670,7 +1670,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -1683,7 +1683,7 @@ saved 30: 144 bytes, b929e2d4
 saved 1: 140 bytes, 713e4ceb
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 shot reopened-again 0a3f68c1e156
 shot reopened-face 0a3f68c1e156
 shot reopened-view1 a977458d8a37
@@ -1714,30 +1714,30 @@ compass off
 saved 1: 140 bytes, c15393e0
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 
 == face timer_after_restart+reopened_timer_running
 saved 1: 140 bytes, 713e4ceb
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 shot reopened_timer_running-running 20d82492516d
 shot reopened_timer_running-done 8a0137eb0005
 saved 1: 140 bytes, 587ac375
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 
 == face timer_after_restart+reopened_after_timer
 saved 1: 140 bytes, 713e4ceb
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 shot reopened_after_timer-done e2857dc3bab7
 saved 1: 140 bytes, 587ac375
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 
 == app empty_start
 compass on
@@ -1794,7 +1794,7 @@ shot graph 05fbc0c19686
 saved 1: 140 bytes, 4f10b66e
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 
 == app all_views
 compass on
@@ -1966,7 +1966,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -2200,7 +2200,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, a78430bd
 saved 11: 108 bytes, 7ea1e351
 saved 12: 252 bytes, fea8d06d
@@ -2278,7 +2278,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -2430,7 +2430,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -2519,7 +2519,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -2587,7 +2587,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -2647,7 +2647,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -2783,7 +2783,7 @@ saved 3: 12 bytes, 647e38e5
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 225fb729
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, 0b21cdc0
 saved 11: 108 bytes, 12d1466f
 saved 12: 252 bytes, fea8d06d
@@ -2821,7 +2821,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -2952,7 +2952,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -3067,7 +3067,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, b8077025
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, 348a0de8
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -3110,7 +3110,7 @@ shot estimate 03deb634459e
 saved 1: 140 bytes, 395bbda6
 saved 3: 12 bytes, 69ef388c
 saved 4: 4 bytes, fb69b604
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 
 == app world_time
 compass on
@@ -3194,7 +3194,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -3314,7 +3314,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -3387,7 +3387,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -3443,7 +3443,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -3466,7 +3466,7 @@ buzz short
 saved 1: 140 bytes, bceead87
 saved 3: 12 bytes, 48910ce2
 saved 4: 4 bytes, fb69b604
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 
 == app clocks
 compass on
@@ -3587,7 +3587,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 10: 56 bytes, 010c7309
 saved 11: 108 bytes, 483b05c4
@@ -3611,7 +3611,7 @@ light off
 saved 1: 140 bytes, 6ddaab60
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 10: 56 bytes, de1b5f4a
 
 == app app_grid
@@ -3638,7 +3638,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -3669,7 +3669,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, 49e57511
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 37c1b32e
 saved 12: 252 bytes, 5d470f75
@@ -3688,7 +3688,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -3753,7 +3753,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 10: 56 bytes, de1b5f4a
 saved 11: 108 bytes, 483b05c4
@@ -3772,7 +3772,7 @@ light off
 saved 1: 140 bytes, f6c2f1ae
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 10: 56 bytes, 00a18dcb
 compass on
 buzz 600 200 600 200 600 200 1000
@@ -3828,7 +3828,7 @@ light off
 saved 1: 140 bytes, 6ddaab60
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 10: 56 bytes, de1b5f4a
 
 == app timer_after_restart+reopened_timer_running
@@ -3840,7 +3840,7 @@ light off
 saved 1: 140 bytes, f6c2f1ae
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 10: 56 bytes, 00a18dcb
 compass on
 compass off
@@ -3853,7 +3853,7 @@ shot reopened_timer_running-done 8a0137eb0005
 saved 1: 140 bytes, 6ddaab60
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 10: 56 bytes, de1b5f4a
 
 == app timer_after_restart+reopened_after_timer
@@ -3865,7 +3865,7 @@ light off
 saved 1: 140 bytes, f6c2f1ae
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 10: 56 bytes, 00a18dcb
 compass on
 buzz 600 200 600 200 600 200 1000
@@ -3877,7 +3877,7 @@ light off
 saved 1: 140 bytes, 6ddaab60
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 10: 56 bytes, de1b5f4a
 
 == face map_settings_one_by_one
@@ -3897,7 +3897,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -3925,7 +3925,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -3943,7 +3943,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -3963,7 +3963,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -4000,7 +4000,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -4017,7 +4017,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -4032,7 +4032,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -4049,7 +4049,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -4064,7 +4064,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -4103,7 +4103,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -4122,7 +4122,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -4139,7 +4139,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -4158,7 +4158,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -4175,7 +4175,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -4198,7 +4198,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -4221,7 +4221,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -4260,7 +4260,7 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d
@@ -4301,7 +4301,137 @@ saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 5: 172 bytes, e516082a
 saved 7: 56 bytes, 81b635a5
-saved 8: 4 bytes, 5730e33f
+saved 8: 4 bytes, 762768d9
+saved 9: 28 bytes, c98b7086
+saved 11: 108 bytes, 483b05c4
+saved 12: 252 bytes, fea8d06d
+saved 13: 228 bytes, 18d30e72
+saved 19: 4 bytes, ab3d76f3
+saved 20: 168 bytes, 5f6edc86
+saved 30: 144 bytes, b929e2d4
+
+== face seconds
+flick ignored
+ticks each second
+shot flicked 08c6587ebf42
+ticks each minute
+ticks each second
+ticks each minute
+shot dark 677cd0b17c18
+ticks each second
+ticks each minute
+light on
+shot view-opened c9c5d8f33634
+ticks each second
+light off
+shot view-closed 677cd0b17c18
+ticks each minute
+ticks each second
+buzz 250
+buzz 250
+buzz 250
+ticks each minute
+light on
+ticks each second
+light off
+ticks each minute
+buzz 250
+light on
+light off
+saved 1: 140 bytes, 2097d271
+saved 2: 160 bytes, d4b0cb1d
+saved 3: 12 bytes, 06da841b
+saved 4: 4 bytes, fb69b604
+saved 5: 172 bytes, e516082a
+saved 7: 56 bytes, 81b635a5
+saved 8: 4 bytes, 762768d9
+saved 9: 28 bytes, c98b7086
+saved 11: 108 bytes, 483b05c4
+saved 12: 252 bytes, fea8d06d
+saved 13: 228 bytes, 18d30e72
+saved 19: 4 bytes, ab3d76f3
+saved 20: 168 bytes, 5f6edc86
+saved 30: 144 bytes, b929e2d4
+
+== face ampm
+shot narrow 73487309469e
+shot wide c725e33b7b66
+shot 24-hour d7924cc3da7b
+light on
+shot world 114a3caae68a
+light off
+saved 1: 140 bytes, 90570e5f
+saved 2: 160 bytes, d4b0cb1d
+saved 3: 12 bytes, 06da841b
+saved 4: 4 bytes, fb69b604
+saved 5: 172 bytes, e516082a
+saved 7: 56 bytes, 81b635a5
+saved 8: 4 bytes, 762768d9
+saved 9: 28 bytes, c98b7086
+saved 11: 108 bytes, 483b05c4
+saved 12: 252 bytes, fea8d06d
+saved 13: 228 bytes, 18d30e72
+saved 19: 4 bytes, ab3d76f3
+saved 20: 168 bytes, 5f6edc86
+saved 30: 144 bytes, b929e2d4
+
+== app seconds
+compass on
+compass off
+flick ignored
+ticks each second
+shot flicked 08c6587ebf42
+ticks each minute
+ticks each second
+ticks each minute
+shot dark 677cd0b17c18
+ticks each second
+ticks each minute
+light on
+shot view-opened e89caaca9283
+ticks each second
+light off
+shot view-closed 677cd0b17c18
+ticks each minute
+ticks each second
+ticks each minute
+light on
+ticks each second
+light off
+ticks each minute
+light on
+light off
+saved 1: 140 bytes, 31c55cfc
+saved 2: 160 bytes, d4b0cb1d
+saved 3: 12 bytes, 06da841b
+saved 4: 4 bytes, fb69b604
+saved 5: 172 bytes, e516082a
+saved 7: 56 bytes, 81b635a5
+saved 8: 4 bytes, 762768d9
+saved 9: 28 bytes, c98b7086
+saved 11: 108 bytes, 483b05c4
+saved 12: 252 bytes, fea8d06d
+saved 13: 228 bytes, 18d30e72
+saved 19: 4 bytes, ab3d76f3
+saved 20: 168 bytes, 5f6edc86
+saved 30: 144 bytes, b929e2d4
+
+== app ampm
+compass on
+compass off
+shot narrow 73487309469e
+shot wide c725e33b7b66
+shot 24-hour d7924cc3da7b
+light on
+shot world 114a3caae68a
+light off
+saved 1: 140 bytes, 04a82916
+saved 2: 160 bytes, d4b0cb1d
+saved 3: 12 bytes, 06da841b
+saved 4: 4 bytes, fb69b604
+saved 5: 172 bytes, e516082a
+saved 7: 56 bytes, 81b635a5
+saved 8: 4 bytes, 762768d9
 saved 9: 28 bytes, c98b7086
 saved 11: 108 bytes, 483b05c4
 saved 12: 252 bytes, fea8d06d

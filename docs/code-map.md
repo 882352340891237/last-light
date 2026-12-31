@@ -16,6 +16,7 @@ Each `.c` file has a header that says what others may use. Generated files start
 | `messages`, `message_values` | Receiving from the phone, and saying hello |
 | `saved` | The list of storage numbers |
 | `screen`, `views`, `input` | Which screen is open, moving between them, and taps, swipes, flicks and buttons |
+| `seconds` | When the big time shows its seconds, and the tick each minute or second |
 | `face` | Where the parts of the face go, and when the map is drawn again |
 | `rows`, `items`, `popups`, `top_left`, `time_box`, `weather_graph`, `row_parts` | The parts of the face. `items` are the single readings that your own rows, the date row and the pop-ups all use |
 | `view_*` | One file for each full screen |

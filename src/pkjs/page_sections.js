@@ -30,7 +30,7 @@ module.exports = function (page) {
   form.insertBefore(page.cardStash, first);
   form.insertBefore(page.element('component component-heading', '<h4>Whole face</h4>'), first);
   addSection('colours', 'Colours and icons', ['BOX_COL', 'BOX_INK', 'BOX_SUN', 'FACE_COL', 'FACE_INK', 'ICON_STYLE', 'GREY_LBL']);
-  addSection('units', 'Units and formats', ['CLOCK24', 'UNITS', 'FEELS', 'TEMP_UNIT', 'WIND_UNIT', 'PRESS_UNIT', 'DAY_FMT', 'SECOND_TZ']);
+  addSection('units', 'Units and formats', ['CLOCK24', 'AMPM_RIGHT', 'SECONDS', 'UNITS', 'FEELS', 'TEMP_UNIT', 'WIND_UNIT', 'PRESS_UNIT', 'DAY_FMT', 'SECOND_TZ']);
   addSection('goals', 'Targets, countdown, holidays', ['STEP_GOAL', 'SLEEP_GOAL', 'HEALTH_CHART', 'CD_DATE', 'CD_NAME', 'HOL_MODE', 'HOL_PLACE']);
 
   // Settings that the cards have controls of their own for, or that only this page uses
@@ -98,6 +98,7 @@ module.exports = function (page) {
   function hasSchedule() { return page.value('SCHED_ON'); }
   function hasSmallMap() { return page.isSmallMap(page.mapMode()); }
   var IS_USED = {
+    AMPM_RIGHT: function () { return !page.value('CLOCK24'); },
     BIG_STATUS: function () { return page.mapMode() > 0; },
     TLA: hasSmallMap, TLB: hasSmallMap,
     SUN_MID: hasRow(1), TIDE_GRAPH: hasRow(3), TIDE_HTS: hasRow(3), STATUS_X: hasRow(8),

@@ -67,21 +67,27 @@ void app_timer_cancel(AppTimer *timer) {
 }
 
 static TickHandler s_on_tick;
-void tick_timer_service_subscribe(TimeUnits units, TickHandler handler) { s_on_tick = handler; }
+static TimeUnits s_tick_units = MINUTE_UNIT;
+void tick_timer_service_subscribe(TimeUnits units, TickHandler handler) {
+  if (units != s_tick_units) puts(units == SECOND_UNIT ? "ticks each second" : "ticks each minute");
+  s_on_tick = handler;
+  s_tick_units = units;
+}
 void tick_timer_service_unsubscribe(void) { s_on_tick = NULL; }
 
-static void advance(int64_t ms) {   // timers and minute ticks, in the order they fall due
+static void advance(int64_t ms) {   // timers and ticks, in the order they fall due
   int64_t end = s_now_ms + ms;
   for (;;) {
     AppTimer *next = NULL;
     for (int i = 0; i < MAX_TIMERS; i++)
       if (s_timers[i].used && s_timers[i].due_ms <= end && (!next || s_timers[i].due_ms < next->due_ms)) next = &s_timers[i];
-    int64_t minute = (s_now_ms / 60000 + 1) * 60000;
-    if (minute <= end && (!next || minute <= next->due_ms)) {
-      s_now_ms = minute;
+    int tick_ms = s_tick_units == SECOND_UNIT ? 1000 : 60000;
+    int64_t tick = (s_now_ms / tick_ms + 1) * tick_ms;
+    if (tick <= end && (!next || tick <= next->due_ms)) {
+      s_now_ms = tick;
       time_t now = fake_time(NULL);
       struct tm fields = *fake_localtime(&now);
-      if (s_on_tick) s_on_tick(&fields, MINUTE_UNIT);
+      if (s_on_tick) s_on_tick(&fields, now % 60 ? SECOND_UNIT : SECOND_UNIT | MINUTE_UNIT);
     } else if (next) {
       if (next->due_ms > s_now_ms) s_now_ms = next->due_ms;
       next->used = false;
@@ -223,6 +229,11 @@ void connection_service_unsubscribe(void) {}
 static AccelTapHandler s_on_flick;
 void accel_tap_service_subscribe(AccelTapHandler handler) { s_on_flick = handler; }
 void accel_tap_service_unsubscribe(void) { s_on_flick = NULL; }
+static bool s_light_is_on;
+static BacklightHandler s_on_backlight;
+void backlight_service_subscribe(BacklightHandler handler) { s_on_backlight = handler; }
+void backlight_service_unsubscribe(void) { s_on_backlight = NULL; }
+bool light_is_on(void) { return s_light_is_on; }
 static AccelDataHandler s_on_tilt;
 static AccelData s_tilt = {.z = -1000};
 void accel_data_service_subscribe(uint32_t samples, AccelDataHandler handler) { s_on_tilt = handler; }
@@ -396,6 +407,7 @@ void run_command(char *line) {
     s_tilt = (AccelData){.x = a, .y = b, .z = c};
     for (int i = 0; i < d; i++) if (s_on_tilt) s_on_tilt(&s_tilt, 1);
   } else if (IS("flick")) { if (s_on_flick) s_on_flick(ACCEL_AXIS_X, 1); else puts("flick ignored"); }
+  else if (IS("backlight")) { s_light_is_on = a; if (s_on_backlight) s_on_backlight(a); }
   else if (IS("tap")) { touch(TouchEvent_Touchdown, a, b); touch(TouchEvent_Liftoff, a, b); }
   else if (IS("swipe")) { touch(TouchEvent_Touchdown, a, b); touch(TouchEvent_Liftoff, c, d); }
   else if (IS("press")) {

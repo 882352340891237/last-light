@@ -16,6 +16,8 @@ Why Last Light is the way it is, where the code alone doesn't tell. If you undo 
 
 **Free memory comes first.** When it runs low, Pebble drops messages from the phone and says nothing: settings simply stop arriving (0.8.7 had this). So big things are only built into the app version when the face can't use them, buffers have a fixed size, and nothing asks for memory while drawing.
 
+**Seconds after a flick, not only with the light.** A tick each second wakes the watch 60 times as often, so seconds are off by default and can be shown only when you look. The backlight alone doesn't tell when that is: Pebble keeps it off in bright light, even after a flick, and it can be switched off. So a flick counts by itself. If a flick also opens a view, it still does.
+
 **Whole numbers in the map.** The watch works out `double`s in software, and the map has about 11,000 pixels. So it uses whole numbers scaled up, and is only worked out again every few minutes.
 
 **Saved data only grows.** New settings go at the end of the struct, new messages at the end of `messageKeys`, and a storage number is never used twice. An update then finds everything the older version left. Every number that comes in is checked against a table of limits, so bad data can't reach a list it doesn't fit.

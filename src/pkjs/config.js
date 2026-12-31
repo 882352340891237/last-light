@@ -189,6 +189,10 @@ var CONFIG = [
     items: [
       { type: 'heading', defaultValue: 'Time, date and units' },
       { type: 'toggle', messageKey: 'CLOCK24', label: '24-hour time', defaultValue: true },
+      { type: 'toggle', messageKey: 'AMPM_RIGHT', label: 'AM/PM on the right of the time', defaultValue: false },
+      { type: 'select', messageKey: 'SECONDS', label: 'Seconds', defaultValue: '0',
+        description: 'Always uses more battery: the watch wakes up every second instead of every minute.',
+        options: [{ label: 'Off', value: '0' }, { label: 'After a wrist flick, or while the light is on', value: '1' }, { label: 'Always', value: '2' }] },
       { type: 'select', messageKey: 'BOX_COL', label: 'Time box colour', defaultValue: '0',
         options: [{ label: 'White', value: '0' }, { label: 'Pale yellow', value: '1' }, { label: 'Peach', value: '2' },
           { label: 'Mint green', value: '3' },

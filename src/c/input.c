@@ -7,6 +7,7 @@
 #include "compass.h"
 #include "face.h"
 #include "gen_layout.h"
+#include "seconds.h"
 #include "settings.h"
 #include "view_compass.h"
 #include "view_world.h"
@@ -17,6 +18,8 @@
 // The only way into the views on the face: Pebble keeps touch and buttons to apps. So a flick also closes them.
 static void on_flick(AccelAxisType axis, int32_t direction) {
   auto_close_restart();
+  seconds_flicked();
+  if (g_settings.flick_views[0] == VIEW_NONE) return;  // it was only for the seconds
   if (anything_is_open() && g_settings.flick_views[0] != VIEW_NEXT)
     close_everything();
   else
@@ -117,7 +120,8 @@ static bool uses_touch(void) {
 
 void apply_input_settings(void) {
   static bool s_flick_is_on, s_touch_is_on;
-  bool want_flick = g_settings.flick_views[0] != VIEW_NONE;
+  bool flick_opens_view = g_settings.flick_views[0] != VIEW_NONE;
+  bool want_flick = flick_opens_view || seconds_need_flicks();
   // Today only apps get touch. If a later firmware gives it to watchfaces, this turns it on there by itself.
   bool want_touch = uses_touch() && touch_service_is_enabled();
   if (want_flick && !s_flick_is_on) accel_tap_service_subscribe(on_flick);
@@ -126,7 +130,7 @@ void apply_input_settings(void) {
   if (!want_touch && s_touch_is_on) touch_service_unsubscribe();
   s_flick_is_on = want_flick;
   s_touch_is_on = want_touch;
-  if (!want_flick && !want_touch) {  // there would be no way to close them
+  if (!flick_opens_view && !want_touch) {  // there would be no way to close them
     close_view();
     close_small_compass();
   }
