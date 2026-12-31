@@ -20,7 +20,7 @@ Why Last Light is the way it is, where the code alone doesn't tell. If you undo 
 
 **Each second only draws the seconds.** The rest of the face would be the same, so `screen.c` leaves the last picture in the frame buffer. The window has no background colour for that reason: Pebble would fill it first.
 
-**A smaller time buys a row.** A row takes 17 pixels. Digits of 48 instead of 57 pixels with tighter gaps give exactly that, and on the 24-hour clock seconds force the time down to 48 anyway. The larger seconds are narrow letters because there are only 28 pixels beside a 24-hour time.
+**A smaller time buys a row.** A row takes 17 pixels. Digits of 48 instead of 57 pixels with tighter gaps give exactly that, and on the 24-hour clock seconds force the time down to 48 anyway. The time stands where 12:58 would be in the middle, so it doesn't move at 10:00. The seconds are narrow digits because there are only 28 pixels beside a 24-hour time.
 
 **Whole numbers in the map.** The watch works out `double`s in software, and the map has about 11,000 pixels. So it uses whole numbers scaled up, and is only worked out again every few minutes.
 

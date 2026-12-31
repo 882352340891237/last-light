@@ -54,7 +54,7 @@ typedef struct {
 // only show now and then keep their place, or the time would move just when you look at it.
 static BigTime place_big_time(int box_y, int size, bool has_seconds, const struct tm *when) {
   enum { GAP = 4 };
-  static const uint8_t SECONDS_FONTS[] = {FONT_LCD, FONT_SECONDS_22, FONT_SECONDS_30};
+  static const uint8_t SECONDS_FONTS[] = {FONT_SECONDS_22, FONT_SECONDS_30};
   int hour = g_settings.clock24 ? when->tm_hour : when->tm_hour % 12 ? when->tm_hour % 12 : 12;
   bool is_short = !g_settings.clock24 && hour < 10, is_one_line = size == TIME_SMALL && has_seconds;
   BigTime time = {.y = box_y + BOXES[size].time_y, .font = FONT_TIME};
@@ -79,7 +79,7 @@ static BigTime place_big_time(int box_y, int size, bool has_seconds, const struc
     if (half_is_right)
       right = time.half_x - GAP;
     else
-      left += width + GAP;
+      left += width + GAP;  // AM is as wide as PM in this font
   }
   if (has_seconds && !is_one_line) {
     time.seconds_font = SECONDS_FONTS[g_settings.seconds_size];
@@ -88,10 +88,10 @@ static BigTime place_big_time(int box_y, int size, bool has_seconds, const struc
     right = MIN(right, time.seconds_x + gfx_text_ink_left(time.seconds_font, "88") - GAP);
   }
 
-  // Measured with 8s, the widest digit, so that it only moves when the number of digits does.
+  // Measured with 8s, the widest digit, and as if the hour had two digits, so that it never moves: not at 10:00 either.
   char widest[] = "88:88:88";
   if (!is_one_line) widest[5] = 0;
-  if (!g_settings.clock24) widest[0] = is_short ? '!' : '1';
+  if (!g_settings.clock24) widest[0] = '1';
   int ink_left = gfx_text_ink_left(time.font, widest), ink_right = gfx_text_ink_right(time.font, widest);
   bool is_against_right = size == TIME_LARGE && right == BOX_TEXT_RIGHT;  // the full-size time fills the box on its own
   time.x = is_against_right ? right - ink_right : (left + right - ink_left - ink_right) / 2;

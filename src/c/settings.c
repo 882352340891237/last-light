@@ -42,7 +42,7 @@ static const Settings DEFAULTS = {
     .popup_order = POPUPS_SMART,
     .popup_style = POPUP_WHITE_TEXT,
     .chime_volume = 50,
-    .seconds_size = 2,
+    .seconds_size = 1,
     .extra_row = ROW_THIS_WEEK,
 };
 
@@ -145,7 +145,7 @@ static const Rule RULES[] = {
     {&MESSAGE_KEY_MOVE_BUZZ, FIELD(move_reminder_choice), false, 0, 5},
     {&MESSAGE_KEY_AMPM_RIGHT, FIELD(ampm_on_right), false, 0, 1},
     {&MESSAGE_KEY_SECONDS, FIELD(seconds), false, 0, SECONDS_ALWAYS},
-    {&MESSAGE_KEY_SECONDS_SIZE, FIELD(seconds_size), false, 0, 2},
+    {&MESSAGE_KEY_SECONDS_SIZE, FIELD(seconds_size), false, 0, 1},
     {&MESSAGE_KEY_TIME_SIZE, FIELD(time_size), false, 0, TIME_SMALL},
     {&MESSAGE_KEY_ROW5, FIELD(extra_row), false, 0, ROW_COUNT - 1},
 };

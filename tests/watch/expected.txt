@@ -29,7 +29,7 @@ shot weeks 9488557042bd
 shot graph 9488557042bd
 light off
 compass off
-saved 1: 144 bytes, 56460a86
+saved 1: 144 bytes, aec0de15
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 8: 4 bytes, c653a7ea
@@ -130,7 +130,7 @@ light on
 shot units4-3 4e5271e55c41
 light off
 shot units4-7 bcf850399bf5
-saved 1: 144 bytes, babc3d91
+saved 1: 144 bytes, 62416a02
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -300,7 +300,7 @@ light on
 shot place8-view16 ed7902fb967c
 light off
 compass off
-saved 1: 144 bytes, 8e36ac90
+saved 1: 144 bytes, d6145723
 saved 2: 160 bytes, c8423095
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -376,7 +376,7 @@ shot order4a 0eaa10afb7bd
 shot order4b 2d5b5d04c9ba
 shot order5a 822affd6967f
 shot order5b bb3d06f65609
-saved 1: 144 bytes, 1cab6eef
+saved 1: 144 bytes, d4cdc45c
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -526,7 +526,7 @@ shot piece8 35acb3ffd0b3
 shot piece9 05190ed3741b
 shot piece10 223a12830510
 shot piece11 2262f3cd09ab
-saved 1: 144 bytes, b8a92c24
+saved 1: 144 bytes, 0086d6b7
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -613,7 +613,7 @@ shot items48-1 20ad9b1aa157
 shot items48-2 304776cd3d39
 shot joined 94bf8eb2ccef
 shot corners 94bf8eb2ccef
-saved 1: 144 bytes, e0d389dc
+saved 1: 144 bytes, 28b1346f
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -671,7 +671,7 @@ shot month8 50f6d7595fb8
 shot month9 7b6c6b171164
 shot month10 b18a417cd20b
 shot month11 bb0de6c8c080
-saved 1: 144 bytes, c72134cd
+saved 1: 144 bytes, 6ea6613e
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -727,7 +727,7 @@ light on
 shot view4 d9b5b2a72f24
 light off
 shot view3 8b3b81f12fb4
-saved 1: 144 bytes, e71094e3
+saved 1: 144 bytes, 9f32ea50
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -819,7 +819,7 @@ shot items1-36 05096502fe6e
 shot items1-40 ee9184095e78
 shot items1-44 e06a93c941ad
 shot items1-48 d3a924419f88
-saved 1: 144 bytes, 4b2de3e6
+saved 1: 144 bytes, a3a8b775
 saved 2: 160 bytes, d980ac69
 saved 3: 12 bytes, 647e38e5
 saved 4: 4 bytes, fb69b604
@@ -851,7 +851,7 @@ shot tomorrow 47950daecfef
 light on
 shot tomorrow-view 54c79d26dd52
 light off
-saved 1: 144 bytes, 8bde7c74
+saved 1: 144 bytes, d3bc2707
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -952,7 +952,7 @@ light on
 shot no-sea-view 6ccf537b4962
 shot unknown 6ccf537b4962
 light off
-saved 1: 144 bytes, ead145a8
+saved 1: 144 bytes, 32aef03b
 saved 2: 160 bytes, 171af1e6
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -1043,7 +1043,7 @@ shot far-tides 0a054bb770c1
 shot wave-icons 2895ad29979e
 light off
 shot far-tides-us bc062e2ca1f7
-saved 1: 144 bytes, d273e351
+saved 1: 144 bytes, 79f90fc2
 saved 2: 160 bytes, d932a58d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -1087,7 +1087,7 @@ shot charging 6ca7559782fb
 shot full d50985f26bab
 shot unplugged 9862fe3e183f
 shot estimate 03deb634459e
-saved 1: 144 bytes, 86493387
+saved 1: 144 bytes, 3e6b88f4
 saved 3: 12 bytes, 69ef388c
 saved 4: 4 bytes, fb69b604
 saved 8: 4 bytes, c653a7ea
@@ -1115,7 +1115,7 @@ light off
 light on
 shot after-change 74bdecf0874b
 light off
-saved 1: 144 bytes, 1800d05b
+saved 1: 144 bytes, d02325c8
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -1228,7 +1228,7 @@ shot weeks c6933fc8c8ca
 shot weeks-closed 40da9c183574
 shot weeks-timeout 40da9c183574
 shot nothing 40da9c183574
-saved 1: 144 bytes, 73449785
+saved 1: 144 bytes, 1ac9c3f6
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -1297,7 +1297,7 @@ shot steady d769e71eb83b
 shot face d769e71eb83b
 light off
 compass off
-saved 1: 144 bytes, 0f0a3e4e
+saved 1: 144 bytes, 678511dd
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -1351,7 +1351,7 @@ shot sky-map fb9f7d5142d2
 shot north 70a3b8ea4a96
 light off
 compass off
-saved 1: 144 bytes, 8e36ac90
+saved 1: 144 bytes, d6145723
 saved 2: 160 bytes, 43910f3d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -1399,7 +1399,7 @@ to phone: HELLO=1
 to phone: HELLO=1
 buzz short
 buzz 90 105 90
-saved 1: 144 bytes, fa414cf2
+saved 1: 144 bytes, 52bc2081
 saved 3: 12 bytes, 48910ce2
 saved 4: 4 bytes, fb69b604
 saved 8: 4 bytes, c653a7ea
@@ -1543,7 +1543,7 @@ shot stopped7 5ef81a70eed6
 light off
 shot cleared c22bef5723d4
 shot stopwatch-12h 57727d86fbf4
-saved 1: 144 bytes, a9afc9c5
+saved 1: 144 bytes, 5134f636
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -1560,7 +1560,7 @@ saved 30: 144 bytes, b929e2d4
 
 == face timer_wakeup
 shot woken 50676cd895af
-saved 1: 144 bytes, faa66571
+saved 1: 144 bytes, a22b91e2
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 8: 4 bytes, c653a7ea
@@ -1577,7 +1577,7 @@ shot after100-190 4119f051d2a9
 light off
 shot own-screen 08c6587ebf42
 shot settings-open 677cd0b17c18
-saved 1: 144 bytes, 4a95ff0f
+saved 1: 144 bytes, 02b8547c
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -1606,7 +1606,7 @@ shot world 26eda2db81f2
 shot weather 26eda2db81f2
 shot text-number 26eda2db81f2
 light off
-saved 1: 144 bytes, 779bb7ca
+saved 1: 144 bytes, d0168b59
 saved 2: 160 bytes, 7ebdc508
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -1623,7 +1623,7 @@ saved 30: 144 bytes, b929e2d4
 
 == face saved_state+reopened
 shot saved_state-saved e49757ced097
-saved 1: 144 bytes, 390710d2
+saved 1: 144 bytes, 9181e461
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -1664,7 +1664,7 @@ light on
 shot reopened-view16 71ae7f95d26a
 light off
 compass off
-saved 1: 144 bytes, 70c009e2
+saved 1: 144 bytes, c93add71
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -1680,7 +1680,7 @@ saved 20: 168 bytes, 5f6edc86
 saved 30: 144 bytes, b929e2d4
 
 == face timer_after_restart+reopened
-saved 1: 144 bytes, c62b50ef
+saved 1: 144 bytes, 7e4da65c
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 8: 4 bytes, c653a7ea
@@ -1711,30 +1711,30 @@ light on
 shot reopened-view16 5865acb82598
 light off
 compass off
-saved 1: 144 bytes, bece64d4
+saved 1: 144 bytes, 06ac0f67
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 8: 4 bytes, c653a7ea
 
 == face timer_after_restart+reopened_timer_running
-saved 1: 144 bytes, c62b50ef
+saved 1: 144 bytes, 7e4da65c
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 8: 4 bytes, c653a7ea
 shot reopened_timer_running-running 20d82492516d
 shot reopened_timer_running-done 8a0137eb0005
-saved 1: 144 bytes, faa66571
+saved 1: 144 bytes, a22b91e2
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 8: 4 bytes, c653a7ea
 
 == face timer_after_restart+reopened_after_timer
-saved 1: 144 bytes, c62b50ef
+saved 1: 144 bytes, 7e4da65c
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 8: 4 bytes, c653a7ea
 shot reopened_after_timer-done e2857dc3bab7
-saved 1: 144 bytes, faa66571
+saved 1: 144 bytes, a22b91e2
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 8: 4 bytes, c653a7ea
@@ -1791,7 +1791,7 @@ shot view15 6e60b47e6759
 light off
 shot weeks 742f1e94f684
 shot graph 05fbc0c19686
-saved 1: 144 bytes, 2b8bbc5a
+saved 1: 144 bytes, 84068fe9
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 8: 4 bytes, c653a7ea
@@ -1960,7 +1960,7 @@ light off
 light on
 shot units4-7 e05dc4cd793a
 light off
-saved 1: 144 bytes, b9f95744
+saved 1: 144 bytes, 01d701d7
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -2194,7 +2194,7 @@ light on
 shot place8-view16 cc0b61fe3069
 compass off
 light off
-saved 1: 144 bytes, a4119e3d
+saved 1: 144 bytes, 4b96caae
 saved 2: 160 bytes, c8423095
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -2272,7 +2272,7 @@ shot order4a 0eaa10afb7bd
 shot order4b 2d5b5d04c9ba
 shot order5a 822affd6967f
 shot order5b bb3d06f65609
-saved 1: 144 bytes, b5743e66
+saved 1: 144 bytes, 0def11f5
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -2424,7 +2424,7 @@ shot piece8 35acb3ffd0b3
 shot piece9 05190ed3741b
 shot piece10 223a12830510
 shot piece11 2262f3cd09ab
-saved 1: 144 bytes, f9150839
+saved 1: 144 bytes, a09a34aa
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -2513,7 +2513,7 @@ shot items48-1 20ad9b1aa157
 shot items48-2 304776cd3d39
 shot joined 94bf8eb2ccef
 shot corners 94bf8eb2ccef
-saved 1: 144 bytes, 67072791
+saved 1: 144 bytes, 0e8c5402
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -2581,7 +2581,7 @@ shot month8 50f6d7595fb8
 shot month9 7b6c6b171164
 shot month10 b18a417cd20b
 shot month11 bb0de6c8c080
-saved 1: 144 bytes, bef78e34
+saved 1: 144 bytes, 06d538c7
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -2641,7 +2641,7 @@ light off
 light on
 shot view3 4bb28f6ec5c2
 light off
-saved 1: 144 bytes, 13f47052
+saved 1: 144 bytes, 6c6f43e1
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -2777,7 +2777,7 @@ shot items1-36 05096502fe6e
 shot items1-40 ee9184095e78
 shot items1-44 e06a93c941ad
 shot items1-48 d3a924419f88
-saved 1: 144 bytes, 8f14d67a
+saved 1: 144 bytes, e78faa09
 saved 2: 160 bytes, d980ac69
 saved 3: 12 bytes, 647e38e5
 saved 4: 4 bytes, fb69b604
@@ -2815,7 +2815,7 @@ shot tomorrow 47950daecfef
 light on
 shot tomorrow-view 46778cc2a090
 light off
-saved 1: 144 bytes, d79db315
+saved 1: 144 bytes, 7f22df86
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -2946,7 +2946,7 @@ light on
 shot no-sea-view 489d563f3502
 light off
 shot unknown e025ea0576e4
-saved 1: 144 bytes, bf6ffc69
+saved 1: 144 bytes, 66f528da
 saved 2: 160 bytes, 171af1e6
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -3061,7 +3061,7 @@ shot wave-icons bc062e2ca1f7
 light on
 shot far-tides-us cebb9ae5edd5
 light off
-saved 1: 144 bytes, e84d0288
+saved 1: 144 bytes, 302aad1b
 saved 2: 160 bytes, d932a58d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -3107,7 +3107,7 @@ shot charging 6ca7559782fb
 shot full d50985f26bab
 shot unplugged 9862fe3e183f
 shot estimate 03deb634459e
-saved 1: 144 bytes, eeedff12
+saved 1: 144 bytes, 4768d2a1
 saved 3: 12 bytes, 69ef388c
 saved 4: 4 bytes, fb69b604
 saved 8: 4 bytes, c653a7ea
@@ -3188,7 +3188,7 @@ light off
 light on
 shot after-change 74bdecf0874b
 light off
-saved 1: 144 bytes, 7b6c3fda
+saved 1: 144 bytes, d3e71369
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -3308,7 +3308,7 @@ shot weeks c6933fc8c8ca
 shot weeks-closed 40da9c183574
 shot weeks-timeout 40da9c183574
 shot nothing 40da9c183574
-saved 1: 144 bytes, 73449785
+saved 1: 144 bytes, 1ac9c3f6
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -3381,7 +3381,7 @@ shot steady d769e71eb83b
 compass off
 light off
 shot face 677cd0b17c18
-saved 1: 144 bytes, d646a267
+saved 1: 144 bytes, 8e68f7d4
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -3437,7 +3437,7 @@ shot sky-map bc219f579073
 shot north 6e5e062814cc
 compass off
 light off
-saved 1: 144 bytes, a4119e3d
+saved 1: 144 bytes, 4b96caae
 saved 2: 160 bytes, 43910f3d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -3463,7 +3463,7 @@ to phone: HELLO=1
 to phone: HELLO=1
 to phone: HELLO=1
 buzz short
-saved 1: 144 bytes, 5f644c03
+saved 1: 144 bytes, 1786a170
 saved 3: 12 bytes, 48910ce2
 saved 4: 4 bytes, fb69b604
 saved 8: 4 bytes, c653a7ea
@@ -3581,7 +3581,7 @@ shot stopped7 ba37bdf563e1
 shot cleared 2287c836db77
 shot stopwatch-12h 6001939fa7d5
 light off
-saved 1: 144 bytes, 1f4e4218
+saved 1: 144 bytes, 672becab
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -3608,7 +3608,7 @@ wakeup 7 cancelled
 light on
 shot woken 19614f426f42
 light off
-saved 1: 144 bytes, 7c8f7454
+saved 1: 144 bytes, c46d1ee7
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 8: 4 bytes, c653a7ea
@@ -3632,7 +3632,7 @@ light on
 light off
 shot settings-open 135008331ae9
 closed
-saved 1: 144 bytes, ae19172e
+saved 1: 144 bytes, 0693eabd
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -3663,7 +3663,7 @@ shot world 26eda2db81f2
 light off
 shot weather ed8b7a7fb7f6
 shot text-number ed8b7a7fb7f6
-saved 1: 144 bytes, 9f49403f
+saved 1: 144 bytes, 576b95ac
 saved 2: 160 bytes, 7ebdc508
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -3682,7 +3682,7 @@ saved 30: 144 bytes, b929e2d4
 compass on
 compass off
 shot saved_state-saved e49757ced097
-saved 1: 144 bytes, ae5be367
+saved 1: 144 bytes, 667e38d4
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -3747,7 +3747,7 @@ light off
 light on
 shot reopened-view15 ea5774babd9d
 light off
-saved 1: 144 bytes, b1e3e6b6
+saved 1: 144 bytes, 0a5eba45
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -3769,7 +3769,7 @@ compass off
 light on
 wakeup in 300 s
 light off
-saved 1: 144 bytes, 59f66b9a
+saved 1: 144 bytes, b2713f29
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 8: 4 bytes, c653a7ea
@@ -3825,7 +3825,7 @@ light off
 light on
 shot reopened-view15 ea5774babd9d
 light off
-saved 1: 144 bytes, 7c8f7454
+saved 1: 144 bytes, c46d1ee7
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 8: 4 bytes, c653a7ea
@@ -3837,7 +3837,7 @@ compass off
 light on
 wakeup in 300 s
 light off
-saved 1: 144 bytes, 59f66b9a
+saved 1: 144 bytes, b2713f29
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 8: 4 bytes, c653a7ea
@@ -3850,7 +3850,7 @@ light off
 buzz 600 200 600 200 600 200 1000
 wakeup 7 cancelled
 shot reopened_timer_running-done 8a0137eb0005
-saved 1: 144 bytes, 7c8f7454
+saved 1: 144 bytes, c46d1ee7
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 8: 4 bytes, c653a7ea
@@ -3862,7 +3862,7 @@ compass off
 light on
 wakeup in 300 s
 light off
-saved 1: 144 bytes, 59f66b9a
+saved 1: 144 bytes, b2713f29
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 8: 4 bytes, c653a7ea
@@ -3874,7 +3874,7 @@ compass off
 light on
 shot reopened_after_timer-done bf5624de486f
 light off
-saved 1: 144 bytes, 7c8f7454
+saved 1: 144 bytes, c46d1ee7
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
 saved 8: 4 bytes, c653a7ea
@@ -3891,7 +3891,7 @@ shot relief 1def6fa00130
 shot night c8ee72ecdbb1
 shot twilight_line 9085f8edc830
 shot cross 04c635b06dec
-saved 1: 144 bytes, 837fd3e9
+saved 1: 144 bytes, 2b05005a
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -3919,7 +3919,7 @@ shot relief 1def6fa00130
 shot night c8ee72ecdbb1
 shot twilight_line 9085f8edc830
 shot cross 04c635b06dec
-saved 1: 144 bytes, c2e77ac8
+saved 1: 144 bytes, 0ac5255b
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -3937,7 +3937,7 @@ saved 30: 144 bytes, b929e2d4
 == face places_past_the_map
 shot latitude89 8e96217deb89
 shot latitude-89 33a079bd5d3c
-saved 1: 144 bytes, 4cbdcc00
+saved 1: 144 bytes, 949b7693
 saved 2: 160 bytes, 6951f10e
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -3957,7 +3957,7 @@ compass on
 compass off
 shot latitude89 8e96217deb89
 shot latitude-89 33a079bd5d3c
-saved 1: 144 bytes, 5d61448d
+saved 1: 144 bytes, 04e670fe
 saved 2: 160 bytes, 6951f10e
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -3994,7 +3994,7 @@ shot graph-bottom aa31bd8e6fe3
 light off
 shot tall-first 51a208be655b
 shot tall-with-weeks 136d30ad4ac1
-saved 1: 144 bytes, 15718332
+saved 1: 144 bytes, 6dec56c1
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -4011,7 +4011,7 @@ saved 30: 144 bytes, b929e2d4
 
 == face saved_state+older_settings
 shot saved_state-saved e49757ced097
-saved 1: 144 bytes, 390710d2
+saved 1: 144 bytes, 9181e461
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -4026,7 +4026,7 @@ saved 19: 4 bytes, ab3d76f3
 saved 20: 168 bytes, 5f6edc86
 saved 30: 144 bytes, b929e2d4
 shot older_settings-face b4dd1ddcacb9
-saved 1: 144 bytes, 80391511
+saved 1: 144 bytes, 27be4182
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -4043,7 +4043,7 @@ saved 30: 144 bytes, b929e2d4
 
 == face saved_state+oldest_settings
 shot saved_state-saved e49757ced097
-saved 1: 144 bytes, 390710d2
+saved 1: 144 bytes, 9181e461
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -4058,7 +4058,7 @@ saved 19: 4 bytes, ab3d76f3
 saved 20: 168 bytes, 5f6edc86
 saved 30: 144 bytes, b929e2d4
 shot oldest_settings-face ac2520c20c54
-saved 1: 144 bytes, a37ba7cb
+saved 1: 144 bytes, 5b9dfd38
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -4097,7 +4097,7 @@ shot graph-bottom 5509c9ea4066
 light off
 shot tall-first 51a208be655b
 shot tall-with-weeks 136d30ad4ac1
-saved 1: 144 bytes, 956aaf6b
+saved 1: 144 bytes, 4d8d04d8
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -4116,7 +4116,7 @@ saved 30: 144 bytes, b929e2d4
 compass on
 compass off
 shot saved_state-saved e49757ced097
-saved 1: 144 bytes, ae5be367
+saved 1: 144 bytes, 667e38d4
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -4133,7 +4133,7 @@ saved 30: 144 bytes, b929e2d4
 compass on
 shot older_settings-face 74aebf5e7e34
 compass off
-saved 1: 144 bytes, f04aae8c
+saved 1: 144 bytes, 3828591f
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -4152,7 +4152,7 @@ saved 30: 144 bytes, b929e2d4
 compass on
 compass off
 shot saved_state-saved e49757ced097
-saved 1: 144 bytes, ae5be367
+saved 1: 144 bytes, 667e38d4
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -4169,7 +4169,7 @@ saved 30: 144 bytes, b929e2d4
 compass on
 shot oldest_settings-face 80d07e66d5e4
 compass off
-saved 1: 144 bytes, 87e52d96
+saved 1: 144 bytes, e0600125
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -4192,7 +4192,7 @@ shot nearly 08c6587ebf42
 light on
 shot opened-again b5d3b89a7da0
 light off
-saved 1: 144 bytes, e2f6197d
+saved 1: 144 bytes, 8a7b45ee
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -4215,7 +4215,7 @@ shot view-time-over 215828f8d830
 shot nearly 215828f8d830
 closed
 light off
-saved 1: 144 bytes, 2e04b480
+saved 1: 144 bytes, 75e25f13
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -4254,7 +4254,7 @@ shot latitude-78 7cd34d57920f
 shot latitude-86 577e347bb0de
 shot latitude-88 8bb4adc34214
 shot latitude82 8bb4adc34214
-saved 1: 144 bytes, 45db2267
+saved 1: 144 bytes, fdfd77d4
 saved 2: 160 bytes, 7893771d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -4295,7 +4295,7 @@ shot latitude-78 7cd34d57920f
 shot latitude-86 577e347bb0de
 shot latitude-88 8bb4adc34214
 shot latitude82 8bb4adc34214
-saved 1: 144 bytes, 2139edd2
+saved 1: 144 bytes, 79b4c161
 saved 2: 160 bytes, 7893771d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -4338,7 +4338,7 @@ ticks each minute
 buzz 250
 light on
 light off
-saved 1: 144 bytes, eea83b75
+saved 1: 144 bytes, 962d67e6
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -4354,13 +4354,19 @@ saved 20: 168 bytes, 5f6edc86
 saved 30: 144 bytes, b929e2d4
 
 == face ampm
-shot narrow c160683ac34a
+shot narrow cebf4e01fbcf
 shot wide 096d4e3fd3e6
 shot 24-hour d7924cc3da7b
+ticks each second
+shot steady-1 cbfd29770e28
+shot steady0 177c7c520864
+shot steady1 b772df4a10fa
+shot steady2 f9dd6fd9683e
+ticks each minute
 light on
-shot world b32511d6ea9f
+shot world ddeb76f212cf
 light off
-saved 1: 144 bytes, 3e47e25b
+saved 1: 144 bytes, c29f7a99
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -4401,7 +4407,7 @@ light off
 ticks each minute
 light on
 light off
-saved 1: 144 bytes, 5796d068
+saved 1: 144 bytes, 9f747afb
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -4419,13 +4425,20 @@ saved 30: 144 bytes, b929e2d4
 == app ampm
 compass on
 compass off
-shot narrow c160683ac34a
+shot narrow cebf4e01fbcf
 shot wide 096d4e3fd3e6
 shot 24-hour d7924cc3da7b
+ticks each second
+shot steady-1 cbfd29770e28
+shot steady0 177c7c520864
+shot steady1 b772df4a10fa
+shot steady2 f9dd6fd9683e
+ticks each minute
 light on
-shot world b32511d6ea9f
+shot world ddeb76f212cf
+ticks each second
 light off
-saved 1: 144 bytes, b4b1b182
+saved 1: 144 bytes, 40f74240
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -4442,214 +4455,145 @@ saved 30: 144 bytes, b929e2d4
 
 == face seconds_drawn_alone
 ticks each second
-shot start00 b5519ecc47a3
-shot alone00-0 2baca7ee7905
-shot all00-0 2baca7ee7905
-shot alone00-1 e13ba6b63036
-shot all00-1 e13ba6b63036
-shot alone00-2 34ad29571fe9
-shot all00-2 34ad29571fe9
-shot alone00-3 56c28d1462e3
-shot all00-3 56c28d1462e3
-shot alone00-4 2f6522efba4f
-shot all00-4 2f6522efba4f
-shot alone00-5 0547a53b28f7
-shot all00-5 0547a53b28f7
-shot alone00-6 3f1298cfc3a7
-shot all00-6 3f1298cfc3a7
-shot alone00-7 32f3dfdeb7c4
-shot all00-7 32f3dfdeb7c4
-shot alone00-8 6e115da73bcd
-shot all00-8 6e115da73bcd
-shot alone00-9 c6d77f5708e4
-shot all00-9 c6d77f5708e4
-shot alone00-10 074023b29700
-shot all00-10 074023b29700
-shot start01 b0f7a97b936b
-shot alone01-0 5614336ecdbc
-shot all01-0 5614336ecdbc
-shot alone01-1 23aeb2c2cf54
-shot all01-1 23aeb2c2cf54
-shot alone01-2 ac2d3bf99fca
-shot all01-2 ac2d3bf99fca
-shot alone01-3 242748d8298c
-shot all01-3 242748d8298c
-shot alone01-4 23eeb1db8d21
-shot all01-4 23eeb1db8d21
-shot alone01-5 0a077da2c27f
-shot all01-5 0a077da2c27f
-shot alone01-6 8c6659cd5def
-shot all01-6 8c6659cd5def
-shot alone01-7 d109ab359f86
-shot all01-7 d109ab359f86
-shot alone01-8 ba1896896e3e
-shot all01-8 ba1896896e3e
-shot alone01-9 c6bc5b073c0e
-shot all01-9 c6bc5b073c0e
-shot alone01-10 709d62d860df
-shot all01-10 709d62d860df
-shot start02 7057240a2177
-shot alone02-0 d17ae4a9a73b
-shot all02-0 d17ae4a9a73b
-shot alone02-1 7a8742da3dbd
-shot all02-1 7a8742da3dbd
-shot alone02-2 742c74393966
-shot all02-2 742c74393966
-shot alone02-3 b243ca4364b9
-shot all02-3 b243ca4364b9
-shot alone02-4 7b395a233f22
-shot all02-4 7b395a233f22
-shot alone02-5 025ce6e50d6b
-shot all02-5 025ce6e50d6b
-shot alone02-6 c777c9a5051d
-shot all02-6 c777c9a5051d
-shot alone02-7 e3260594e4fd
-shot all02-7 e3260594e4fd
-shot alone02-8 b942414e491e
-shot all02-8 b942414e491e
-shot alone02-9 baa2588e4e5b
-shot all02-9 baa2588e4e5b
-shot alone02-10 96d8de3a4301
-shot all02-10 96d8de3a4301
-shot start10 07ecdc571e61
-shot alone10-0 fd5a3bbe32d6
-shot all10-0 fd5a3bbe32d6
-shot alone10-1 56bc92c60f77
-shot all10-1 56bc92c60f77
-shot alone10-2 840f788fb148
-shot all10-2 840f788fb148
-shot alone10-3 1323bb6d83ef
-shot all10-3 1323bb6d83ef
-shot alone10-4 3445d3d51986
-shot all10-4 3445d3d51986
-shot alone10-5 a30d446ab5c7
-shot all10-5 a30d446ab5c7
-shot alone10-6 0f56718152b1
-shot all10-6 0f56718152b1
-shot alone10-7 38ed793c29b0
-shot all10-7 38ed793c29b0
-shot alone10-8 bca74e91d86f
-shot all10-8 bca74e91d86f
-shot alone10-9 bd55c351c20c
-shot all10-9 bd55c351c20c
-shot alone10-10 c50047541eed
-shot all10-10 c50047541eed
-shot start11 938a69e30444
-shot alone11-0 966f7388bd1a
-shot all11-0 966f7388bd1a
-shot alone11-1 1062f9846cff
-shot all11-1 1062f9846cff
-shot alone11-2 5189bdf00c93
-shot all11-2 5189bdf00c93
-shot alone11-3 7a5477b40a6c
-shot all11-3 7a5477b40a6c
-shot alone11-4 8363e1e70459
-shot all11-4 8363e1e70459
-shot alone11-5 efbbb2de7440
-shot all11-5 efbbb2de7440
-shot alone11-6 514ee44537ad
-shot all11-6 514ee44537ad
-shot alone11-7 1fba02cfccfe
-shot all11-7 1fba02cfccfe
-shot alone11-8 63e9c5944001
-shot all11-8 63e9c5944001
-shot alone11-9 3324a3408906
-shot all11-9 3324a3408906
-shot alone11-10 e878bc69b98e
-shot all11-10 e878bc69b98e
-shot start12 e3e246e5b271
-shot alone12-0 47d40b1e4569
-shot all12-0 47d40b1e4569
-shot alone12-1 f609654c30a6
-shot all12-1 f609654c30a6
-shot alone12-2 5600e6c8ca4d
-shot all12-2 5600e6c8ca4d
-shot alone12-3 50bcdde7c66d
-shot all12-3 50bcdde7c66d
-shot alone12-4 117d455c18b9
-shot all12-4 117d455c18b9
-shot alone12-5 9466242c3b72
-shot all12-5 9466242c3b72
-shot alone12-6 9082f65a7448
-shot all12-6 9082f65a7448
-shot alone12-7 a4405f6d3f6e
-shot all12-7 a4405f6d3f6e
-shot alone12-8 bca4b11e6de0
-shot all12-8 bca4b11e6de0
-shot alone12-9 fecb092e260b
-shot all12-9 fecb092e260b
-shot alone12-10 ca3277faf0f5
-shot all12-10 ca3277faf0f5
-shot start20 d2d59d0af0d0
-shot alone20-0 4503ddf18f21
-shot all20-0 4503ddf18f21
-shot alone20-1 d3c3a34fa76d
-shot all20-1 d3c3a34fa76d
-shot alone20-2 b82d594bc0d2
-shot all20-2 b82d594bc0d2
-shot alone20-3 aaa232a89620
-shot all20-3 aaa232a89620
-shot alone20-4 dd6832cde608
-shot all20-4 dd6832cde608
-shot alone20-5 3ee063b7f5f7
-shot all20-5 3ee063b7f5f7
-shot alone20-6 760928dab146
-shot all20-6 760928dab146
-shot alone20-7 25f04254bdfd
-shot all20-7 25f04254bdfd
-shot alone20-8 ce4d6d027f4e
-shot all20-8 ce4d6d027f4e
-shot alone20-9 6fd96f2ad516
-shot all20-9 6fd96f2ad516
-shot alone20-10 d2e62cdf8a58
-shot all20-10 d2e62cdf8a58
-shot start21 d2e62cdf8a58
-shot alone21-0 aa101bfecd9a
-shot all21-0 aa101bfecd9a
-shot alone21-1 f17e26479f27
-shot all21-1 f17e26479f27
-shot alone21-2 c446c2988335
-shot all21-2 c446c2988335
-shot alone21-3 250b7422dd5c
-shot all21-3 250b7422dd5c
-shot alone21-4 a3c746cad7d3
-shot all21-4 a3c746cad7d3
-shot alone21-5 b7973ab26e61
-shot all21-5 b7973ab26e61
-shot alone21-6 ca3217e848e8
-shot all21-6 ca3217e848e8
-shot alone21-7 c77ca3adc926
-shot all21-7 c77ca3adc926
-shot alone21-8 5036378d5777
-shot all21-8 5036378d5777
-shot alone21-9 2f9eda809cf2
-shot all21-9 2f9eda809cf2
-shot alone21-10 170f6c50334e
-shot all21-10 170f6c50334e
-shot start22 170f6c50334e
-shot alone22-0 4a4fb670faa9
-shot all22-0 4a4fb670faa9
-shot alone22-1 86d7e9f6b22a
-shot all22-1 86d7e9f6b22a
-shot alone22-2 b7add4e75a1f
-shot all22-2 b7add4e75a1f
-shot alone22-3 b95231fcfc1a
-shot all22-3 b95231fcfc1a
-shot alone22-4 046c5cdd95cd
-shot all22-4 046c5cdd95cd
-shot alone22-5 7061cd1c6673
-shot all22-5 7061cd1c6673
-shot alone22-6 7dd6d5e11f34
-shot all22-6 7dd6d5e11f34
-shot alone22-7 ec24e313728b
-shot all22-7 ec24e313728b
-shot alone22-8 4a76e401f8c3
-shot all22-8 4a76e401f8c3
-shot alone22-9 de332826c3f1
-shot all22-9 de332826c3f1
-shot alone22-10 9b5c820579d5
-shot all22-10 9b5c820579d5
-saved 1: 144 bytes, 179706fd
+shot start00 8149fdd7f883
+shot alone00-0 624812bd78de
+shot all00-0 624812bd78de
+shot alone00-1 e2dbf42cf9f7
+shot all00-1 e2dbf42cf9f7
+shot alone00-2 888b04a57ef8
+shot all00-2 888b04a57ef8
+shot alone00-3 1015d26d2bfb
+shot all00-3 1015d26d2bfb
+shot alone00-4 47b65da44d2f
+shot all00-4 47b65da44d2f
+shot alone00-5 c3662c599dfc
+shot all00-5 c3662c599dfc
+shot alone00-6 dcb679b7e964
+shot all00-6 dcb679b7e964
+shot alone00-7 1eb44df5649a
+shot all00-7 1eb44df5649a
+shot alone00-8 64dc9e576304
+shot all00-8 64dc9e576304
+shot alone00-9 2eefd24d2347
+shot all00-9 2eefd24d2347
+shot alone00-10 b0f7a97b936b
+shot all00-10 b0f7a97b936b
+shot start01 5ed1493f40af
+shot alone01-0 8fad513a112b
+shot all01-0 8fad513a112b
+shot alone01-1 834dc3c93eea
+shot all01-1 834dc3c93eea
+shot alone01-2 51a4919cb8e8
+shot all01-2 51a4919cb8e8
+shot alone01-3 f0ce23676d84
+shot all01-3 f0ce23676d84
+shot alone01-4 1c456c5992e0
+shot all01-4 1c456c5992e0
+shot alone01-5 66efeeaec1ac
+shot all01-5 66efeeaec1ac
+shot alone01-6 52c37866ca38
+shot all01-6 52c37866ca38
+shot alone01-7 642184d0d2e5
+shot all01-7 642184d0d2e5
+shot alone01-8 07d040531f82
+shot all01-8 07d040531f82
+shot alone01-9 eacc73d1c511
+shot all01-9 eacc73d1c511
+shot alone01-10 7057240a2177
+shot all01-10 7057240a2177
+shot start10 a64481711942
+shot alone10-0 5151482ef6d8
+shot all10-0 5151482ef6d8
+shot alone10-1 45c8209409c8
+shot all10-1 45c8209409c8
+shot alone10-2 22ceb2dbe443
+shot all10-2 22ceb2dbe443
+shot alone10-3 8517670707da
+shot all10-3 8517670707da
+shot alone10-4 431d539bf971
+shot all10-4 431d539bf971
+shot alone10-5 5a7f685dbdaf
+shot all10-5 5a7f685dbdaf
+shot alone10-6 3438632c7e4e
+shot all10-6 3438632c7e4e
+shot alone10-7 9fc4c5d2952f
+shot all10-7 9fc4c5d2952f
+shot alone10-8 460e2fda49eb
+shot all10-8 460e2fda49eb
+shot alone10-9 db4781187c97
+shot all10-9 db4781187c97
+shot alone10-10 7d0c590ff410
+shot all10-10 7d0c590ff410
+shot start11 8cde2a1b5da4
+shot alone11-0 b9d3db47f115
+shot all11-0 b9d3db47f115
+shot alone11-1 888986156c02
+shot all11-1 888986156c02
+shot alone11-2 5a96b918ebe1
+shot all11-2 5a96b918ebe1
+shot alone11-3 ff3a7b0a8e12
+shot all11-3 ff3a7b0a8e12
+shot alone11-4 e79dc66bc26f
+shot all11-4 e79dc66bc26f
+shot alone11-5 2260dafa44da
+shot all11-5 2260dafa44da
+shot alone11-6 c8d13fbc876d
+shot all11-6 c8d13fbc876d
+shot alone11-7 bdfb4bbc4f67
+shot all11-7 bdfb4bbc4f67
+shot alone11-8 6693b5af65a0
+shot all11-8 6693b5af65a0
+shot alone11-9 9d82559b95db
+shot all11-9 9d82559b95db
+shot alone11-10 a8178bfe4de8
+shot all11-10 a8178bfe4de8
+shot start20 26ae5d7e4973
+shot alone20-0 02883ed2e709
+shot all20-0 02883ed2e709
+shot alone20-1 cfa12dc96538
+shot all20-1 cfa12dc96538
+shot alone20-2 c1d142e810b8
+shot all20-2 c1d142e810b8
+shot alone20-3 3f1789dd48df
+shot all20-3 3f1789dd48df
+shot alone20-4 3076bee78748
+shot all20-4 3076bee78748
+shot alone20-5 e2f6ad5226ba
+shot all20-5 e2f6ad5226ba
+shot alone20-6 6eda12c2e101
+shot all20-6 6eda12c2e101
+shot alone20-7 de1ba57b4148
+shot all20-7 de1ba57b4148
+shot alone20-8 88b323a7254f
+shot all20-8 88b323a7254f
+shot alone20-9 3580ade6ad9d
+shot all20-9 3580ade6ad9d
+shot alone20-10 770407bfef63
+shot all20-10 770407bfef63
+shot start21 770407bfef63
+shot alone21-0 fe5e419a3adb
+shot all21-0 fe5e419a3adb
+shot alone21-1 362566ec6714
+shot all21-1 362566ec6714
+shot alone21-2 42630ece21ca
+shot all21-2 42630ece21ca
+shot alone21-3 fa98d576b522
+shot all21-3 fa98d576b522
+shot alone21-4 c7fb9c8128ac
+shot all21-4 c7fb9c8128ac
+shot alone21-5 c43fc6879649
+shot all21-5 c43fc6879649
+shot alone21-6 e881cf51e2a2
+shot all21-6 e881cf51e2a2
+shot alone21-7 7d6c58afbf9a
+shot all21-7 7d6c58afbf9a
+shot alone21-8 d6833a89dc76
+shot all21-8 d6833a89dc76
+shot alone21-9 2670fd813eed
+shot all21-9 2670fd813eed
+shot alone21-10 d2d59d0af0d0
+shot all21-10 d2d59d0af0d0
+saved 1: 144 bytes, cfb95c6a
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -4667,75 +4611,63 @@ saved 30: 144 bytes, b929e2d4
 == face time_sizes
 shot size3-0-0-0 69eeb8b76d80
 ticks each second
-shot size3-0-0-1 932b802a1862
-shot size3-0-0-2 acebb3070a0a
-shot size3-0-0-3 89eccecd5ba6
+shot size3-0-0-1 acebb3070a0a
+shot size3-0-0-2 89eccecd5ba6
 ticks each minute
 shot size3-0-1-0 410884c86f30
 ticks each second
-shot size3-0-1-1 3ea58ee71a0b
-shot size3-0-1-2 94393ca062f8
-shot size3-0-1-3 e262f4b5fa30
+shot size3-0-1-1 94393ca062f8
+shot size3-0-1-2 e262f4b5fa30
 ticks each minute
 shot size3-0-2-0 5ee49c753fe4
 ticks each second
 shot size3-0-2-1 bd3b725ce782
 shot size3-0-2-2 bd3b725ce782
-shot size3-0-2-3 bd3b725ce782
 ticks each minute
 shot size3-1-0-0 5cf8d31f8622
 ticks each second
-shot size3-1-0-1 fa987a7d89f1
-shot size3-1-0-2 895490cda2f0
-shot size3-1-0-3 975214da173e
+shot size3-1-0-1 895490cda2f0
+shot size3-1-0-2 975214da173e
 ticks each minute
 shot size3-1-1-0 558cfcb54893
 ticks each second
-shot size3-1-1-1 f85c1739a9d7
-shot size3-1-1-2 d2ea8d8644eb
-shot size3-1-1-3 f2888020215b
+shot size3-1-1-1 d2ea8d8644eb
+shot size3-1-1-2 f2888020215b
 ticks each minute
 shot size3-1-2-0 3f498c0646a4
 ticks each second
 shot size3-1-2-1 eaf796f78ac1
 shot size3-1-2-2 eaf796f78ac1
-shot size3-1-2-3 eaf796f78ac1
 ticks each minute
-shot size12-0-0-0 abeb06065f9e
+shot size12-0-0-0 4ec2f52c2788
 ticks each second
-shot size12-0-0-1 b4e772b56ce7
-shot size12-0-0-2 62894bd4583b
-shot size12-0-0-3 863b851d53af
+shot size12-0-0-1 da1363f05d96
+shot size12-0-0-2 a92676ce0e30
 ticks each minute
-shot size12-0-1-0 9691bf0bbb60
+shot size12-0-1-0 5c2e3329c8e1
 ticks each second
-shot size12-0-1-1 f07d50d4672e
-shot size12-0-1-2 236cb0f0cb16
-shot size12-0-1-3 811720872ba4
+shot size12-0-1-1 8755ca8789c2
+shot size12-0-1-2 5c88e445dc61
 ticks each minute
-shot size12-0-2-0 4b0096ab334c
+shot size12-0-2-0 006f8048e125
 ticks each second
-shot size12-0-2-1 5511cd81b496
-shot size12-0-2-2 5511cd81b496
-shot size12-0-2-3 5511cd81b496
+shot size12-0-2-1 94f832a7a11e
+shot size12-0-2-2 94f832a7a11e
 ticks each minute
 shot size12-1-0-0 27df4ee90504
 ticks each second
-shot size12-1-0-1 b0f5746d1835
-shot size12-1-0-2 ff47b947ba19
-shot size12-1-0-3 c5569c6bcab2
+shot size12-1-0-1 ff47b947ba19
+shot size12-1-0-2 c5569c6bcab2
 ticks each minute
 shot size12-1-1-0 38beaf573f11
 ticks each second
-shot size12-1-1-1 5b3f65d5fc65
-shot size12-1-1-2 41092f4b1b00
-shot size12-1-1-3 0d00e57e4c10
+shot size12-1-1-1 41092f4b1b00
+shot size12-1-1-2 0d00e57e4c10
 ticks each minute
 shot size12-1-2-0 9bff421cfa12
 ticks each second
 shot size12-1-2-1 feeaaa862d83
 shot size12-1-2-2 feeaaa862d83
-shot size12-1-2-3 feeaaa862d83
 ticks each minute
 shot map0 04a5a7dde73c
 shot map1 c80d3611e3bc
@@ -4752,7 +4684,7 @@ shot weeks 02be734324c6
 light on
 shot tapped d86c523a26bc
 light off
-saved 1: 144 bytes, 6c83423e
+saved 1: 144 bytes, 61c201fd
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -4771,214 +4703,145 @@ saved 30: 144 bytes, b929e2d4
 compass on
 compass off
 ticks each second
-shot start00 b5519ecc47a3
-shot alone00-0 2baca7ee7905
-shot all00-0 2baca7ee7905
-shot alone00-1 e13ba6b63036
-shot all00-1 e13ba6b63036
-shot alone00-2 34ad29571fe9
-shot all00-2 34ad29571fe9
-shot alone00-3 56c28d1462e3
-shot all00-3 56c28d1462e3
-shot alone00-4 2f6522efba4f
-shot all00-4 2f6522efba4f
-shot alone00-5 0547a53b28f7
-shot all00-5 0547a53b28f7
-shot alone00-6 3f1298cfc3a7
-shot all00-6 3f1298cfc3a7
-shot alone00-7 32f3dfdeb7c4
-shot all00-7 32f3dfdeb7c4
-shot alone00-8 6e115da73bcd
-shot all00-8 6e115da73bcd
-shot alone00-9 c6d77f5708e4
-shot all00-9 c6d77f5708e4
-shot alone00-10 074023b29700
-shot all00-10 074023b29700
-shot start01 b0f7a97b936b
-shot alone01-0 5614336ecdbc
-shot all01-0 5614336ecdbc
-shot alone01-1 23aeb2c2cf54
-shot all01-1 23aeb2c2cf54
-shot alone01-2 ac2d3bf99fca
-shot all01-2 ac2d3bf99fca
-shot alone01-3 242748d8298c
-shot all01-3 242748d8298c
-shot alone01-4 23eeb1db8d21
-shot all01-4 23eeb1db8d21
-shot alone01-5 0a077da2c27f
-shot all01-5 0a077da2c27f
-shot alone01-6 8c6659cd5def
-shot all01-6 8c6659cd5def
-shot alone01-7 d109ab359f86
-shot all01-7 d109ab359f86
-shot alone01-8 ba1896896e3e
-shot all01-8 ba1896896e3e
-shot alone01-9 c6bc5b073c0e
-shot all01-9 c6bc5b073c0e
-shot alone01-10 709d62d860df
-shot all01-10 709d62d860df
-shot start02 7057240a2177
-shot alone02-0 d17ae4a9a73b
-shot all02-0 d17ae4a9a73b
-shot alone02-1 7a8742da3dbd
-shot all02-1 7a8742da3dbd
-shot alone02-2 742c74393966
-shot all02-2 742c74393966
-shot alone02-3 b243ca4364b9
-shot all02-3 b243ca4364b9
-shot alone02-4 7b395a233f22
-shot all02-4 7b395a233f22
-shot alone02-5 025ce6e50d6b
-shot all02-5 025ce6e50d6b
-shot alone02-6 c777c9a5051d
-shot all02-6 c777c9a5051d
-shot alone02-7 e3260594e4fd
-shot all02-7 e3260594e4fd
-shot alone02-8 b942414e491e
-shot all02-8 b942414e491e
-shot alone02-9 baa2588e4e5b
-shot all02-9 baa2588e4e5b
-shot alone02-10 96d8de3a4301
-shot all02-10 96d8de3a4301
-shot start10 07ecdc571e61
-shot alone10-0 fd5a3bbe32d6
-shot all10-0 fd5a3bbe32d6
-shot alone10-1 56bc92c60f77
-shot all10-1 56bc92c60f77
-shot alone10-2 840f788fb148
-shot all10-2 840f788fb148
-shot alone10-3 1323bb6d83ef
-shot all10-3 1323bb6d83ef
-shot alone10-4 3445d3d51986
-shot all10-4 3445d3d51986
-shot alone10-5 a30d446ab5c7
-shot all10-5 a30d446ab5c7
-shot alone10-6 0f56718152b1
-shot all10-6 0f56718152b1
-shot alone10-7 38ed793c29b0
-shot all10-7 38ed793c29b0
-shot alone10-8 bca74e91d86f
-shot all10-8 bca74e91d86f
-shot alone10-9 bd55c351c20c
-shot all10-9 bd55c351c20c
-shot alone10-10 c50047541eed
-shot all10-10 c50047541eed
-shot start11 938a69e30444
-shot alone11-0 966f7388bd1a
-shot all11-0 966f7388bd1a
-shot alone11-1 1062f9846cff
-shot all11-1 1062f9846cff
-shot alone11-2 5189bdf00c93
-shot all11-2 5189bdf00c93
-shot alone11-3 7a5477b40a6c
-shot all11-3 7a5477b40a6c
-shot alone11-4 8363e1e70459
-shot all11-4 8363e1e70459
-shot alone11-5 efbbb2de7440
-shot all11-5 efbbb2de7440
-shot alone11-6 514ee44537ad
-shot all11-6 514ee44537ad
-shot alone11-7 1fba02cfccfe
-shot all11-7 1fba02cfccfe
-shot alone11-8 63e9c5944001
-shot all11-8 63e9c5944001
-shot alone11-9 3324a3408906
-shot all11-9 3324a3408906
-shot alone11-10 e878bc69b98e
-shot all11-10 e878bc69b98e
-shot start12 e3e246e5b271
-shot alone12-0 47d40b1e4569
-shot all12-0 47d40b1e4569
-shot alone12-1 f609654c30a6
-shot all12-1 f609654c30a6
-shot alone12-2 5600e6c8ca4d
-shot all12-2 5600e6c8ca4d
-shot alone12-3 50bcdde7c66d
-shot all12-3 50bcdde7c66d
-shot alone12-4 117d455c18b9
-shot all12-4 117d455c18b9
-shot alone12-5 9466242c3b72
-shot all12-5 9466242c3b72
-shot alone12-6 9082f65a7448
-shot all12-6 9082f65a7448
-shot alone12-7 a4405f6d3f6e
-shot all12-7 a4405f6d3f6e
-shot alone12-8 bca4b11e6de0
-shot all12-8 bca4b11e6de0
-shot alone12-9 fecb092e260b
-shot all12-9 fecb092e260b
-shot alone12-10 ca3277faf0f5
-shot all12-10 ca3277faf0f5
-shot start20 d2d59d0af0d0
-shot alone20-0 4503ddf18f21
-shot all20-0 4503ddf18f21
-shot alone20-1 d3c3a34fa76d
-shot all20-1 d3c3a34fa76d
-shot alone20-2 b82d594bc0d2
-shot all20-2 b82d594bc0d2
-shot alone20-3 aaa232a89620
-shot all20-3 aaa232a89620
-shot alone20-4 dd6832cde608
-shot all20-4 dd6832cde608
-shot alone20-5 3ee063b7f5f7
-shot all20-5 3ee063b7f5f7
-shot alone20-6 760928dab146
-shot all20-6 760928dab146
-shot alone20-7 25f04254bdfd
-shot all20-7 25f04254bdfd
-shot alone20-8 ce4d6d027f4e
-shot all20-8 ce4d6d027f4e
-shot alone20-9 6fd96f2ad516
-shot all20-9 6fd96f2ad516
-shot alone20-10 d2e62cdf8a58
-shot all20-10 d2e62cdf8a58
-shot start21 d2e62cdf8a58
-shot alone21-0 aa101bfecd9a
-shot all21-0 aa101bfecd9a
-shot alone21-1 f17e26479f27
-shot all21-1 f17e26479f27
-shot alone21-2 c446c2988335
-shot all21-2 c446c2988335
-shot alone21-3 250b7422dd5c
-shot all21-3 250b7422dd5c
-shot alone21-4 a3c746cad7d3
-shot all21-4 a3c746cad7d3
-shot alone21-5 b7973ab26e61
-shot all21-5 b7973ab26e61
-shot alone21-6 ca3217e848e8
-shot all21-6 ca3217e848e8
-shot alone21-7 c77ca3adc926
-shot all21-7 c77ca3adc926
-shot alone21-8 5036378d5777
-shot all21-8 5036378d5777
-shot alone21-9 2f9eda809cf2
-shot all21-9 2f9eda809cf2
-shot alone21-10 170f6c50334e
-shot all21-10 170f6c50334e
-shot start22 170f6c50334e
-shot alone22-0 4a4fb670faa9
-shot all22-0 4a4fb670faa9
-shot alone22-1 86d7e9f6b22a
-shot all22-1 86d7e9f6b22a
-shot alone22-2 b7add4e75a1f
-shot all22-2 b7add4e75a1f
-shot alone22-3 b95231fcfc1a
-shot all22-3 b95231fcfc1a
-shot alone22-4 046c5cdd95cd
-shot all22-4 046c5cdd95cd
-shot alone22-5 7061cd1c6673
-shot all22-5 7061cd1c6673
-shot alone22-6 7dd6d5e11f34
-shot all22-6 7dd6d5e11f34
-shot alone22-7 ec24e313728b
-shot all22-7 ec24e313728b
-shot alone22-8 4a76e401f8c3
-shot all22-8 4a76e401f8c3
-shot alone22-9 de332826c3f1
-shot all22-9 de332826c3f1
-shot alone22-10 9b5c820579d5
-shot all22-10 9b5c820579d5
-saved 1: 144 bytes, b4199568
+shot start00 8149fdd7f883
+shot alone00-0 624812bd78de
+shot all00-0 624812bd78de
+shot alone00-1 e2dbf42cf9f7
+shot all00-1 e2dbf42cf9f7
+shot alone00-2 888b04a57ef8
+shot all00-2 888b04a57ef8
+shot alone00-3 1015d26d2bfb
+shot all00-3 1015d26d2bfb
+shot alone00-4 47b65da44d2f
+shot all00-4 47b65da44d2f
+shot alone00-5 c3662c599dfc
+shot all00-5 c3662c599dfc
+shot alone00-6 dcb679b7e964
+shot all00-6 dcb679b7e964
+shot alone00-7 1eb44df5649a
+shot all00-7 1eb44df5649a
+shot alone00-8 64dc9e576304
+shot all00-8 64dc9e576304
+shot alone00-9 2eefd24d2347
+shot all00-9 2eefd24d2347
+shot alone00-10 b0f7a97b936b
+shot all00-10 b0f7a97b936b
+shot start01 5ed1493f40af
+shot alone01-0 8fad513a112b
+shot all01-0 8fad513a112b
+shot alone01-1 834dc3c93eea
+shot all01-1 834dc3c93eea
+shot alone01-2 51a4919cb8e8
+shot all01-2 51a4919cb8e8
+shot alone01-3 f0ce23676d84
+shot all01-3 f0ce23676d84
+shot alone01-4 1c456c5992e0
+shot all01-4 1c456c5992e0
+shot alone01-5 66efeeaec1ac
+shot all01-5 66efeeaec1ac
+shot alone01-6 52c37866ca38
+shot all01-6 52c37866ca38
+shot alone01-7 642184d0d2e5
+shot all01-7 642184d0d2e5
+shot alone01-8 07d040531f82
+shot all01-8 07d040531f82
+shot alone01-9 eacc73d1c511
+shot all01-9 eacc73d1c511
+shot alone01-10 7057240a2177
+shot all01-10 7057240a2177
+shot start10 a64481711942
+shot alone10-0 5151482ef6d8
+shot all10-0 5151482ef6d8
+shot alone10-1 45c8209409c8
+shot all10-1 45c8209409c8
+shot alone10-2 22ceb2dbe443
+shot all10-2 22ceb2dbe443
+shot alone10-3 8517670707da
+shot all10-3 8517670707da
+shot alone10-4 431d539bf971
+shot all10-4 431d539bf971
+shot alone10-5 5a7f685dbdaf
+shot all10-5 5a7f685dbdaf
+shot alone10-6 3438632c7e4e
+shot all10-6 3438632c7e4e
+shot alone10-7 9fc4c5d2952f
+shot all10-7 9fc4c5d2952f
+shot alone10-8 460e2fda49eb
+shot all10-8 460e2fda49eb
+shot alone10-9 db4781187c97
+shot all10-9 db4781187c97
+shot alone10-10 7d0c590ff410
+shot all10-10 7d0c590ff410
+shot start11 8cde2a1b5da4
+shot alone11-0 b9d3db47f115
+shot all11-0 b9d3db47f115
+shot alone11-1 888986156c02
+shot all11-1 888986156c02
+shot alone11-2 5a96b918ebe1
+shot all11-2 5a96b918ebe1
+shot alone11-3 ff3a7b0a8e12
+shot all11-3 ff3a7b0a8e12
+shot alone11-4 e79dc66bc26f
+shot all11-4 e79dc66bc26f
+shot alone11-5 2260dafa44da
+shot all11-5 2260dafa44da
+shot alone11-6 c8d13fbc876d
+shot all11-6 c8d13fbc876d
+shot alone11-7 bdfb4bbc4f67
+shot all11-7 bdfb4bbc4f67
+shot alone11-8 6693b5af65a0
+shot all11-8 6693b5af65a0
+shot alone11-9 9d82559b95db
+shot all11-9 9d82559b95db
+shot alone11-10 a8178bfe4de8
+shot all11-10 a8178bfe4de8
+shot start20 26ae5d7e4973
+shot alone20-0 02883ed2e709
+shot all20-0 02883ed2e709
+shot alone20-1 cfa12dc96538
+shot all20-1 cfa12dc96538
+shot alone20-2 c1d142e810b8
+shot all20-2 c1d142e810b8
+shot alone20-3 3f1789dd48df
+shot all20-3 3f1789dd48df
+shot alone20-4 3076bee78748
+shot all20-4 3076bee78748
+shot alone20-5 e2f6ad5226ba
+shot all20-5 e2f6ad5226ba
+shot alone20-6 6eda12c2e101
+shot all20-6 6eda12c2e101
+shot alone20-7 de1ba57b4148
+shot all20-7 de1ba57b4148
+shot alone20-8 88b323a7254f
+shot all20-8 88b323a7254f
+shot alone20-9 3580ade6ad9d
+shot all20-9 3580ade6ad9d
+shot alone20-10 770407bfef63
+shot all20-10 770407bfef63
+shot start21 770407bfef63
+shot alone21-0 fe5e419a3adb
+shot all21-0 fe5e419a3adb
+shot alone21-1 362566ec6714
+shot all21-1 362566ec6714
+shot alone21-2 42630ece21ca
+shot all21-2 42630ece21ca
+shot alone21-3 fa98d576b522
+shot all21-3 fa98d576b522
+shot alone21-4 c7fb9c8128ac
+shot all21-4 c7fb9c8128ac
+shot alone21-5 c43fc6879649
+shot all21-5 c43fc6879649
+shot alone21-6 e881cf51e2a2
+shot all21-6 e881cf51e2a2
+shot alone21-7 7d6c58afbf9a
+shot all21-7 7d6c58afbf9a
+shot alone21-8 d6833a89dc76
+shot all21-8 d6833a89dc76
+shot alone21-9 2670fd813eed
+shot all21-9 2670fd813eed
+shot alone21-10 d2d59d0af0d0
+shot all21-10 d2d59d0af0d0
+saved 1: 144 bytes, 6cbc0f87
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604
@@ -4998,75 +4861,63 @@ compass on
 compass off
 shot size3-0-0-0 69eeb8b76d80
 ticks each second
-shot size3-0-0-1 932b802a1862
-shot size3-0-0-2 acebb3070a0a
-shot size3-0-0-3 89eccecd5ba6
+shot size3-0-0-1 acebb3070a0a
+shot size3-0-0-2 89eccecd5ba6
 ticks each minute
 shot size3-0-1-0 410884c86f30
 ticks each second
-shot size3-0-1-1 3ea58ee71a0b
-shot size3-0-1-2 94393ca062f8
-shot size3-0-1-3 e262f4b5fa30
+shot size3-0-1-1 94393ca062f8
+shot size3-0-1-2 e262f4b5fa30
 ticks each minute
 shot size3-0-2-0 5ee49c753fe4
 ticks each second
 shot size3-0-2-1 bd3b725ce782
 shot size3-0-2-2 bd3b725ce782
-shot size3-0-2-3 bd3b725ce782
 ticks each minute
 shot size3-1-0-0 5cf8d31f8622
 ticks each second
-shot size3-1-0-1 fa987a7d89f1
-shot size3-1-0-2 895490cda2f0
-shot size3-1-0-3 975214da173e
+shot size3-1-0-1 895490cda2f0
+shot size3-1-0-2 975214da173e
 ticks each minute
 shot size3-1-1-0 558cfcb54893
 ticks each second
-shot size3-1-1-1 f85c1739a9d7
-shot size3-1-1-2 d2ea8d8644eb
-shot size3-1-1-3 f2888020215b
+shot size3-1-1-1 d2ea8d8644eb
+shot size3-1-1-2 f2888020215b
 ticks each minute
 shot size3-1-2-0 3f498c0646a4
 ticks each second
 shot size3-1-2-1 eaf796f78ac1
 shot size3-1-2-2 eaf796f78ac1
-shot size3-1-2-3 eaf796f78ac1
 ticks each minute
-shot size12-0-0-0 abeb06065f9e
+shot size12-0-0-0 4ec2f52c2788
 ticks each second
-shot size12-0-0-1 b4e772b56ce7
-shot size12-0-0-2 62894bd4583b
-shot size12-0-0-3 863b851d53af
+shot size12-0-0-1 da1363f05d96
+shot size12-0-0-2 a92676ce0e30
 ticks each minute
-shot size12-0-1-0 9691bf0bbb60
+shot size12-0-1-0 5c2e3329c8e1
 ticks each second
-shot size12-0-1-1 f07d50d4672e
-shot size12-0-1-2 236cb0f0cb16
-shot size12-0-1-3 811720872ba4
+shot size12-0-1-1 8755ca8789c2
+shot size12-0-1-2 5c88e445dc61
 ticks each minute
-shot size12-0-2-0 4b0096ab334c
+shot size12-0-2-0 006f8048e125
 ticks each second
-shot size12-0-2-1 5511cd81b496
-shot size12-0-2-2 5511cd81b496
-shot size12-0-2-3 5511cd81b496
+shot size12-0-2-1 94f832a7a11e
+shot size12-0-2-2 94f832a7a11e
 ticks each minute
 shot size12-1-0-0 27df4ee90504
 ticks each second
-shot size12-1-0-1 b0f5746d1835
-shot size12-1-0-2 ff47b947ba19
-shot size12-1-0-3 c5569c6bcab2
+shot size12-1-0-1 ff47b947ba19
+shot size12-1-0-2 c5569c6bcab2
 ticks each minute
 shot size12-1-1-0 38beaf573f11
 ticks each second
-shot size12-1-1-1 5b3f65d5fc65
-shot size12-1-1-2 41092f4b1b00
-shot size12-1-1-3 0d00e57e4c10
+shot size12-1-1-1 41092f4b1b00
+shot size12-1-1-2 0d00e57e4c10
 ticks each minute
 shot size12-1-2-0 9bff421cfa12
 ticks each second
 shot size12-1-2-1 feeaaa862d83
 shot size12-1-2-2 feeaaa862d83
-shot size12-1-2-3 feeaaa862d83
 ticks each minute
 shot map0 04a5a7dde73c
 shot map1 c80d3611e3bc
@@ -5083,7 +4934,7 @@ shot weeks 02be734324c6
 light on
 shot tapped 680272ea76da
 light off
-saved 1: 144 bytes, 769e4e97
+saved 1: 144 bytes, 109abf4c
 saved 2: 160 bytes, d4b0cb1d
 saved 3: 12 bytes, 06da841b
 saved 4: 4 bytes, fb69b604

@@ -219,7 +219,7 @@ typedef struct {
   uint8_t move_reminder_choice;  // see move_reminder()
   uint8_t ampm_on_right;  // of the big time, instead of its left
   uint8_t seconds;        // SECONDS_, when the big time shows them
-  uint8_t seconds_size;   // 0 small, 1 medium, 2 large
+  uint8_t seconds_size;   // 0 small, 1 large
   uint8_t time_size;      // TIME_
   uint8_t extra_row;      // the fifth row, under rows[3]. Only a smaller time leaves room for it
 } Settings;

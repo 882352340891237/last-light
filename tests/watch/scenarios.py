@@ -445,6 +445,9 @@ def seconds(is_app):
 
 def ampm(is_app):
     script = start() + everything() + [message(CLOCK24=0, AMPM_RIGHT=1), 'shot narrow', 'time %d' % (NOW + 3 * HOUR), 'advance 60', 'shot wide', message(CLOCK24=1), 'shot 24-hour']
+    script += [message(CLOCK24=0, TIME_SIZE=1, SECONDS=2)]   # the time must not move at 10:00 or at noon
+    for hour in (-1, 0, 1, 2):
+        script += ['time %d' % (NOW + hour * HOUR + 60), 'advance 60', 'shot steady%d' % hour]
     return script + [message(CLOCK24=0)] + show(WORLD, 'world')
 
 
@@ -455,7 +458,7 @@ def time_sizes(is_app):
         script += ['time %d' % (NOW + hour * HOUR + 3)]
         for clock24 in (0, 1):
             for size in range(3):
-                for shown in range(4):   # none, and the three sizes
+                for shown in range(3):   # none, and the two sizes
                     script += [message(CLOCK24=clock24, TIME_SIZE=size, SECONDS=2 if shown else 0, SECONDS_SIZE=max(shown - 1, 0), AMPM_RIGHT=1 - hour % 2, ROW5=8),
                                'shot size%d-%d-%d-%d' % (hour, clock24, size, shown)]
     script += [message(TIME_SIZE=1, SECONDS=0, ROW5=6)]
@@ -471,7 +474,7 @@ def seconds_drawn_alone(is_app):
     digits were there before. run.py compares each picture aloneN with allN."""
     script = start() + everything() + [message(BOX_COL=3, BOX_INK=5, APP_QUIT=0, SECONDS=2, ROW2=0)]
     for size in range(3):
-        for seconds_size in range(3):
+        for seconds_size in range(2):
             script += [message(TIME_SIZE=size, SECONDS_SIZE=seconds_size), 'shot start%d%d' % (size, seconds_size)]
             for second in range(11):
                 name = '%d%d-%d' % (size, seconds_size, second)

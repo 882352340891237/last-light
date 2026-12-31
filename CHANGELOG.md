@@ -7,7 +7,7 @@ Versions 0.5.1, 0.5.4, 0.8.9, 0.8.10, 0.8.14, 0.8.15, 0.8.18 and 0.8.19 went to 
 ## Next version
 
 - The time comes in three sizes. Medium and small leave room for one more row.
-- Seconds, off by default: after a wrist flick and while the backlight is on, or always. In three sizes, or in line with the small time.
+- Seconds, off by default: after a wrist flick and while the backlight is on, or always. In two sizes, or in line with the small time.
 - AM/PM can go on the right of the time. Off by default.
 - Clouds on the larger maps: their dots and checks were stretched with the map, so some lines of the pattern were twice as wide as others. They now follow the pixels of the screen.
 - The sun on the larger maps was up to one pixel too far up and to the left.
