@@ -59,10 +59,14 @@ static int to_screen_x(int x) {
 static int to_screen_y(int y) { return s_frame.origin.y + (2 * y + 1) * s_usual_height / (2 * MAP_H); }
 
 static void draw_ground(void) {
+  int prepared_row = -1;
   int right = s_frame.origin.x + s_frame.size.w, bottom = s_frame.origin.y + s_frame.size.h;
   for (int y = s_frame.origin.y; y < bottom; y++) {
     int map_y = to_map_y(y);
-    for (int x = s_frame.origin.x; x < right; x++) gfx_pixel(x, y, map_pixel_colour(to_map_x(x), map_y));
+    if (map_y != prepared_row) map_prepare_row(prepared_row = map_y);
+    for (int x = s_frame.origin.x; x < right; x++) {
+      gfx_pixel(x, y, map_pixel_colour(to_map_x(x), x - s_frame.origin.x, y - s_frame.origin.y));
+    }
   }
 }
 
@@ -72,8 +76,8 @@ int g_sun_x = SUN_NOT_SHOWN, g_sun_y;
 
 static void draw_sun(const AstroState *astro) {
   GPoint place = find_place(astro->sun_latitude, astro->sun_longitude);
-  g_sun_x = s_frame.origin.x + (place.x - s_first_column) * s_frame.size.w / s_columns;
-  g_sun_y = s_frame.origin.y + place.y * s_usual_height / MAP_H;
+  g_sun_x = to_screen_x(place.x);
+  g_sun_y = to_screen_y(place.y);
   int left = g_sun_x - gfx_icon_w(IC_SUNMARK) / 2, top = g_sun_y - gfx_icon_w(IC_SUNMARK) / 2;
   gfx_icon(IC_SUNMARK, left, top);
   if (is_robinson()) return;
@@ -137,7 +141,7 @@ static uint8_t cross_colour(uint8_t ground) {
 }
 
 static void draw_cross_pixel(int x, int y, int map_x, int map_y) {
-  if (is_on_map(map_x, map_y)) gfx_pixel(x, y, cross_colour(map_pixel_colour(map_x, map_y)));
+  if (is_on_map(map_x, map_y)) gfx_pixel(x, y, cross_colour(gfx_get(x, y)));
 }
 
 static void draw_cross(double latitude, double longitude) {

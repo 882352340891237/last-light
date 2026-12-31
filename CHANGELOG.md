@@ -4,6 +4,11 @@ Each stage below is a commit in this repository's history. Two earlier snapshots
 
 Versions 0.5.1, 0.5.4, 0.8.9, 0.8.10, 0.8.14, 0.8.15, 0.8.18 and 0.8.19 went to the Pebble store. The ones between them were test builds.
 
+## Next version
+
+- Clouds on the larger maps: their dots and checks were stretched with the map, so some lines of the pattern were twice as wide as others. They now follow the pixels of the screen.
+- The sun on the larger maps was up to one pixel too far up and to the left.
+
 ## v0.8.21 (30 December 2026)
 
 - The huge map size now also works with the flat map. It's the big flat map at the same scale, with Antarctica below it down to 86° south. Like the huge Robinson map it takes two rows.

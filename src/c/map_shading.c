@@ -9,10 +9,8 @@
 #include "settings.h"
 
 static MapOptions s_options;
-static uint8_t s_colours[MOST_PIXELS];
+static uint8_t s_colours[MOST_PIXELS];  // without clouds; the top two bits are a CLOUD_ colour
 static uint8_t s_is_inside[BITMAP_BYTES];
-
-uint8_t map_pixel_colour(int x, int y) { return s_colours[y * MAP_W + x]; }
 
 int map_rows(void) { return s_options.has_antarctica ? MOST_ROWS : MAP_H; }
 
@@ -180,19 +178,20 @@ bool map_shading_receive_clouds(const uint8_t *cells, int count) {
   return true;
 }
 
-static int cloud_cell(int row, int column) { return s_clouds[row][(column + CLOUD_COLUMNS) % CLOUD_COLUMNS]; }
-
-static int cloudiness(int32_t latitude_e4, int32_t longitude_e4) {  // blended from the four cells around the place
-  int32_t across_x16 = (longitude_e4 + 1750000) * 16 / 100000, down_x16 = (750000 - latitude_e4) * 16 / 100000;
-  int column = across_x16 >> 4, right = across_x16 & 15;
-  down_x16 = MIN(MAX(down_x16, 0), (CLOUD_ROWS - 1) * 16);
+// The clouds along a parallel: blended from the rows of cells above and below it, x16.
+static void blend_cloud_rows(int32_t latitude_e4, int *parallel) {
+  int32_t down_x16 = MIN(MAX((750000 - latitude_e4) * 16 / 100000, 0), (CLOUD_ROWS - 1) * 16);
   int row = MIN(down_x16 >> 4, CLOUD_ROWS - 2), lower = down_x16 - row * 16;
-  int above = cloud_cell(row, column) * (16 - right) + cloud_cell(row, column + 1) * right;
-  int below = cloud_cell(row + 1, column) * (16 - right) + cloud_cell(row + 1, column + 1) * right;
-  return (above * (16 - lower) + below * lower) >> 8;
+  for (int i = 0; i < CLOUD_COLUMNS; i++) parallel[i] = s_clouds[row][i] * (16 - lower) + s_clouds[row + 1][i] * lower;
 }
 
-// How much of the cloud's colour goes over the map: 0 none, 1 a third, 2 two thirds.
+static int cloudiness(const int *parallel, int32_t longitude_e4) {  // blended from the cells either side
+  int32_t across_x16 = (longitude_e4 + 1750000) * 16 / 100000;
+  int column = across_x16 >> 4, right = across_x16 & 15;
+  return (parallel[(column + CLOUD_COLUMNS) % CLOUD_COLUMNS] * (16 - right) + parallel[(column + 1) % CLOUD_COLUMNS] * right) >> 8;
+}
+
+// How much of the cloud's colour goes over the map: 0 none, 1 a third, 2 two thirds. x and y are pixels of the screen.
 static int cloud_strength(int cloudiness, int x, int y) {
   enum { CLOUDS_DITHERED, CLOUDS_LIGHT_VEIL, CLOUDS_CHECKERED, CLOUDS_SOFT };
   static const uint8_t DITHER[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
@@ -207,11 +206,36 @@ static int cloud_strength(int cloudiness, int x, int y) {
   }
 }
 
-static uint8_t with_clouds(uint8_t colour, int x, int y, int light) {
-  int cloudy = cloudiness(row_latitude_e4(is_robinson(), y), pixel_longitude_e4(is_robinson(), x, y));
-  int strength = cloud_strength(cloudy, x, y);
-  uint8_t cloud = light <= LIGHT_CIVIL_TWILIGHT ? WHITE : light < LIGHT_NIGHT ? LIGHT_GREY : DARK_GREY;
-  return strength ? gfx_blend(colour, cloud, strength) : colour;
+// The colour of clouds in each light. It's in the two bits of a colour that say how opaque it is, which is always fully,
+// so CLOUD_NONE leaves the colour as it is.
+enum { CLOUD_BY_DAY, CLOUD_IN_TWILIGHT, CLOUD_AT_NIGHT, CLOUD_NONE, CLOUD_SHIFT = 6 };
+
+static uint8_t with_cloud_colour(uint8_t colour, int light) {
+  int cloud = light <= LIGHT_CIVIL_TWILIGHT ? CLOUD_BY_DAY : light < LIGHT_NIGHT ? CLOUD_IN_TWILIGHT : CLOUD_AT_NIGHT;
+  return (colour & ~(CLOUD_NONE << CLOUD_SHIFT)) | cloud << CLOUD_SHIFT;
+}
+
+static const uint8_t *s_row_colours = s_colours;
+static uint8_t s_row_cloudiness[MAP_W];
+
+void map_prepare_row(int y) {
+  s_row_colours = s_colours + y * MAP_W;
+  if (!s_options.clouds) return;
+  int parallel[CLOUD_COLUMNS];
+  blend_cloud_rows(row_latitude_e4(is_robinson(), y), parallel);
+  for (int x = 0; x < MAP_W; x++) {
+    if (s_row_colours[x] >> CLOUD_SHIFT == CLOUD_NONE) continue;
+    s_row_cloudiness[x] = cloudiness(parallel, pixel_longitude_e4(is_robinson(), x, y));
+  }
+}
+
+uint8_t map_pixel_colour(int x, int screen_x, int screen_y) {
+  static const uint8_t CLOUD_COLOURS[] = {WHITE, LIGHT_GREY, DARK_GREY};
+  uint8_t colour = s_row_colours[x], cloud = colour >> CLOUD_SHIFT;
+  if (cloud == CLOUD_NONE) return colour;
+  colour |= CLOUD_NONE << CLOUD_SHIFT;
+  int strength = cloud_strength(s_row_cloudiness[x], screen_x, screen_y);
+  return strength ? gfx_blend(colour, CLOUD_COLOURS[cloud], strength) : colour;
 }
 
 // ---- The twilight line
@@ -279,7 +303,7 @@ void map_shading_update(time_t now, const AstroState *astro) {
         slope = slope_light(&sun, hour_angle, sin_altitude, ground->east, ground->north);
       }
       uint8_t colour = ground_colour(pixel, flags, light, slope);
-      if (s_options.clouds && s_has_clouds) colour = with_clouds(colour, x, y, light);
+      if (s_options.clouds && s_has_clouds) colour = with_cloud_colour(colour, light);
       uint8_t side = sin_altitude < SIN_MID_TWILIGHT ? SIDE_NIGHT : SIDE_DAY;
       bool is_on_line = is_other_side(side, side_left) || is_other_side(side, sides_above[x]);
       s_colours[pixel] = s_options.twilight_line && is_on_line ? line_colour : colour;
