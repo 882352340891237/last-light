@@ -467,13 +467,15 @@ def time_sizes(is_app):
 
 
 def seconds_drawn_alone(is_app):
-    """Each second only the digits of the seconds are drawn. That must give the same picture as drawing it all: each pair
-    of pictures has the same hash."""
-    script = start() + everything() + [message(BOX_COL=3, BOX_INK=5, APP_QUIT=0, SECONDS=2)]
+    """Each second only the digits of the seconds are drawn. That must give the same picture as drawing it all, whichever
+    digits were there before. run.py compares each picture aloneN with allN."""
+    script = start() + everything() + [message(BOX_COL=3, BOX_INK=5, APP_QUIT=0, SECONDS=2, ROW2=0)]
     for size in range(3):
         for seconds_size in range(3):
-            script += [message(TIME_SIZE=size, SECONDS_SIZE=seconds_size), 'shot start%d%d' % (size, seconds_size), 'advance 1', 'shot alone%d%d' % (size, seconds_size),
-                       message(SECONDS=2), 'shot all%d%d' % (size, seconds_size)]
+            script += [message(TIME_SIZE=size, SECONDS_SIZE=seconds_size), 'shot start%d%d' % (size, seconds_size)]
+            for second in range(11):
+                name = '%d%d-%d' % (size, seconds_size, second)
+                script += ['advance 1', 'shot alone' + name, message(SECONDS=2), 'shot all' + name]
     return script
 
 

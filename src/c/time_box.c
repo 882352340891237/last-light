@@ -261,9 +261,10 @@ void redraw_seconds(int box_y) {
   time_t now = time(NULL);
   const struct tm *local = localtime(&now);
   BigTime time = place_big_time(box_y, g_settings.time_size, true, local);
-  int x0 = time.seconds_x + gfx_text_ink_left(time.seconds_font, "88");
-  int x1 = time.seconds_x + gfx_text_ink_right(time.seconds_font, "88") - 1;
-  int y0 = time.seconds_y, y1 = y0 + gfx_letter_bottom(time.seconds_font, '8') - 1;
+  // The place of an 8, and a pixel around it: some digits reach one further.
+  int x0 = time.seconds_x + gfx_text_ink_left(time.seconds_font, "88") - 1;
+  int x1 = time.seconds_x + gfx_text_ink_right(time.seconds_font, "88");
+  int y0 = time.seconds_y - 1, y1 = time.seconds_y + gfx_letter_bottom(time.seconds_font, '8');
   gfx_fill(x0, y0, x1, y1, WHITE);
   draw_seconds_text(&time, local);
   recolour_box_rows(x0, x1, y0, y1, box_y, time_box_height());

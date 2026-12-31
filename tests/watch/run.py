@@ -61,6 +61,12 @@ def check_calculations(folder):
     return failures or (['FAIL calculations stopped with %d' % done.returncode] if done.returncode else [])
 
 
+def check_pairs(title, pictures):
+    """Pictures named aloneN and allN must be the same."""
+    return ['PROBLEM: %s: %s differs' % (title, name) for name in pictures
+            if name.startswith('alone') and pictures[name] != pictures[name.replace('alone', 'all')]]
+
+
 def read_expected():
     expected, title = {}, None
     if os.path.exists(EXPECTED):
@@ -92,6 +98,8 @@ def main():
     expected = read_expected()
     problems = [title + ': ' + line for title, (lines, _) in results.items() for line in lines if line.startswith('PROBLEM')]
     changed = [title for title, (lines, _) in results.items() if lines != expected.get(title)]
+    for title, (_, pictures) in results.items():
+        problems += check_pairs(title, pictures)
     if options.accept:
         expected.update({title: lines for title, (lines, _) in results.items()})
         with open(EXPECTED, 'w', encoding='utf8') as file:
