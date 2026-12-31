@@ -37,7 +37,7 @@ HEADER = os.path.join(ROOT, 'src', 'c', 'gen_layout.h')
 # Where the parts of the face are. The C code gets these through gen_layout.h.
 LAYOUT = {
     'MAP_X': 34, 'MAP_Y': 0, 'ROW_H': 17, 'BOX_H': 90, 'TL_ROWS': 3,   # TL: the block to the left of the map
-    'BOX_TIME_Y': 4, 'BOX_LINE_Y': 66, 'BOX_DATE_Y': 71,               # in the time box
+    'BOX_TIME_Y': 4, 'BOX_LINE_Y': 66, 'BOX_DATE_Y': 71,               # in the time box, at its full size
 }
 PLATE_SIZE = 87         # covers the map and the row under it
 SMALL_PLATE_SIZE = 79   # when the time box is right under the map
@@ -55,16 +55,20 @@ def write(name, data):
 
 LETTERS = ''.join(chr(code) for code in range(32, 127)) + '°'
 TEXT_FONT, DIGIT_FONT = 'TerminessNerdFontMono-Bold.ttf', 'DSEG7ClassicMini-Bold.ttf'
-FONTS = (   # file, size, letters, the letter whose top is a line's y; gfx.h names them in the same order
-    (TEXT_FONT, 18.5, LETTERS, 'H'),
-    (TEXT_FONT, 14.5, LETTERS, 'H'),
-    (TEXT_FONT, 22.5, LETTERS, 'H'),
-    (DIGIT_FONT, 57, '0123456789: !', '8'),
-    (DIGIT_FONT, 16, '0123456789- ', '8'),
+FONTS = (   # file, size, letters, the letter whose top is a line's y, width; gfx.h names them in the same order
+    (TEXT_FONT, 18.5, LETTERS, 'H', 1),
+    (TEXT_FONT, 14.5, LETTERS, 'H', 1),
+    (TEXT_FONT, 22.5, LETTERS, 'H', 1),
+    (DIGIT_FONT, 57, '0123456789: !', '8', 1),
+    (DIGIT_FONT, 16, '0123456789- ', '8', 1),
+    (DIGIT_FONT, 48, '0123456789:!', '8', 1),
+    (DIGIT_FONT, 35, '0123456789:!', '8', 1),
+    (DIGIT_FONT, 22, '0123456789', '8', 0.9),   # the seconds are narrow, for the room beside a 24-hour time
+    (DIGIT_FONT, 30, '0123456789', '8', 0.68),
 )
 
 
-def render_font(name, size, letters, tallest):
+def render_font(name, size, letters, tallest, width_factor):
     """[(code, width in quarter pixels, left, top, width, height, pixels)], and how far below the font's own top capitals start."""
     MARGIN, SHADE_STEP = 50, 255 / 3   # two bits for a pixel: clear, and three shades
     font = ImageFont.truetype(os.path.join(RESOURCES, 'fonts', name), size)
@@ -72,14 +76,17 @@ def render_font(name, size, letters, tallest):
     def draw(letter):
         picture = Image.new('L', (200, 200))
         ImageDraw.Draw(picture).text((MARGIN, MARGIN), letter, font=font, fill=255)
-        return picture
+        if width_factor == 1:
+            return picture
+        squeeze = (1 / width_factor, 0, MARGIN - MARGIN / width_factor, 0, 1, 0)   # keeps the margin where it is
+        return picture.transform(picture.size, Image.Transform.AFFINE, squeeze, Image.Resampling.BICUBIC)
 
     capital_top = draw(tallest).getbbox()[1] - MARGIN
     ruler = ImageDraw.Draw(Image.new('L', (1, 1)))
     glyphs = []
     for letter in letters:
         shades = np.rint(np.array(draw(letter)) / SHADE_STEP).astype(np.uint8)
-        advance = int(round(ruler.textlength(letter, font=font) * 4))
+        advance = int(round(ruler.textlength(letter, font=font) * width_factor * 4))
         rows, columns = np.nonzero(shades)
         if len(rows) == 0:
             glyphs.append((ord(letter), advance, 0, 0, 0, 0, b''))

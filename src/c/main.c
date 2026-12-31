@@ -84,7 +84,8 @@ static void init(void) {
   g_phone_connected = s_was_connected = connection_service_peek_pebble_app_connection();
   battery_load();
   s_window = window_create();
-  window_set_background_color(s_window, GColorBlack);
+  // Pebble would fill the window before each drawing, and screen.c counts on the last picture still being there.
+  window_set_background_color(s_window, GColorClear);
   window_set_window_handlers(s_window, (WindowHandlers){.load = on_window_load, .unload = on_window_unload});
   if (LL_APP) window_set_click_config_provider(s_window, set_up_buttons);
   window_stack_push(s_window, false);

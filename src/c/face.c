@@ -11,7 +11,7 @@
 #include "top_left.h"
 #include "views.h"
 
-#define ROWS 4
+#define ROWS 5  // the last one only with a smaller time
 #define MAP_REFRESH_SECONDS 300  // the edge of the night moves less than a pixel in this time
 #define HIDDEN_ROW_Y (-100)
 
@@ -65,13 +65,17 @@ int map_block_height(void) {
   }
 }
 
-// The screen is a stack of six blocks: the map, the time box and four rows. The settings give the map's and the time
-// box's places in it, and the rows fill the others. A big map takes the last row's place, a huge one the last two's.
+static uint8_t picked_row(int row) { return row < ROWS - 1 ? g_settings.rows[row] : g_settings.extra_row; }
+
+// The screen is a stack of blocks: the map, the time box and the rows. The settings give the map's and the time box's
+// places in it, and the rows fill the others. The full-size time takes the last row's place, a big map another one, a
+// huge one another two.
 static void compute_layout(void) {
   enum { BLOCKS = ROWS + 2 };
   int map_place = g_settings.map_position, time_place = g_settings.time_position;
   if (time_place == map_place) time_place = (time_place + 1) % BLOCKS;
-  int rows_shown = big_map_shown() == BIG_MAP_OFF ? ROWS : big_map_shown() == BIG_MAP_HUGE ? ROWS - 2 : ROWS - 1;
+  int rows_for_map = big_map_shown() == BIG_MAP_OFF ? 0 : big_map_shown() == BIG_MAP_HUGE ? 2 : 1;
+  int rows_shown = ROWS - rows_for_map - (g_settings.time_size == TIME_LARGE);
   int y = 0, row = 0;
   for (int place = 0; place < BLOCKS; place++) {
     if (place == map_place) {
@@ -79,7 +83,7 @@ static void compute_layout(void) {
       y += map_block_height();
     } else if (place == time_place) {
       g_time_box_y = y;
-      y += BOX_H;
+      y += time_box_height();
     } else if (row >= rows_shown) {
       s_row_y[row++] = HIDDEN_ROW_Y;
     } else {
@@ -97,14 +101,14 @@ static int row_kind_shown(int row) {
   int lowest = -1;
   bool is_lost = false;
   for (int i = 0; i < ROWS; i++) {
-    bool is_hidden = s_row_y[i] == HIDDEN_ROW_Y, is_status = g_settings.rows[i] == ROW_STATUS;
-    if (is_status && !is_hidden) return g_settings.rows[row];
-    is_lost |= is_status;
+    bool is_hidden = s_row_y[i] == HIDDEN_ROW_Y, is_status = picked_row(i) == ROW_STATUS;
+    if (is_status && !is_hidden) return picked_row(row);
+    is_lost |= is_status && !(i == ROWS - 1 && g_settings.time_size == TIME_LARGE);  // that one isn't offered at all
     if (!is_hidden && (lowest < 0 || s_row_y[i] > s_row_y[lowest])) lowest = i;
   }
   bool top_left_is_covered = big_map_shown() == BIG_MAP_BIG || big_map_shown() == BIG_MAP_HUGE;
   bool is_needed = is_lost || (top_left_is_covered && g_settings.big_status);
-  return is_needed && row == lowest ? ROW_STATUS : g_settings.rows[row];
+  return is_needed && row == lowest ? ROW_STATUS : picked_row(row);
 }
 
 static GRect map_frame(void) {
@@ -144,7 +148,11 @@ static void draw_map_block(void) {
 }
 
 static int kind_of_row(int row) {  // with the three weeks, when a swipe has opened them
-  return g_weeks_shown && row > 0 ? ROW_LAST_WEEK + row - 1 : row_kind_shown(row);
+  enum { WEEKS = 3 };
+  int kind = row_kind_shown(row);
+  if (!g_weeks_shown || row == 0) return kind;
+  if (row <= WEEKS) return ROW_LAST_WEEK + row - 1;
+  return kind >= ROW_LAST_WEEK && kind <= ROW_NEXT_WEEK ? ROW_EMPTY : kind;  // not the same week twice
 }
 
 // Whether the row right under this one can be covered by a tall graph.
@@ -179,7 +187,7 @@ void draw_face(void) {
   compute_layout();
   draw_time_box(g_time_box_y);
   draw_map_block();  // after the box, which the tail of a letter in the lowest pop-ups hangs over
-  recolour_time_box(g_time_box_y);
+  recolour_time_box(g_time_box_y, time_box_height());
   draw_rows();
   GRect map = big_map_shown() == BIG_MAP_OFF
                   ? GRect(MAP_X, g_map_block_y + MAP_Y, SCREEN_WIDTH - MAP_X, MAP_H)

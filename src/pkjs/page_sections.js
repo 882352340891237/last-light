@@ -30,13 +30,13 @@ module.exports = function (page) {
   form.insertBefore(page.cardStash, first);
   form.insertBefore(page.element('component component-heading', '<h4>Whole face</h4>'), first);
   addSection('colours', 'Colours and icons', ['BOX_COL', 'BOX_INK', 'BOX_SUN', 'FACE_COL', 'FACE_INK', 'ICON_STYLE', 'GREY_LBL']);
-  addSection('units', 'Units and formats', ['CLOCK24', 'AMPM_RIGHT', 'SECONDS', 'UNITS', 'FEELS', 'TEMP_UNIT', 'WIND_UNIT', 'PRESS_UNIT', 'DAY_FMT', 'SECOND_TZ']);
+  addSection('units', 'Units and formats', ['CLOCK24', 'UNITS', 'FEELS', 'TEMP_UNIT', 'WIND_UNIT', 'PRESS_UNIT', 'DAY_FMT', 'SECOND_TZ']);
   addSection('goals', 'Targets, countdown, holidays', ['STEP_GOAL', 'SLEEP_GOAL', 'HEALTH_CHART', 'CD_DATE', 'CD_NAME', 'HOL_MODE', 'HOL_PLACE']);
 
   // Settings that the cards have controls of their own for, or that only this page uses
   function hide(key) { page.toggleClass(page.boxes[key], 'll-off', true); }
   Object.keys(page.configs).filter(page.holdsItem).forEach(hide);
-  ['POS_MAP', 'POS_TIME', 'ROW1', 'ROW2', 'ROW3', 'ROW4', 'TLA', 'TLB', 'POP_ORDER', 'PRESET_ACTIVE', 'PRESET_SNAPS', 'RESET', 'PAGE_MINI'].forEach(hide);
+  ['POS_MAP', 'POS_TIME', 'ROW1', 'ROW2', 'ROW3', 'ROW4', 'ROW5', 'TLA', 'TLB', 'POP_ORDER', 'PRESET_ACTIVE', 'PRESET_SNAPS', 'RESET', 'PAGE_MINI'].forEach(hide);
 
   // The rest of config.js's sections for the face. A setting that nothing has placed yet, such as a new one, still shows
   // up in the group or section that belongs to its own.
@@ -57,7 +57,7 @@ module.exports = function (page) {
   Object.keys(page.configs).forEach(function (key) {
     if (/^(ROW\d|CR\d\d|POS_MAP|POS_TIME|SUN_MID|TIDE_GRAPH|TIDE_HTS|STATUS_X)$/.test(key)) page.sectionOf[key] = 'rows';
     if (/^(MAP_ITEM\d|TLA|TLB|POP_ORDER|BIG_MAP|MAP_PROJ|BIG_STATUS)$/.test(key)) page.sectionOf[key] = 'M';
-    if (/^DATE_[LR]$/.test(key)) page.sectionOf[key] = 'T';
+    if (/^(DATE_[LR]|TIME_SIZE|SECONDS|SECONDS_SIZE|AMPM_RIGHT)$/.test(key)) page.sectionOf[key] = 'T';
   });
 
   // ---- Controls that aren't for one setting
@@ -96,9 +96,11 @@ module.exports = function (page) {
   function hasRow(kind) { return function () { return page.isRowUsed(kind); }; }
   function hasTypedPlace() { return page.number('LOC_MODE') > 0; }
   function hasSchedule() { return page.value('SCHED_ON'); }
+  var SMALL_TIME = 2;
   function hasSmallMap() { return page.isSmallMap(page.mapMode()); }
   var IS_USED = {
-    AMPM_RIGHT: function () { return !page.value('CLOCK24'); },
+    AMPM_RIGHT: function () { return !page.value('CLOCK24') && !page.number('SECONDS'); },   // the seconds decide its place
+    SECONDS_SIZE: function () { return page.number('SECONDS') && page.number('TIME_SIZE') !== SMALL_TIME; },   // there they're in line
     BIG_STATUS: function () { return page.mapMode() > 0; },
     TLA: hasSmallMap, TLB: hasSmallMap,
     SUN_MID: hasRow(1), TIDE_GRAPH: hasRow(3), TIDE_HTS: hasRow(3), STATUS_X: hasRow(8),

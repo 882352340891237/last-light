@@ -5,7 +5,7 @@ module.exports = function (page) {
   var LABELS = {
     SUN_MID: 'In the middle', TIDE_GRAPH: 'Small tide curve', TIDE_HTS: 'Height of each tide', STATUS_X: 'Third item',
     BIG_STATUS: 'Battery, Bluetooth and heart rate in the last row', BIG_MAP: 'Size', MAP_PROJ: 'Shape', MAP_STYLE: 'Colours',
-    DATE_L: 'Left of the date line', DATE_R: 'Right of the date line', FACE_COL: 'Rows: background', FACE_INK: 'Rows: text colour'
+    TIME_SIZE: 'Size', DATE_L: 'Left of the date line', DATE_R: 'Right of the date line', FACE_COL: 'Rows: background', FACE_INK: 'Rows: text colour'
   };
   var MAP_SIZES = ['Normal', 'Big', 'Huge', 'Big Robinson'];
   var ROBINSON_SIZE = '3';   // the one size that a flat map doesn't have
@@ -65,7 +65,7 @@ module.exports = function (page) {
   function timePicture(changes) {
     changes.POS_TIME = '0';
     changes.POS_MAP = '1';
-    return pictureHtml(page.facePicture(changes, 0, 0, 200, 90));
+    return pictureHtml(page.facePicture(changes, 0, 0, 200, page.timeHeight(changes)));
   }
   function sunRowPicture(changes) { return pictureHtml(page.rowPicture(1, changes)); }
 
@@ -79,6 +79,8 @@ module.exports = function (page) {
     POP_BOX: function (value) { return popupPicture({ POP_BOX: value }); },
     BOX_COL: function (value) { return timePicture({ BOX_COL: value }); },
     BOX_INK: function (value) { return timePicture({ BOX_INK: value }); },
+    TIME_SIZE: function (value) { return timePicture({ TIME_SIZE: value }); },
+    SECONDS_SIZE: function (value) { return timePicture({ SECONDS_SIZE: value }); },
     ICON_STYLE: function (value) { return sunRowPicture({ ICON_STYLE: value }); },
     SUN_MID: function (value) { return sunRowPicture({ SUN_MID: value }); }
   };

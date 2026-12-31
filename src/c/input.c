@@ -9,6 +9,7 @@
 #include "gen_layout.h"
 #include "seconds.h"
 #include "settings.h"
+#include "time_box.h"
 #include "view_compass.h"
 #include "view_world.h"
 #include "views.h"
@@ -74,7 +75,7 @@ static void tap_on_face(int x, int y) {
     open_view(VIEW_COMPASS);
   else if (is_between(y, g_map_block_y + MAP_Y, MAP_H) && x >= MAP_X)
     open_view(g_settings.gestures[GESTURE_TAP_MAP]);
-  else if (is_between(y, g_time_box_y + 1, BOX_H - 1))
+  else if (is_between(y, g_time_box_y + 1, time_box_height() - 1))
     open_view(g_settings.gestures[GESTURE_TAP_TIME]);
   else if (g_settings.tap_rows)
     tap_on_row(y);

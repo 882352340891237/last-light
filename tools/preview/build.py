@@ -73,7 +73,7 @@ def write_resources(path):
 def compile_preview(folder, stubs):
     harness.write(folder + '/stubs.c', '\n'.join(stubs))
     include = folder + '/include'
-    sources = [path for path in sorted(glob.glob('src/c/*.c')) if not path.endswith('/main.c')]
+    sources = [path for path in sorted(glob.glob('src/c/*.c')) if not path.endswith(('/main.c', '/seconds.c'))]
     command = [sys.executable, '-m', 'ziglang', 'cc', '-target', 'wasm32-wasi', '-mexec-model=reactor', '-Oz', '-flto', '-s', '-w',
                '-std=gnu11', '-fno-strict-aliasing', '-DSETTINGS_PREVIEW', '-DLL_APP=0', '-DPBL_PLATFORM_EMERY', '-DPBL_COLOR',
                '-DPBL_RECT', '-DPBL_HEALTH', '-DPBL_COMPASS', '-DPBL_DISPLAY_WIDTH=200', '-DPBL_DISPLAY_HEIGHT=228',

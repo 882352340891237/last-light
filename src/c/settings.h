@@ -139,6 +139,7 @@ enum { POPUP_ROOMY, POPUP_COMPACT, POPUP_JOINED };  // joined: no gaps between n
 enum { ZONE_DOTTED, ZONE_LIT, ZONE_PLAIN, ZONE_LIT_AND_DOTTED };
 enum { CHIME_OFF, CHIME_HOUR, CHIME_HOUR_DOUBLE, CHIME_COUNT_HOURS, CHIME_QUARTERS };
 enum { TUNE_OFF, TUNE_WESTMINSTER_HOUR, TUNE_WESTMINSTER_QUARTERS, TUNE_CUCKOO, TUNE_BEEPS };
+enum { TIME_LARGE, TIME_MEDIUM, TIME_SMALL };
 enum { SECONDS_OFF, SECONDS_ON_FLICK, SECONDS_ALWAYS };  // on a flick: while the backlight is on too
 enum { BUZZ_NORMAL, BUZZ_STRONG, BUZZ_GENTLE };
 enum { BUZZ_SPEED_NORMAL, BUZZ_SPEED_SLOW, BUZZ_SPEED_FAST };
@@ -218,6 +219,9 @@ typedef struct {
   uint8_t move_reminder_choice;  // see move_reminder()
   uint8_t ampm_on_right;  // of the big time, instead of its left
   uint8_t seconds;        // SECONDS_, when the big time shows them
+  uint8_t seconds_size;   // 0 small, 1 medium, 2 large
+  uint8_t time_size;      // TIME_
+  uint8_t extra_row;      // the fifth row, under rows[3]. Only a smaller time leaves room for it
 } Settings;
 
 extern Settings g_settings;

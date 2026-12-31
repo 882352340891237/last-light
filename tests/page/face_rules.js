@@ -3,7 +3,7 @@
 'use strict';
 const assert = require('assert');
 const zlib = require('zlib');
-const TIME_HEIGHT = 90, ROW_HEIGHT = 17, TALL_GRAPH_ROW = 10;
+const ROW_HEIGHT = 17, TALL_GRAPH_ROW = 10;
 
 function startWatch() {
   const wasm = new WebAssembly.Module(zlib.inflateRawSync(Buffer.from(require('../../src/pkjs/preview'), 'base64url')));
@@ -31,7 +31,7 @@ function rowsOnPage(settings) {   // [{y, kind}], from top to bottom
   let y = 0;
   page.faceOrder().forEach((part) => {
     if (part === 'M') y += page.mapHeight(page.mapMode());
-    else if (part === 'T') y += TIME_HEIGHT;
+    else if (part === 'T') y += page.timeHeight();
     else if (!rows[part].isOff) {
       shown.push({ y: y + ROW_HEIGHT / 2 | 0, kind: rows[part].kind });
       if (rows[part].isTall) shown.push({ y: y + ROW_HEIGHT * 3 / 2 | 0, kind: TALL_GRAPH_ROW });
@@ -43,16 +43,16 @@ function rowsOnPage(settings) {   // [{y, kind}], from top to bottom
 
 module.exports = function () {
   const watch = startWatch();
-  const PICKS = [[1, 3, 2, 4], [10, 8, 2, 4], [10, 10, 2, 8], [3, 10, 8, 2], [1, 2, 3, 10], [1, 2, 8, 3], [8, 10, 10, 10]];
+  const PICKS = [[1, 3, 2, 4, 6], [10, 8, 2, 4, 1], [10, 10, 2, 8, 8], [3, 10, 8, 2, 10], [1, 2, 3, 10, 9], [1, 2, 8, 3, 4], [8, 10, 10, 10, 2], [1, 2, 3, 4, 8]];
   let count = 0;
-  PICKS.forEach((picks) => [0, 1, 2, 3].forEach((size) => [0, 1].forEach((projection) => [0, 1].forEach((battery) => {
-    [[0, 2], [0, 0], [5, 0], [2, 4], [1, 5]].forEach(([mapPlace, timePlace]) => {
-      const settings = { BIG_MAP: size, MAP_PROJ: projection, BIG_STATUS: battery, POS_MAP: mapPlace, POS_TIME: timePlace };
+  PICKS.forEach((picks) => [0, 1, 2].forEach((timeSize) => [0, 1, 2, 3].forEach((size) => [0, 1].forEach((projection) => [0, 1].forEach((battery) => {
+    [[0, 2], [0, 0], [5, 0], [2, 4], [1, 5], [6, 2], [0, 6]].forEach(([mapPlace, timePlace]) => {
+      const settings = { BIG_MAP: size, MAP_PROJ: projection, BIG_STATUS: battery, POS_MAP: mapPlace, POS_TIME: timePlace, TIME_SIZE: timeSize };
       picks.forEach((kind, i) => { settings['ROW' + (i + 1)] = kind; });
       const rows = rowsOnPage(settings);
       assert.deepStrictEqual(rows.map((row) => row.kind), rowsOnWatch(watch, settings, rows.map((row) => row.y)), JSON.stringify(settings));
       count++;
     });
-  }))));
+  })))));
   return count;
 };

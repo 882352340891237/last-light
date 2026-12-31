@@ -9,7 +9,7 @@ module.exports = function (page) {
   var cards = {}, list = page.element('ll-list'), stash = page.element('ll-off');   // stash: settings of a row that isn't open
   var groups = {}, groupOf = {};   // the parts of the map's card that open by themselves
 
-  ['M', 'T', '0', '1', '2', '3'].forEach(function (part) {
+  ['M', 'T', '0', '1', '2', '3', '4'].forEach(function (part) {
     var card = cards[part] = page.element('section card sort', '<div class="card-head"><div class="card-body"></div><span class="handle" data-drag="1"></span></div>');
     card.setAttribute('data-card', part);
     page.sections[part] = { element: card, items: [], isCard: true };
@@ -32,7 +32,7 @@ module.exports = function (page) {
   function visibleCards() { return page.faceOrder().filter(function (part) { return !page.hasClass(cards[part], 'll-hide'); }); }
 
   function setOrder(order) {   // the rows get new numbers from top to bottom
-    var kinds = page.range(0, 3).map(function (row) { return page.value(rowKey(row)); }), open = page.openId;
+    var kinds = page.range(0, 4).map(function (row) { return page.value(rowKey(row)); }), open = page.openId;
     order.filter(isRow).forEach(function (part, number) {
       if (part === page.openId) open = String(number);
       page.setQuietly(rowKey(number), kinds[part]);
@@ -72,7 +72,7 @@ module.exports = function (page) {
       page.toggleClass(card, 'll-open', page.openId === String(number) && !isEmpty);
       page.toggleClass(card, 'none', isEmpty);
       page.toggleClass(card, 'dim', row.isOff && !isEmpty);
-      page.toggleClass(card, 'll-hide', row.isOff && isEmpty);
+      page.toggleClass(card, 'll-hide', row.isAbsent || (row.isOff && isEmpty));
     });
     var shown = [].map.call(list.children, function (card) { return card.getAttribute('data-card'); });
     if (shown.join() !== order.join()) {
@@ -100,7 +100,7 @@ module.exports = function (page) {
       picture: cardPicture(112, page.facePicture({ POS_MAP: '0' }, 0, 0, 200, page.mapHeight(mode) - 1)) };
   }
   function timeHead() {
-    return { title: 'Time and date', note: '', picture: cardPicture(84, page.facePicture({ POS_TIME: '0', POS_MAP: '1' }, 0, 0, 200, 90)) };
+    return { title: 'Time and date', note: '', picture: cardPicture(84, page.facePicture({ POS_TIME: '0', POS_MAP: '1' }, 0, 0, 200, page.timeHeight())) };
   }
   function rowHead(row) {
     return { title: page.rowName(row.kind), note: row.note ? '<small class="warning">' + row.note + '</small>' : '',
@@ -267,7 +267,7 @@ module.exports = function (page) {
 
   // ---- The time
 
-  ['DATE_L', 'DATE_R'].forEach(function (key) { cards.T.appendChild(page.boxes[key]); });
+  ['TIME_SIZE', 'SECONDS', 'SECONDS_SIZE', 'AMPM_RIGHT', 'DATE_L', 'DATE_R'].forEach(function (key) { cards.T.appendChild(page.boxes[key]); });
   addPart(cards.T, function () {
     return page.linkHtml('colours:BOX_COL', 'Time box colours', page.withoutNotes(page.chosenLabel('BOX_COL'))) +
       page.linkHtml('units:CLOCK24', '12 or 24-hour time', page.value('CLOCK24') ? '24-hour' : '12-hour');

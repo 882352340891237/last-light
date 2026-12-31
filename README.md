@@ -103,6 +103,8 @@ The app version demos above show most of them.
 - Row items include sea temperature, waves, rain timing, air pressure, humidity, air quality, countdowns and public holidays for where you are (country and region, worked out on the phone), which are also marked on the calendars.
 - Row items can also show the next alarm set in the watch's Alarms app, and readings from other Pebble plugins (Pebble app 2.0 and later), including your Pebble complication favourites.
 - 12- or 24-hour clock, with AM/PM left or right of the time, and a choice of date formats.
+- Three sizes for the time. The two smaller ones leave room for a fifth row.
+- Seconds: off, after a wrist flick or while the light is on, or always. Always uses more battery.
 - Buzz strength and speed.
 - App version: a stopwatch with laps, and a timer up to 23:59:59 that steps from a second to an hour.
 

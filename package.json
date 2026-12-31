@@ -233,7 +233,10 @@
       "TEMP_UNIT",
       "MOVE_BUZZ",
       "AMPM_RIGHT",
-      "SECONDS"
+      "SECONDS",
+      "SECONDS_SIZE",
+      "TIME_SIZE",
+      "ROW5"
     ],
     "resources": {
       "media": [

@@ -217,6 +217,11 @@ int gfx_letter_height(int font, char code) {
   return letter ? letter->height : 0;
 }
 
+int gfx_letter_bottom(int font, char code) {
+  const Letter *letter = find_letter(font, code);
+  return letter ? letter->top + letter->height : 0;
+}
+
 // ---- Icons
 // icons.bin (plain) and icons3d.bin, from tools/gen_assets.py and tools/gen_icons3d.py: how many (uint8, and uint16 for
 // the 3D ones), an IconHeader for each, then a byte for each pixel: a colour, or 0 for see-through. They stay in the

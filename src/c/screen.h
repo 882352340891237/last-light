@@ -6,3 +6,4 @@
 void screen_create(Window *window);
 void screen_destroy(void);
 void screen_redraw(void);
+void screen_redraw_seconds(void);  // each second, instead of the whole face

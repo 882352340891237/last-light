@@ -448,6 +448,35 @@ def ampm(is_app):
     return script + [message(CLOCK24=0)] + show(WORLD, 'world')
 
 
+def time_sizes(is_app):
+    """Every size of the time with every size of the seconds, on both clocks, and what the extra row does to the rest."""
+    script = start() + everything()
+    for hour in (3, 12):   # 12:58 and 21:58
+        script += ['time %d' % (NOW + hour * HOUR + 3)]
+        for clock24 in (0, 1):
+            for size in range(3):
+                for shown in range(4):   # none, and the three sizes
+                    script += [message(CLOCK24=clock24, TIME_SIZE=size, SECONDS=2 if shown else 0, SECONDS_SIZE=max(shown - 1, 0), AMPM_RIGHT=1 - hour % 2, ROW5=8),
+                               'shot size%d-%d-%d-%d' % (hour, clock24, size, shown)]
+    script += [message(TIME_SIZE=1, SECONDS=0, ROW5=6)]
+    for size in range(4):
+        script += [message(BIG_MAP=size, MAP_PROJ=1), 'shot map%d' % size]
+    for position in range(7):
+        script += [message(POS_MAP=position, POS_TIME=6 - position, BIG_MAP=0), 'shot order%d' % position]
+    return script + [message(BOX_COL=7, BOX_INK=4, POS_MAP=0, POS_TIME=2), 'swipe 100 200 100 100', 'shot weeks', 'tap 100 200', 'shot tapped']
+
+
+def seconds_drawn_alone(is_app):
+    """Each second only the digits of the seconds are drawn. That must give the same picture as drawing it all: each pair
+    of pictures has the same hash."""
+    script = start() + everything() + [message(BOX_COL=3, BOX_INK=5, APP_QUIT=0, SECONDS=2)]
+    for size in range(3):
+        for seconds_size in range(3):
+            script += [message(TIME_SIZE=size, SECONDS_SIZE=seconds_size), 'shot start%d%d' % (size, seconds_size), 'advance 1', 'shot alone%d%d' % (size, seconds_size),
+                       message(SECONDS=2), 'shot all%d%d' % (size, seconds_size)]
+    return script
+
+
 def app_grid(is_app):
     script = start() + everything() + [message(FLICK1=APPS, APP_QUIT=20), 'flick', 'shot grid']
     for x, y in ((30, 30), (100, 30), (170, 100), (100, 190)):
@@ -498,7 +527,7 @@ def reopened_after_timer(is_app):
 
 
 SCENARIOS = [empty_start, all_views, views_around_the_world, rows, items, map_items, map_settings_one_by_one, places_past_the_map, flat_map_with_antarctica, map_looks, colours, wide_values, health_states, old_data, weather_kinds, battery,
-             world_time, touch_and_views, taps_on_rows, compass, sky_map, chimes, clocks, timer_wakeup, closing_time, seconds, ampm, app_grid, odd_messages]
+             world_time, touch_and_views, taps_on_rows, compass, sky_map, chimes, clocks, timer_wakeup, closing_time, seconds, seconds_drawn_alone, time_sizes, ampm, app_grid, odd_messages]
 # pairs that share the watch's storage: the first leaves something behind for the second
 RESTARTS = [(saved_state, reopened), (saved_state, older_settings), (saved_state, oldest_settings), (timer_after_restart, reopened),
             (timer_after_restart, reopened_timer_running), (timer_after_restart, reopened_after_timer)]

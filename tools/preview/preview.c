@@ -108,6 +108,10 @@ HealthValue health_service_sum_averaged(
   return metric == HealthMetricStepCount ? 7000 : 27000;
 }
 
+// ---- The seconds, instead of seconds.c: always there when they're on, because the picture stands still
+
+bool seconds_are_shown(void) { return g_settings.seconds != SECONDS_OFF; }
+
 // ---- The settings, as a message from the phone
 
 #define RESOURCE(id, path)  // keys.h has these too; the preview has its resources from build.py

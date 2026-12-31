@@ -1,7 +1,7 @@
 // Goes all over the settings page. run.js --against compares each stop with another version of the page.
 'use strict';
 
-const SECTIONS = ['M', 'T', '0', '1', '2', '3', 'colours', 'units', 'goals', 'flick', 'swipes', 'world', 'grid', 'presets', 'location', 'vibes', 'about'];
+const SECTIONS = ['M', 'T', '0', '1', '2', '3', '4', 'colours', 'units', 'goals', 'flick', 'swipes', 'world', 'grid', 'presets', 'location', 'vibes', 'about'];
 
 async function sections(test, stop) {
   for (const id of SECTIONS) {

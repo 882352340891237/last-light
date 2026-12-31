@@ -38,13 +38,25 @@ void gfx_clip(int x0, int y0, int x1, int y1);               // nothing outside 
 void gfx_noclip(void);
 
 // Text. Names ending in _q are in quarter pixels, and y is the top of the capital letters.
-enum { FONT_ROW, FONT_SMALL, FONT_DATE, FONT_TIME, FONT_LCD, FONT_COUNT };  // as in fonts.bin
+enum {  // as in fonts.bin
+  FONT_ROW,
+  FONT_SMALL,
+  FONT_DATE,
+  FONT_TIME,
+  FONT_LCD,
+  FONT_TIME_48,
+  FONT_TIME_35,
+  FONT_SECONDS_22,
+  FONT_SECONDS_30,
+  FONT_COUNT
+};
 void gfx_text(int font, int x_q, int y, const char *text, uint8_t colour);
 int gfx_text_width_q(int font, const char *text);
 // The first and last pixels that are really drawn, from where the text starts.
 int gfx_text_ink_left(int font, const char *text);
 int gfx_text_ink_right(int font, const char *text);
 int gfx_letter_height(int font, char letter);
+int gfx_letter_bottom(int font, char letter);  // from y to under its last row
 
 // Icons, by their IC_ numbers in gen_layout.h.
 void gfx_icon(int icon, int x, int y);

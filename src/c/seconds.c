@@ -31,7 +31,7 @@ static void on_tick(struct tm *now, TimeUnits changed) {
     s_minute = minute;
     s_on_minute(now);
   }
-  if (s_tick_units == SECOND_UNIT) screen_redraw();
+  if (s_tick_units == SECOND_UNIT) screen_redraw_seconds();
 }
 
 static void on_backlight(bool is_on) { seconds_update(); }

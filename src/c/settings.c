@@ -42,6 +42,8 @@ static const Settings DEFAULTS = {
     .popup_order = POPUPS_SMART,
     .popup_style = POPUP_WHITE_TEXT,
     .chime_volume = 50,
+    .seconds_size = 2,
+    .extra_row = ROW_THIS_WEEK,
 };
 
 Settings g_settings;
@@ -93,8 +95,8 @@ static const Rule RULES[] = {
     {&MESSAGE_KEY_FLICK4, FIELD(flick_views[3]), false, 0, VIEW_COUNT - 1},
     {&MESSAGE_KEY_NIGHT, FIELD(night), true, 0, 5},
     {&MESSAGE_KEY_CLOUDS, FIELD(clouds), true, 0, 1},
-    {&MESSAGE_KEY_POS_MAP, FIELD(map_position), false, 0, 5},
-    {&MESSAGE_KEY_POS_TIME, FIELD(time_position), false, 0, 5},
+    {&MESSAGE_KEY_POS_MAP, FIELD(map_position), false, 0, 6},
+    {&MESSAGE_KEY_POS_TIME, FIELD(time_position), false, 0, 6},
     {&MESSAGE_KEY_TL1, FIELD(old_top_left_1), false, 0, 1},
     {&MESSAGE_KEY_TL2, FIELD(old_top_left_2), false, 0, 2},
     {&MESSAGE_KEY_TIDE_GRAPH, FIELD(tide_graph), false, 0, 1},
@@ -143,6 +145,9 @@ static const Rule RULES[] = {
     {&MESSAGE_KEY_MOVE_BUZZ, FIELD(move_reminder_choice), false, 0, 5},
     {&MESSAGE_KEY_AMPM_RIGHT, FIELD(ampm_on_right), false, 0, 1},
     {&MESSAGE_KEY_SECONDS, FIELD(seconds), false, 0, SECONDS_ALWAYS},
+    {&MESSAGE_KEY_SECONDS_SIZE, FIELD(seconds_size), false, 0, 2},
+    {&MESSAGE_KEY_TIME_SIZE, FIELD(time_size), false, 0, TIME_SMALL},
+    {&MESSAGE_KEY_ROW5, FIELD(extra_row), false, 0, ROW_COUNT - 1},
 };
 
 static int32_t field_get(const Settings *settings, const Rule *rule) {
@@ -183,7 +188,7 @@ static void keep_in_range(void) {
 }
 
 // Bytes of Settings up to the last field's end, without the padding after it.
-#define NEWEST_FIELD seconds
+#define NEWEST_FIELD extra_row
 #define SETTINGS_LENGTH ((int)(offsetof(Settings, NEWEST_FIELD) + sizeof g_settings.NEWEST_FIELD))
 
 static void save(void) {

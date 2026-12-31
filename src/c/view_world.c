@@ -152,7 +152,7 @@ static void draw_time_there(const City *city, time_t shifted, bool is_away) {
     }
     gfx_text(FONT_DATE, BOX_TEXT_LEFT * 4, y, name, BLACK);
   }
-  recolour_time_box(TIME_BOX_Y);
+  recolour_time_box(TIME_BOX_Y, BOX_H);
 }
 
 // ---- The rows

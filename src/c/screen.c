@@ -4,10 +4,13 @@
 #include "face.h"
 #include "gfx.h"
 #include "row_parts.h"
+#include "seconds.h"
 #include "settings.h"
+#include "time_box.h"
 #include "views.h"
 
 static Layer *s_layer;
+static bool s_is_waiting, s_only_seconds;  // to be drawn, and nothing but the seconds
 
 static void draw(Layer *layer, GContext *context) {
   // Everything goes straight into the frame buffer: Pebble's own drawing can't place text to a quarter pixel or read
@@ -15,6 +18,14 @@ static void draw(Layer *layer, GContext *context) {
   GBitmap *frame_buffer = graphics_capture_frame_buffer(context);
   if (!frame_buffer) return;
   gfx_begin(frame_buffer);
+  bool only_seconds = s_only_seconds && g_view == VIEW_NONE && !g_compass_on && seconds_are_shown();
+  s_is_waiting = s_only_seconds = false;
+  if (only_seconds) {
+    redraw_seconds(g_time_box_y);
+    gfx_end();
+    graphics_release_frame_buffer(context, frame_buffer);
+    return;
+  }
   gfx_fill(0, 0, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1, BLACK);
   if (g_view != VIEW_NONE) {
     draw_view();
@@ -39,5 +50,13 @@ void screen_destroy(void) {
 }
 
 void screen_redraw(void) {
+  s_only_seconds = false;
+  s_is_waiting = true;
+  if (s_layer) layer_mark_dirty(s_layer);
+}
+
+void screen_redraw_seconds(void) {
+  if (s_is_waiting) return;  // everything will be drawn anyway
+  s_only_seconds = true;
   if (s_layer) layer_mark_dirty(s_layer);
 }

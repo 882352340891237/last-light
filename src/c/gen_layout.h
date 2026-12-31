@@ -59,4 +59,8 @@ static const int32_t ROB_XF_Q16[MAP_H] = {29886,32139,34091,35855,37326,38716,39
 // font 2: cap_top=6
 // font 3: cap_top=-1
 // font 4: cap_top=-1
+// font 5: cap_top=-1
+// font 6: cap_top=-1
+// font 7: cap_top=0
+// font 8: cap_top=0
 #define COLOUR_TABLE 720

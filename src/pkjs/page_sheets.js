@@ -85,7 +85,7 @@ module.exports = function (page) {
 
   function rowsHtml(key, chosen) {
     var OWN = [11, 12, 13, 14], usedBy = {}, free = 0, isWorldRow = key.charAt(0) === 'W';
-    ['ROW1', 'ROW2', 'ROW3', 'ROW4', 'WROW2', 'WROW3'].forEach(function (other) {
+    ['ROW1', 'ROW2', 'ROW3', 'ROW4', 'ROW5', 'WROW2', 'WROW3'].forEach(function (other) {
       var kind = page.value(other);
       if (other !== key && !usedBy[kind]) usedBy[kind] = other.charAt(0) === 'W' ? 'also on the world clocks' : 'also on the face';
     });

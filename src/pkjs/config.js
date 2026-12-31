@@ -45,7 +45,7 @@ var RULE_OPTIONS = [{ label: 'Off', value: '0' }, { label: 'Every day', value: '
   { label: 'Within 1 km of the coast', value: '7' }, { label: 'Within 3 km of the coast', value: '6' },
   { label: 'Within 5 km of the coast', value: '8' }];
 var APP_OPTIONS = [{ label: 'Empty', value: '' }];   // filled in from the phone's app list before the page opens
-var PLACE_OPTIONS = ['1st', '2nd', '3rd', '4th', '5th', '6th'].map(function (label, i) { return { label: label, value: String(i) }; });
+var PLACE_OPTIONS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th'].map(function (label, i) { return { label: label, value: String(i) }; });
 var TIME_ZONE_OPTIONS = require('./time_zones').options;
 var TOP_LEFT_OPTIONS = [{ label: 'Watch battery', value: '0' }, { label: 'Watch battery time left', value: '1' },
   { label: 'Phone battery', value: '2' }, { label: 'Phone battery time left', value: '3' }];
@@ -67,19 +67,20 @@ var CONFIG = [
     items: [
       { type: 'heading', defaultValue: 'Layout' },
       { type: 'select', messageKey: 'BIG_MAP', label: 'Map size', defaultValue: '0',
-        options: [{ label: 'Normal (with the top-left items)', value: '0' }, { label: 'Big: full width (row 4 makes way)', value: '1' },
-          { label: 'Huge: the flat map with Antarctica, or Robinson at its true shape (rows 3 and 4 make way)', value: '2' },
+        options: [{ label: 'Normal (with the top-left items)', value: '0' }, { label: 'Big: full width (the last row makes way)', value: '1' },
+          { label: 'Huge: the flat map with Antarctica, or Robinson at its true shape (the last two rows make way)', value: '2' },
           { label: 'Big Robinson at its true shape, on the right (room for pop-ups over the Pacific)', value: '3' }],
         description: 'With a big or huge map, rows below still choose what goes under it. For battery, Bluetooth and heart rate, pick that row or a custom row. Picking Big Robinson also switches the map to the Robinson projection.' },
       { type: 'toggle', messageKey: 'BIG_STATUS', label: 'Big and huge maps: show battery, Bluetooth and heart rate', defaultValue: true,
         description: 'They move from beside the map to the lowest row, unless a row already shows them. Turn off to keep that row as it is.' },
       { type: 'select', messageKey: 'POS_MAP', label: 'Map position (top to bottom)', defaultValue: '0', options: PLACE_OPTIONS },
       { type: 'select', messageKey: 'POS_TIME', label: 'Time position (top to bottom)', defaultValue: '2', options: PLACE_OPTIONS,
-        description: 'The four rows below fill the other places, in order.' },
+        description: 'The rows below fill the other places, in order.' },
       { type: 'select', messageKey: 'ROW1', label: 'Row 1', defaultValue: '1', options: ROW_OPTIONS },
       { type: 'select', messageKey: 'ROW2', label: 'Row 2', defaultValue: '3', options: ROW_OPTIONS },
       { type: 'select', messageKey: 'ROW3', label: 'Row 3', defaultValue: '2', options: ROW_OPTIONS },
       { type: 'select', messageKey: 'ROW4', label: 'Row 4', defaultValue: '4', options: ROW_OPTIONS },
+      { type: 'select', messageKey: 'ROW5', label: 'Row 5 (only with a medium or small time)', defaultValue: '6', options: ROW_OPTIONS },
       { type: 'select', messageKey: 'TLA', label: 'Top-left first line', defaultValue: '0', options: TOP_LEFT_OPTIONS },
       { type: 'select', messageKey: 'TLB', label: 'Top-left second line', defaultValue: '1', options: TOP_LEFT_OPTIONS,
         description: 'Phone time left is the phone\'s own estimate where it gives one, otherwise worked out from how fast its battery has been dropping.' },
@@ -189,10 +190,14 @@ var CONFIG = [
     items: [
       { type: 'heading', defaultValue: 'Time, date and units' },
       { type: 'toggle', messageKey: 'CLOCK24', label: '24-hour time', defaultValue: true },
-      { type: 'toggle', messageKey: 'AMPM_RIGHT', label: 'AM/PM on the right of the time', defaultValue: false },
+      { type: 'select', messageKey: 'TIME_SIZE', label: 'Size of the time', defaultValue: '0',
+        options: [{ label: 'Large', value: '0' }, { label: 'Medium, with one more row', value: '1' }, { label: 'Small, with one more row', value: '2' }] },
       { type: 'select', messageKey: 'SECONDS', label: 'Seconds', defaultValue: '0',
-        description: 'Always uses more battery: the watch wakes up every second instead of every minute.',
-        options: [{ label: 'Off', value: '0' }, { label: 'After a wrist flick, or while the light is on', value: '1' }, { label: 'Always', value: '2' }] },
+        description: 'Always uses more battery: the watch then wakes up every second, not every minute.',
+        options: [{ label: 'Off', value: '0' }, { label: 'On a flick or with the light', value: '1' }, { label: 'Always', value: '2' }] },
+      { type: 'select', messageKey: 'SECONDS_SIZE', label: 'Size of the seconds', defaultValue: '2',
+        options: [{ label: 'Small', value: '0' }, { label: 'Medium', value: '1' }, { label: 'Large', value: '2' }] },
+      { type: 'toggle', messageKey: 'AMPM_RIGHT', label: 'AM/PM on the right of the time', defaultValue: false },
       { type: 'select', messageKey: 'BOX_COL', label: 'Time box colour', defaultValue: '0',
         options: [{ label: 'White', value: '0' }, { label: 'Pale yellow', value: '1' }, { label: 'Peach', value: '2' },
           { label: 'Mint green', value: '3' },
