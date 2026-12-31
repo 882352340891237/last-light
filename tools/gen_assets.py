@@ -9,7 +9,7 @@ gen_icons3d.py after changing an icon in resources/icons. The inputs in FOLDER a
 
     land.json           Natural Earth land, 1:50 million, as GeoJSON (public domain)
     deserts.json        Natural Earth geography regions, ne_10m_geography_regions_polys, as GeoJSON
-    places.json         Natural Earth populated places, simple, as GeoJSON
+    places.json         Natural Earth ne_50m_populated_places_simple, as GeoJSON
     snow.npy            12 x 721 x 1440: the share of years with snow on the 15th of each month (ERA5)
     elevation.npy       721 x 1440, in metres (ERA5), and so are these, by the names that ERA5 gives them:
     high_vegetation_cover.npy, low_vegetation_cover.npy, lake_cover.npy, model_bathymetry.npy, land_sea_mask.npy
@@ -267,6 +267,7 @@ def make_colours(night):   # in the order of the MAP_STYLE setting
 # ---- The maps
 
 HIGH, VERY_HIGH, HILLS_FROM = 1200, 2500, 500   # metres
+CITY_STEPS = 256   # to a pixel, for the places of the city lights: city_lights.c
 IS_LAND, HEIGHT_SHIFT, HAS_SLOPE, IS_INSIDE, KIND_SHIFT = 1, 1, map_data.HAS_SLOPE, 16, 5   # a pixel's flags: map_file.h
 SEA_DEEP, SEA_SHELF = 0, 1
 LAND_GRASS, LAND_FOREST, LAND_ARID, LAND_TUNDRA, LAND_LAKE, LAND_ICE = range(6)
@@ -368,7 +369,10 @@ def make_map(folder, projection, rings):
 
 
 def make_cities(folder, projection):
-    """The city lights: u16 number of them, then u8 column, u8 row and u8 whether it's one of the largest."""
+    """The city lights: u16 number of them, then u16 across, u16 down and u8 whether it's one of the largest.
+
+    The places are in parts of a pixel. The larger sizes of the map draw a light in 1 of the 2 or 3 screen pixels that a
+    pixel of the map covers, and from whole pixels, crowded places such as eastern China turned into a regular grid."""
     SMALLEST, LARGE = 1.5e6, 8e6   # people
     row_lengths = Grid(projection).row_lengths
     lights = set()
@@ -379,15 +383,14 @@ def make_cities(folder, projection):
             continue
         across = ((place['longitude'] - map_grid.CUT_LONGITUDE) % 360) / 180 - 1   # -1 to 1
         if projection == 'flat':
-            if not map_grid.FLAT_SOUTH < latitude < map_grid.FLAT_NORTH:
-                continue
-            row = int((map_grid.FLAT_NORTH - latitude) / (map_grid.FLAT_NORTH - map_grid.FLAT_SOUTH) * MAP_HEIGHT)
+            row = (map_grid.FLAT_NORTH - latitude) / (map_grid.FLAT_NORTH - map_grid.FLAT_SOUTH) * MAP_HEIGHT
         else:
-            row = min(max(int(map_grid.robinson_row(latitude)), 0), MAP_HEIGHT - 1)
-        column = int((across * row_lengths[row] + 1) / 2 * MAP_WIDTH)
-        if 0 <= column < MAP_WIDTH and 0 <= row < MAP_HEIGHT:
-            lights.add((column, row, 1 if people > LARGE else 0))
-    return struct.pack('<H', len(lights)) + b''.join(struct.pack('<BBB', *light) for light in sorted(lights))
+            row = map_grid.robinson_row(latitude)
+        if not 0 <= row < MAP_HEIGHT:
+            continue
+        column = (across * row_lengths[int(row)] + 1) / 2 * MAP_WIDTH
+        lights.add((people > LARGE, int(column * CITY_STEPS), int(row * CITY_STEPS)))   # the largest last, on top
+    return struct.pack('<H', len(lights)) + b''.join(struct.pack('<HHB', x, y, is_large) for is_large, x, y in sorted(lights))
 
 
 # ---- What the C code has to know

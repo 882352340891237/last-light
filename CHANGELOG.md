@@ -8,6 +8,7 @@ Versions 0.5.1, 0.5.4, 0.8.9, 0.8.10, 0.8.14, 0.8.15, 0.8.18 and 0.8.19 went to 
 
 - The huge map size now also works with the flat map. It's the big flat map at the same scale, with Antarctica below it down to 86° south. Like the huge Robinson map it takes two rows.
 - The map files are a quarter smaller, even with Antarctica in them. A pixel only has a slope stored if it's on a hill. Nothing looks different.
+- City lights are where the cities are on the larger map sizes too. They were rounded to the map's pixels, which made a regular grid of crowded places such as eastern China, most of all on the huge Robinson map.
 
 ## v0.8.20 (30 December 2026)
 
